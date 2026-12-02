@@ -142,12 +142,12 @@ BEGIN
         AND c.relname IN ('beers', 'beverage_images', 'breweries',
           'breweries_geocode', 'categories', 'styles', 'collections',
           'collection_beers', 'user_beers', 'user_badges', 'friends',
-          'notifications', 'users', 'api_keys', 'image_review_events',
+          'notifications', 'users', 'api_keys', 'image_review_events', 'collection_history_events',
           'discovery_batches', 'discovery_candidates',
           'discovery_candidate_pairs', 'discovery_decisions',
           'discovery_image_fetches', 'discovery_image_decisions',
           'discovery_import_manifests', 'discovery_manifest_events', 'discovery_review_intents',
-          'admin_access_grants', 'admin_access_events', 'catalog_change_requests', 'catalog_change_events'))
+          'admin_access_grants', 'admin_access_events', 'catalog_change_requests', 'catalog_change_events', 'collection_history_events'))
   LOOP
     findings := findings || format('table %s: %s', r.obj, r.priv);
   END LOOP;
@@ -262,7 +262,8 @@ GRANT SELECT ON
   user_badges,
   friends,
   notifications,
-  image_review_events
+  image_review_events,
+  collection_history_events
 TO beerpassport_admin_viewer;
 
 -- Discovery staging tables (migrations 002-005). This script runs
