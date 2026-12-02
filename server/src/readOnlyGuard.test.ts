@@ -73,7 +73,7 @@ const collect = (dir: string): string[] => {
 };
 
 describe('read only guard', () => {
-  it('the mutation exception is exactly the eight write-path modules, and they exist', () => {
+  it('the mutation exception is exactly the reviewed write-path modules, and they exist', () => {
     expect(MUTATION_ALLOWED_FILES.size).toBe(14);
     for (const file of MUTATION_ALLOWED_FILES) {
       expect(fs.existsSync(file)).toBe(true);
