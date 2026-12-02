@@ -6,7 +6,7 @@ The workflow is manually dispatched from master. It requires the existing BP_AUT
 
 The workflow expects attestations from FrankPizz10/beer-passport-server/.github/workflows/publish-migrations.yml, which does not yet exist. A trusted GitHub-hosted publisher must build directly from the reviewed server commit, publish the exact OCI digest to the private beerpassport-server-migrations ECR repository and generate SLSA provenance. It must not accept untrusted build inputs or execute untrusted code with publishing credentials. Lock workflow changes behind review and restrict ECR push permissions to that publisher. Configure a credential with access to read server repository attestations; the admin repository's GITHUB_TOKEN may not have cross-repository access. The design must be rehearsed before enabling it. A digest or tag by itself is not build provenance.
 
-The chosen admin image digest must be independently reviewed and tied to the matching admin commit and passing CI; the present workflow checks only that the digest exists in the expected ECR repository. It does not yet cryptographically verify admin artifact provenance. This is a release blocker, not an automated assurance.
+The chosen admin image must carry a signed attestation from the reviewed admin CI workflow for the exact dispatched master commit. The current admin CI does not publish this attestation, so that publisher work and a non-production rehearsal are release blockers. BP_ATTESTATIONS_READ_TOKEN must be a narrowly scoped, short-lived credential allowed to read both repositories' attestations and the admin production environment protection rules; absence or insufficient access stops the release before AWS changes.
 
 ## One-time setup, separately approved
 
