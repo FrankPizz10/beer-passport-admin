@@ -260,6 +260,8 @@ jobs:
           [[ "$MIGRATION_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$BACKEND_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SNAPSHOT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,254}$ ]]
+          mutability="$(aws ecr describe-repositories --repository-names beerpassport-server-migrations --query 'repositories[0].imageTagMutability' --output text)"
+          [[ "$mutability" == "IMMUTABLE" ]] || { echo "Migration repository must enforce immutable tags" >&2; exit 1; }
           resolved="$(aws ecr describe-images --repository-name beerpassport-server-migrations --image-ids "imageTag=$BACKEND_COMMIT" --query 'imageDetails[0].imageDigest' --output text)"
           [[ "$resolved" == "$MIGRATION_DIGEST" ]] || { echo "Migration digest does not match backend commit tag" >&2; exit 1; }
           snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT_NAME" --output json)"
