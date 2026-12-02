@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           [[ "$AUTO_ENABLED" != "true" ]] || { echo "Disable BP_AUTO_DEPLOY_ENABLED before coordinated releases" >&2; exit 1; }
           protection="$(gh api "repos/$GITHUB_REPOSITORY/environments/production")"
-          jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' <<< "$protection" >/dev/null || { echo "production environment requires reviewers" >&2; exit 1; }
+          jq -e '(.can_admins_bypass == false) and ([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0)' <<< "$protection" >/dev/null || { echo "production environment requires reviewers" >&2; exit 1; }
           [[ "$NODE_ID" =~ ^mi-[0-9a-f]+$ ]]
           [[ "$MIGRATION_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$ADMIN_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
