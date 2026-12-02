@@ -109,6 +109,10 @@ export const createApp = (deps: AppDeps = {}) => {
 
   const api = express.Router();
   api.use(authMiddleware);
+  api.use((_req, res, next) => {
+    res.locals.collectionAdminWritesEnabled = Boolean(collectionAdminWritePrisma);
+    next();
+  });
   api.use(createCatalogRouter(prisma));
   api.use(createCollectionAdminRouter(prisma, collectionAdminWritePrisma));
   api.use(createCatalogChangesRouter(prisma, deps.catalogWritePrisma !== undefined ? deps.catalogWritePrisma : getCatalogWritePrisma()));
