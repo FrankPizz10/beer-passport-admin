@@ -111,12 +111,6 @@ if [[ "$NEW_REF" == *.dkr.ecr.*.amazonaws.com/* ]]; then
   "$ECR_LOGIN" "$ECR_REGISTRY" || fail "ECR authentication failed; deployment aborted before any change"
 fi
 
-# Optional cutover: only an explicitly installed root-only marker enables refresh.
-if [ -e /etc/beerpassport/secrets/refresh-collection-secret ]; then
-  [ "$(stat -c '%u:%a' /etc/beerpassport/secrets/refresh-collection-secret)" = "0:600" ] || fail "unsafe secret refresh marker"
-  python3 "${SCRIPT_DIR}/refresh-collection-secret.py" || fail "secret refresh failed before switch"
-fi
-
 echo "Pulling ${NEW_REF} ..."
 docker pull "$NEW_REF"
 
