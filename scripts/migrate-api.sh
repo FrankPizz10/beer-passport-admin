@@ -13,7 +13,7 @@ python3 - "$env_file" <<'PY'
 import sys
 from urllib.parse import urlsplit
 with open(sys.argv[1], encoding="utf-8") as source:
-    lines = [line.rstrip("\\n") for line in source if line.strip() and not line.startswith("#")]
+    lines = [line.rstrip("\n") for line in source if line.strip() and not line.startswith("#")]
 if len(lines) != 1 or not lines[0].startswith("DATABASE_URL="):
     raise SystemExit("Migration env must contain only DATABASE_URL")
 url = urlsplit(lines[0].split("=", 1)[1])
