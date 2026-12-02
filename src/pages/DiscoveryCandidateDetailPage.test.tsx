@@ -311,3 +311,24 @@ test("decision history renders the decider name, decision, and reason", async ()
   expect(await screen.findByText(/Admin One/)).toBeInTheDocument();
   expect(screen.getByText(/Reason: origin_uncertain/)).toBeInTheDocument();
 });
+
+test("decision controls carry the primary-button contract inside .decision-actions (invisible-button regression)", async () => {
+  // The live defect: the primary button inside .decision-actions
+  // rendered as an unlabeled blank box because the container rule
+  // `.decision-actions button { background: #fff }` beat the lone
+  // `.btn-primary` rule while its white text still applied. The CSS
+  // side of the contract is pinned in viewerCss.test.ts; this pins
+  // the DOM side: the button must keep both classes and live in the
+  // container the cascade trap came from.
+  mockGets({ ...detail, pairs: [] });
+  renderDetail();
+  const selectButton = await screen.findByRole("button", {
+    name: "Select candidate",
+  });
+  expect(selectButton).toHaveClass("btn");
+  expect(selectButton).toHaveClass("btn-primary");
+  expect(selectButton.closest(".decision-actions")).not.toBeNull();
+  expect(selectButton).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Hold candidate" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Reject candidate" })).toBeEnabled();
+});
