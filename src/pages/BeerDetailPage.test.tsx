@@ -1,11 +1,12 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import BeerDetailPage from "./BeerDetailPage";
-import { apiGet } from "../api/client";
+import { apiGet, apiPost } from "../api/client";
 
 jest.mock("../api/client", () => ({
   apiGet: jest.fn(),
+  apiPost: jest.fn(),
   ApiError: class ApiError extends Error {
     status: number;
     constructor(status: number, message: string) {
@@ -16,6 +17,7 @@ jest.mock("../api/client", () => ({
 }));
 
 const mockApiGet = apiGet as jest.Mock;
+const mockApiPost = apiPost as jest.Mock;
 
 // A beverage whose approved image lives in private storage: the detail
 // payload reports kind "product" with image_url null.
@@ -78,6 +80,64 @@ test("renders the presigned image when the images endpoint returns a URL", async
     "https://signed.example.com/presigned-object"
   );
   expect(mockApiGet).toHaveBeenCalledWith("/images/7");
+});
+
+test("Save changes is present, enabled, and posts a routine edit (invisible-button regression)", async () => {
+  // The live defect: the editor's primary button inside
+  // .decision-actions rendered as an unlabeled blank box because the
+  // container rule `.decision-actions button { background: #fff }`
+  // beat the lone `.btn-primary` rule while its white text applied.
+  // The CSS contract is pinned in viewerCss.test.ts; this pins the
+  // DOM side and the save flow itself.
+  mockApiPost.mockResolvedValue({ status: "applied", id: 1 });
+  mockApiGet.mockImplementation((path: string) => {
+    if (path === "/catalog/beers/7") return Promise.resolve(privateBeerDetail);
+    if (path === "/images/7")
+      return Promise.resolve({ url: "https://signed.example.com/x", expires_at: "2026-01-01T00:15:00.000Z" });
+    if (path === "/catalog/change-options/beers/7")
+      return Promise.resolve({
+        entity: "beers",
+        id: 7,
+        fields: {
+          name: { type: "text", max: 255 },
+          descript: { type: "text", routine: true },
+        },
+        current: { name: "Secret Stout", descript: "A stout.", archived_at: null },
+        version: "fixture-v1",
+        writes_enabled: true,
+        archive_enabled: false,
+      });
+    return Promise.reject(new Error(`unexpected path ${path}`));
+  });
+  renderDetail();
+  const saveButton = await screen.findByRole("button", { name: "Save changes" });
+  expect(saveButton).toHaveClass("btn");
+  expect(saveButton).toHaveClass("btn-primary");
+  expect(saveButton.closest(".decision-actions")).not.toBeNull();
+  expect(saveButton).toBeEnabled();
+  fireEvent.change(screen.getByLabelText("Description"), {
+    target: { value: "A very secret stout." },
+  });
+  fireEvent.change(screen.getByLabelText("Reason"), {
+    target: { value: "Fix description typo" },
+  });
+  fireEvent.click(saveButton);
+  await waitFor(() =>
+    expect(mockApiPost).toHaveBeenCalledWith("/catalog/change-options/beers/7/requests", {
+      action: "edit",
+      version: "fixture-v1",
+      changes: { descript: "A very secret stout." },
+      reason: "Fix description typo",
+    })
+  );
+  // After the save the page reloads its data and the editor comes
+  // back enabled with the same primary button (the editor's transient
+  // "Change saved" message does not survive the page-level reload:
+  // BeerDetailPage swaps to its Loading state, unmounting the
+  // editor - pre-existing behavior, noted in PR_NOTES_FIXES.md).
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled()
+  );
 });
 
 test("falls back to initials when the images endpoint fails", async () => {

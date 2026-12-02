@@ -48,7 +48,12 @@ export const breweryListSelect = {
   state: true,
   country: true,
   last_mod: true,
-  _count: { select: { beers: { where: { archived_at: null } } } },
+  // No _count here: the pinned Prisma 4.14 client rejects filtered
+  // relation counts (_count: { select: { beers: { where: ... } } })
+  // with a validation error ("Expected either true or false" on the
+  // CountOutputType), which 500s the list endpoints. The catalog
+  // routes compute the non-archived counts with groupBy instead and
+  // attach them to the response rows.
 } as const;
 
 export const breweryDetailSelect = {
@@ -71,7 +76,8 @@ export const categoryListSelect = {
   id: true,
   cat_name: true,
   last_mod: true,
-  _count: { select: { beers: { where: { archived_at: null } }, styles: { where: { archived_at: null } } } },
+  // No _count: see breweryListSelect (Prisma 4.14 rejects filtered
+  // relation counts). Routes compute the counts with groupBy.
 } as const;
 
 export const categoryDetailSelect = {
@@ -86,7 +92,8 @@ export const styleListSelect = {
   style_name: true,
   last_mod: true,
   category: { select: { id: true, cat_name: true } },
-  _count: { select: { beers: { where: { archived_at: null } } } },
+  // No _count: see breweryListSelect (Prisma 4.14 rejects filtered
+  // relation counts). Routes compute the counts with groupBy.
 } as const;
 
 export const styleDetailSelect = {
