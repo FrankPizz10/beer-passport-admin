@@ -4,7 +4,7 @@ import * as path from 'path';
 // The viewer is read-only by construction, with scoped
 // exceptions: the image approval workflow's write path and the
 // discovery hub's review write path. Prisma mutation methods may
-// appear ONLY in these eight modules:
+// appear ONLY in the reviewed write-path modules:
 //   - src/collectionAdminWriteDb.ts      builds the collection admin writer client
 //   - src/collectionAdmin.ts              transactional collection mutations/history
 //   - src/routes/collectionAdmin.ts       owner-only collection mutation handlers
