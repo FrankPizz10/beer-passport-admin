@@ -14,7 +14,7 @@
       "inputs": {
         "timeoutSeconds": "900",
         "runCommand": [
-          "exec /opt/beerpassport-admin/migrate-api.sh 149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@{{ Digest }}"
+          "exec /bin/bash /opt/beerpassport-admin/migrate-api.sh 149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@{{ Digest }}"
         ]
       }
     }
