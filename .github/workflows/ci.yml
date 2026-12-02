@@ -114,6 +114,13 @@ jobs:
       - name: Deployment rollback checks
         run: bash ../scripts/test-deploy-api.sh
 
+      - name: Validate release helper syntax
+        working-directory: .
+        run: |
+          bash -n scripts/migrate-api.sh scripts/deploy-api.sh
+          python3 -c "import ast, pathlib; ast.parse(pathlib.Path('scripts/refresh-collection-secret.py').read_text())"
+          python3 -m json.tool docs/ci-cd/ssm-migrate-document.json >/dev/null
+
       - name: ECR login helper checks
         run: python3 ../scripts/test-ecr-login.py
 
