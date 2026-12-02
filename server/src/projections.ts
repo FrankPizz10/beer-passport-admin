@@ -111,6 +111,7 @@ export const collectionListSelect = {
   description: true,
   created_at: true,
   updated_at: true,
+  retired_at: true,
   _count: { select: { collection_beers: true, user_badges: true } },
 } as const;
 
@@ -121,6 +122,7 @@ export const collectionDetailSelect = {
   description: true,
   created_at: true,
   updated_at: true,
+  retired_at: true,
 } as const;
 
 export const collectionBeerListSelect = {

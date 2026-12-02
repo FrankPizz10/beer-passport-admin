@@ -1,10 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-// The viewer is read-only by construction, with exactly two scoped
+// The viewer is read-only by construction, with scoped
 // exceptions: the image approval workflow's write path and the
 // discovery hub's review write path. Prisma mutation methods may
-// appear ONLY in these eight modules:
+// appear ONLY in the reviewed write-path modules:
+//   - src/collectionAdminWriteDb.ts      builds the collection admin writer client
+//   - src/collectionAdmin.ts              transactional collection mutations/history
+//   - src/routes/collectionAdmin.ts       owner-only collection mutation handlers
 //   - src/writeDb.ts                    builds the approver Prisma client
 //   - src/routes/imageApprovals.ts      the POST approve/reject handlers
 //   - src/discoveryWriteDb.ts           builds the discovery reviewer
@@ -43,6 +46,9 @@ import * as path from 'path';
 const banned = ['.create(', '.createMany(', '.update(', '.updateMany(', '.delete(', '.deleteMany(', '.upsert(', '$executeRaw', '$executeRawUnsafe'];
 
 const MUTATION_ALLOWED_FILES = new Set([
+  path.join(__dirname, 'collectionAdminWriteDb.ts'),
+  path.join(__dirname, 'collectionAdmin.ts'),
+  path.join(__dirname, 'routes', 'collectionAdmin.ts'),
   path.join(__dirname, 'adminAccess.ts'),
   path.join(__dirname, 'catalogChanges.ts'),
   path.join(__dirname, 'routes', 'catalogChanges.ts'),
@@ -67,8 +73,8 @@ const collect = (dir: string): string[] => {
 };
 
 describe('read only guard', () => {
-  it('the mutation exception is exactly the eight write-path modules, and they exist', () => {
-    expect(MUTATION_ALLOWED_FILES.size).toBe(11);
+  it('the mutation exception is exactly the reviewed write-path modules, and they exist', () => {
+    expect(MUTATION_ALLOWED_FILES.size).toBe(14);
     for (const file of MUTATION_ALLOWED_FILES) {
       expect(fs.existsSync(file)).toBe(true);
     }
@@ -94,6 +100,7 @@ describe('read only guard', () => {
       path.join(routesDir, 'discoveryImages.ts'),
       path.join(routesDir, 'discoveryManifests.ts'),
       path.join(routesDir, 'catalogChanges.ts'),
+      path.join(routesDir, 'collectionAdmin.ts'),
     ]);
     for (const file of collect(routesDir)) {
       const text = fs.readFileSync(file, 'utf8');

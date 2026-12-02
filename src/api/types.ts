@@ -200,10 +200,28 @@ export interface Collection {
   description?: string | null;
   created_at?: string;
   updated_at?: string;
+  retired_at?: string | null;
   beer_count?: number;
   member_count?: number;
   badge_holder_count?: number | null;
 }
+
+export interface CollectionListResponse extends ListResponse<Collection> {
+  can_manage: boolean;
+  writes_enabled: boolean;
+}
+
+export interface CollectionHistoryEvent {
+  id: number;
+  collection_id: number;
+  action: string;
+  actor_name: string;
+  before_data: unknown;
+  after_data: unknown;
+  created_at: string;
+}
+
+export interface CollectionHistoryResponse extends ListResponse<CollectionHistoryEvent> {}
 
 export interface CollectionBeerRow {
   id: number;
@@ -232,6 +250,9 @@ export interface CollectionDetail extends Collection {
   members: CollectionMemberRow[];
   pagination: PaginationInfo;
   badge_holder_count: number | null;
+  can_manage: boolean;
+  writes_enabled: boolean;
+  retired_at: string | null;
 }
 
 export interface BeverageImage {

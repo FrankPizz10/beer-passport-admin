@@ -44,7 +44,15 @@ const collectionDetail = {
 };
 
 test("renders member rows and pagination from the flat detail shape", async () => {
-  mockApiGet.mockResolvedValue(collectionDetail);
+  mockApiGet.mockImplementation((path: string) => {
+    if (path.endsWith("/history")) {
+      return Promise.resolve({
+        results: [],
+        pagination: { page: 1, page_size: 25, total_results: 0, total_pages: 0 },
+      });
+    }
+    return Promise.resolve(collectionDetail);
+  });
   render(
     <MemoryRouter initialEntries={["/admin/catalog/collections/4"]}>
       <Routes>

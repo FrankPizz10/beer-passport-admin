@@ -1,15 +1,6 @@
-// Express app assembly. Every route is GET-only except the image
-// approval endpoints (POST /images/:id/approve and /reject) on the
-// write client from writeDb.ts and the discovery review endpoints
-// (POST /discovery/candidates/:id/decide,
-// /discovery/pairs/:id/decide, and the image review POSTs
-// /discovery/candidates/:id/image-fetches and /image-decisions) and
-// the discovery manifest endpoints (POST
-// /discovery/batches/:id/manifests, POST
-// /discovery/manifests/:id/approve and /void) on the write client
-// from discoveryWriteDb.ts; those modules are the only mutation
-// surface in the server. The health route is public;
-// every other /admin-api/v1 route sits behind decodeAdminToken.
+// Express app assembly. Every route is GET-only except the image approval,
+// catalog review, collection admin, and discovery review endpoints. Each
+// write area uses its own narrowly scoped database client where applicable.
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { getPrisma } from './db';
@@ -24,7 +15,9 @@ import { createAdminRouter } from './routes/admin';
 import { resolveAdminAccess, AdminAccessRole } from './adminAccess';
 import { getAdminAccessWritePrisma } from './adminAccessDb';
 import { getCatalogWritePrisma } from './catalogWriteDb';
+import { getCollectionAdminWritePrisma } from './collectionAdminWriteDb';
 import { createCatalogChangesRouter } from './routes/catalogChanges';
+import { createCollectionAdminRouter } from './routes/collectionAdmin';
 import { createImagesRouter } from './routes/images';
 import { createImageApprovalsRouter } from './routes/imageApprovals';
 import { createDiscoveryRouter } from './routes/discovery';
@@ -45,6 +38,7 @@ export type AppDeps = {
   resolveAdminAccess?: (uid: string) => Promise<AdminAccessRole | null>;
   adminAccessWritePrisma?: any;
   catalogWritePrisma?: any;
+  collectionAdminWritePrisma?: any;
   presignGetUrl?: PresignGetUrl | null;
   discoveryImageServices?: DiscoveryImageServices;
   discoveryManifestApproverIds?: number[];
@@ -91,6 +85,11 @@ export const createApp = (deps: AppDeps = {}) => {
   const writePrisma =
     deps.writePrisma !== undefined ? deps.writePrisma : getWritePrisma();
 
+  const collectionAdminWritePrisma =
+    deps.collectionAdminWritePrisma !== undefined
+      ? deps.collectionAdminWritePrisma
+      : getCollectionAdminWritePrisma();
+
   // Likewise null when DATABASE_URL_DISCOVERY_WRITE is unset; the
   // discovery decision endpoints then answer 503 and all browsing is
   // unaffected.
@@ -101,7 +100,12 @@ export const createApp = (deps: AppDeps = {}) => {
 
   const api = express.Router();
   api.use(authMiddleware);
+  api.use((_req, res, next) => {
+    res.locals.collectionAdminWritesEnabled = Boolean(collectionAdminWritePrisma);
+    next();
+  });
   api.use(createCatalogRouter(prisma));
+  api.use(createCollectionAdminRouter(prisma, collectionAdminWritePrisma));
   api.use(createCatalogChangesRouter(prisma, deps.catalogWritePrisma !== undefined ? deps.catalogWritePrisma : getCatalogWritePrisma()));
   api.use(createUsersRouter(prisma));
   api.use(createAdminRouter(prisma, deps.firebaseVerifier, deps.adminAccessWritePrisma !== undefined ? deps.adminAccessWritePrisma : getAdminAccessWritePrisma()));
