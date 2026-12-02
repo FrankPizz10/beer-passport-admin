@@ -111,3 +111,41 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   }
   return parsed as T;
 }
+
+
+// Authenticated mutation helpers for the owner-managed collection workflow.
+export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return apiMutation<T>("PUT", path, body);
+}
+
+export async function apiDelete<T>(path: string): Promise<T> {
+  return apiMutation<T>("DELETE", path);
+}
+
+async function apiMutation<T>(method: "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const token = await auth.currentUser?.getIdToken();
+  const url = new URL(`${API_BASE_URL}/admin-api/v1${path}`);
+  const response = await fetch(url.toString(), {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let parsed: any = null;
+  try {
+    parsed = await response.json();
+  } catch (e) {
+    parsed = null;
+  }
+  if (!response.ok) {
+    const message =
+      (parsed && parsed.error && parsed.error.message) ||
+      (parsed && parsed.message) ||
+      response.statusText ||
+      `Request failed with status ${response.status}`;
+    throw new ApiError(response.status, message, parsed ?? undefined);
+  }
+  return parsed as T;
+}
