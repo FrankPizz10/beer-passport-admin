@@ -1,15 +1,6 @@
-// Express app assembly. Every route is GET-only except the image
-// approval endpoints (POST /images/:id/approve and /reject) on the
-// write client from writeDb.ts and the discovery review endpoints
-// (POST /discovery/candidates/:id/decide,
-// /discovery/pairs/:id/decide, and the image review POSTs
-// /discovery/candidates/:id/image-fetches and /image-decisions) and
-// the discovery manifest endpoints (POST
-// /discovery/batches/:id/manifests, POST
-// /discovery/manifests/:id/approve and /void) on the write client
-// from discoveryWriteDb.ts; those modules are the only mutation
-// surface in the server. The health route is public;
-// every other /admin-api/v1 route sits behind decodeAdminToken.
+// Express app assembly. Every route is GET-only except the image approval,
+// catalog review, collection admin, and discovery review endpoints. Each
+// write area uses its own narrowly scoped database client where applicable.
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { getPrisma } from './db';
