@@ -68,11 +68,11 @@ jobs:
           gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@$MIGRATION_DIGEST" \
             --repo FrankPizz10/beer-passport-server \
             --signer-workflow FrankPizz10/beer-passport-server/.github/workflows/publish-migrations.yml \
-            --source-digest "$BACKEND_COMMIT" --deny-self-hosted-runners
+            --source-digest "$BACKEND_COMMIT" --source-ref refs/heads/release/2.0 --deny-self-hosted-runners
           gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-admin-api@$ADMIN_DIGEST" \
             --repo FrankPizz10/beer-passport-admin \
             --signer-workflow FrankPizz10/beer-passport-admin/.github/workflows/publish-admin-image.yml \
-            --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+            --source-digest "$GITHUB_SHA" --source-ref refs/heads/master --deny-self-hosted-runners
           snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT" --output json)"
           jq -e '.instanceSnapshot.state == "available" and .instanceSnapshot.fromInstanceName == "beerpassport-prod"' <<< "$snapshot" >/dev/null
           created="$(jq -r '.instanceSnapshot.createdAt' <<< "$snapshot")"
