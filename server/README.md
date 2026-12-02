@@ -63,7 +63,7 @@ res.locals.firebaseUid, res.locals.adminRole, and res.locals.user. Collection
 mutations additionally require the configured owner UID; admin-role users
 remain read-only for collections.
 
-## Routes (all GET, base /admin-api/v1)
+## Routes and mutations (base /admin-api/v1)
 
 - GET /health (public): { ok: true }
 - GET /catalog/beers, GET /catalog/beers/:id
@@ -125,12 +125,24 @@ memberships; and insert history events. It cannot physically delete
 collections or update/delete history or earned badges. Run
 `db/verify-collection-admin-writer.sql` while connected as that role.
 
-Before enabling the writer, apply the canonical collection-retirement/history
-migration from beer-passport-server. The copy under
-`db/migrations/008-collection-administration.sql` is for local/disposable
-admin databases only; do not apply both copies to the same database. The
-existing read-only role also needs the explicit history-table SELECT grant
-from the updated `db/readonly-role.sql` before the history page is enabled.
+The admin API owns collection administration business rules and writes; the
+mobile backend remains authoritative for consumer collection reads and user
+progress. Backend PR #55 in beer-passport-server is a required prerequisite:
+it owns the canonical retirement/history schema migration and consumer
+read/progress behavior.
+
+Production rollout order:
+1. Merge backend PR #55, then apply its canonical migration exactly once.
+2. Apply the updated `db/readonly-role.sql` (or its explicit history-table
+   SELECT grant if the viewer role is already provisioned).
+3. Provision the dedicated writer role with
+   `db/collection-admin-writer-role.sql`, run its verification script, and
+   set `DATABASE_URL_COLLECTION_ADMIN_WRITE` through the deployment's existing
+   secrets process.
+
+The copy under `db/migrations/008-collection-administration.sql` is for
+local/disposable admin databases only; never apply it in production or apply
+both copies to one database.
 Leaving the writer URL unset disables collection mutations and hides owner
 controls in the UI.
 
