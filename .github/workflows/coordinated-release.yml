@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.BP_ATTESTATIONS_READ_TOKEN }}
       AUTO_ENABLED: ${{ vars.BP_AUTO_DEPLOY_ENABLED }}
       NODE_ID: ${{ vars.BP_SSM_NODE_ID }}
       MIGRATION_DIGEST: ${{ inputs.migration_digest }}
@@ -69,7 +69,10 @@ jobs:
             --repo FrankPizz10/beer-passport-server \
             --signer-workflow FrankPizz10/beer-passport-server/.github/workflows/publish-migrations.yml \
             --source-digest "$BACKEND_COMMIT" --deny-self-hosted-runners
-          aws ecr describe-images --repository-name beerpassport-admin-api --image-ids "imageDigest=$ADMIN_DIGEST" >/dev/null
+          gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-admin-api@$ADMIN_DIGEST" \
+            --repo FrankPizz10/beer-passport-admin \
+            --signer-workflow FrankPizz10/beer-passport-admin/.github/workflows/ci.yml \
+            --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
           snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT" --output json)"
           jq -e '.instanceSnapshot.state == "available" and .instanceSnapshot.fromInstanceName == "beerpassport-prod"' <<< "$snapshot" >/dev/null
           created="$(jq -r '.instanceSnapshot.createdAt' <<< "$snapshot")"
