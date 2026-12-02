@@ -271,7 +271,12 @@ export const createCatalogRouter = (prisma: any) => {
       member_count: r._count ? r._count.collection_beers : 0,
       badge_holder_count: res.locals.adminRole === 'owner' ? (r._count ? r._count.user_badges : 0) : null,
     }));
-    res.json({ results, pagination: paginationResult(pagination.page, pagination.pageSize, total) });
+    res.json({
+      results,
+      pagination: paginationResult(pagination.page, pagination.pageSize, total),
+      can_manage: res.locals.adminRole === 'owner' && Boolean(res.locals.collectionAdminWritesEnabled),
+      writes_enabled: Boolean(res.locals.collectionAdminWritesEnabled),
+    });
   }));
 
   router.get('/catalog/collections/:id', wrap(async (req, res) => {
@@ -288,6 +293,8 @@ export const createCatalogRouter = (prisma: any) => {
     res.json({
       ...collection,
       badge_holder_count: badgeCount,
+      can_manage: res.locals.adminRole === 'owner' && Boolean(res.locals.collectionAdminWritesEnabled),
+      writes_enabled: Boolean(res.locals.collectionAdminWritesEnabled),
       beers: (members || []).map((m: any) => ({ id: m.id, beer: beerRef(m.beers), collection: collectionRef(m.collections), created_at: m.created_at })),
       members: (members || []).map((m: any) => ({ id: m.id, beer: beerRef(m.beers), created_at: m.created_at })),
       pagination: paginationResult(pagination.page, pagination.pageSize, total),
