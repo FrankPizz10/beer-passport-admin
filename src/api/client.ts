@@ -81,8 +81,8 @@ export async function apiGetBlobUrl(path: string): Promise<string> {
   return URL.createObjectURL(blob);
 }
 
-// POST counterpart of apiGet, used only by the image approval actions
-// (the API's only mutation endpoints). Same auth header, same error
+// POST counterpart of apiGet, used by image approval and collection
+// administration actions. Same auth header, same error
 // shape, so callers handle ApiError uniformly.
 export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   const token = await auth.currentUser?.getIdToken();
