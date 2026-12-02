@@ -1,19 +1,23 @@
 # BeerPassport Admin Server
 
-Read only backend for frontend for the BeerPassport admin viewer. It serves
+Admin API for the BeerPassport catalog viewer and review workflows. It serves
 catalog, user, and admin metadata from PostgreSQL through Prisma, verifies
-Firebase admin tokens on every request, and registers GET routes only.
-There is no mutation surface in this server.
+Firebase identity and database-backed admin access, and keeps catalog writes on
+narrow, separately credentialed paths.
 
 ## Read only rules
 
-- Only GET routes exist, mounted under /admin-api/v1 behind the admin auth
-  middleware (the one public exception is GET /admin-api/v1/health).
-- Server source under src/ uses only Prisma read methods: findMany,
-  findUnique, findFirst, count, and groupBy. A test
-  (src/readOnlyGuard.test.ts) scans the source and fails on any mutation
-  call. The seed script under scripts/ is the single exception and is not
-  part of the server runtime.
+- All routes are mounted under /admin-api/v1. Every route except
+  GET /admin-api/v1/health is behind decodeAdminToken.
+- Read paths use DATABASE_URL, a SELECT-only role where possible.
+- Mutations are allowlisted by module and use separate least-privilege writers:
+  image approval, discovery review/manifests, catalog changes, and owner-only
+  collection administration.
+- The read-only guard test (src/readOnlyGuard.test.ts) scans server source and
+  allows mutation calls only in explicitly listed writer/transaction modules.
+  Collection creation/editing/member changes/retirement are implemented in
+  collectionAdmin.ts and routes/collectionAdmin.ts; no other server route may
+  mutate those tables.
 - Projections live in one file, src/projections.ts. Forbidden in every
   projection: the users notification token, the api_keys key column, and
   the beers search vector.
@@ -52,13 +56,12 @@ tests are opt in: RUN_DB_TESTS=1 npm test with DATABASE_URL set.
 
 ## How auth works
 
-Every /admin-api/v1 route except health sits behind decodeAdminToken, a
-port of the pilot server middleware (src/Middleware/authUsers.ts in the
-pilot repo, Phase 0 findings F-8 and F-10). It reads the Bearer token,
-verifies it with firebase-admin, returns 401 for a missing or invalid
-token, 403 when the admin custom claim is absent, 500 for non auth
-verification failures, and 401 when no users row matches the token uid.
-On success it sets res.locals.firebaseUid and res.locals.user.
+Every /admin-api/v1 route except health sits behind decodeAdminToken. It
+verifies the Firebase Bearer token, then resolves owner/admin access from the
+admin grant store and confirms a matching users row. On success it sets
+res.locals.firebaseUid, res.locals.adminRole, and res.locals.user. Collection
+mutations additionally require the configured owner UID; admin-role users
+remain read-only for collections.
 
 ## Routes (all GET, base /admin-api/v1)
 
@@ -67,8 +70,14 @@ On success it sets res.locals.firebaseUid and res.locals.user.
 - GET /catalog/breweries, GET /catalog/breweries/:id
 - GET /catalog/categories, GET /catalog/categories/:id
 - GET /catalog/styles, GET /catalog/styles/:id
-- GET /catalog/collections, GET /catalog/collections/:id
+- GET /catalog/collections, GET /catalog/collections/:id,
+  GET /catalog/collections/:id/history
 - GET /catalog/collection-beers
+- Owner-only POST /catalog/collections and PUT /catalog/collections/:id
+- Owner-only POST /catalog/collections/:id/members,
+  DELETE /catalog/collections/:id/members/:beerId, and
+  POST /catalog/collections/:id/retire (retire is a soft removal; no physical
+  collection or earned-badge deletion occurs)
 - GET /catalog/beverage-images
 - GET /users, GET /users/:id
 - GET /users/:id/beers, GET /users/:id/badges, GET /users/:id/friends,
@@ -103,6 +112,33 @@ fails the script. Both were executed against the local development
 database on 2026-11-21 (all checks PASS, and the live integration suite
 passes 4/4 running as this role). Production execution requires CTO
 approval; see `docs/DEPLOYMENT_RUNBOOK.md`.
+
+## Collection administration writes
+
+Collection management uses a dedicated runtime connection rather than the
+read-only viewer or migration owner. Configure
+`DATABASE_URL_COLLECTION_ADMIN_WRITE` with the
+`beerpassport_collection_admin_writer` role from
+`db/collection-admin-writer-role.sql`. That role can select collection,
+member, beer, and history rows; insert/update collection fields; insert/delete
+memberships; and insert history events. It cannot physically delete
+collections or update/delete history or earned badges. Run
+`db/verify-collection-admin-writer.sql` while connected as that role.
+
+Before enabling the writer, apply the canonical collection-retirement/history
+migration from beer-passport-server. The copy under
+`db/migrations/008-collection-administration.sql` is for local/disposable
+admin databases only; do not apply both copies to the same database. The
+existing read-only role also needs the explicit history-table SELECT grant
+from the updated `db/readonly-role.sql` before the history page is enabled.
+Leaving the writer URL unset disables collection mutations and hides owner
+controls in the UI.
+
+Collection member removal records before/after history and does not modify
+user_badges. Retirement keeps the collection and member rows, records the
+full member snapshot, and leaves earned badges intact. The mobile backend is
+responsible for excluding retired collections from public lists and new
+progress while continuing to count previously earned badges.
 
 ## Schema drift check
 
