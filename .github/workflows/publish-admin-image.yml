@@ -1,0 +1,78 @@
+name: Publish attested admin image
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: admin-image-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master' && vars.BP_ADMIN_IMAGE_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: admin-image-publish
+    env:
+      AWS_REGION: us-east-1
+      IMAGE_REPO: 149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-admin-api
+      GH_TOKEN: ${{ secrets.BP_ATTESTATIONS_READ_TOKEN }}
+    steps:
+      - name: Require configured reviewers
+        run: |
+          set -euo pipefail
+          protection="$(gh api "repos/$GITHUB_REPOSITORY/environments/admin-image-publish")"
+          jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' <<< "$protection" >/dev/null
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact current master
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          current="$(GH_TOKEN="$GH_API_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo "Master advanced; dispatch a new publish" >&2; exit 1; }
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BP_ADMIN_IMAGE_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Require immutable registry and unused commit tag
+        run: |
+          set -euo pipefail
+          mutability="$(aws ecr describe-repositories --repository-names beerpassport-admin-api --query 'repositories[0].imageTagMutability' --output text)"
+          [[ "$mutability" == "IMMUTABLE" ]] || { echo "Repository must enforce immutable tags" >&2; exit 1; }
+          err="$(mktemp)"
+          trap 'rm -f "$err"' EXIT
+          if aws ecr describe-images --repository-name beerpassport-admin-api --image-ids "imageTag=coordinated-$GITHUB_SHA" >/dev/null 2>"$err"; then
+            echo "Tag already exists; do not overwrite or adopt an unattested image" >&2; exit 1
+          elif ! grep -q 'ImageNotFoundException' "$err"; then
+            cat "$err" >&2; exit 1
+          fi
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and publish exact commit
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE_REPO }}:coordinated-${{ github.sha }}
+      - name: Sign provenance for published digest
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE_REPO }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+      - name: Report release artifact
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "Admin source $GITHUB_SHA; image $IMAGE_REPO@$DIGEST"
