@@ -1,0 +1,12 @@
+import { PrismaClient } from '@prisma/client';
+
+let client: PrismaClient | undefined;
+
+// This client uses a dedicated role that can change collections and their
+// memberships, but cannot delete collections or alter earned badges/history.
+export function getCollectionAdminWritePrisma(): PrismaClient | null {
+  const url = process.env.DATABASE_URL_COLLECTION_ADMIN_WRITE;
+  if (!url) return null;
+  if (!client) client = new PrismaClient({ datasources: { db: { url } } });
+  return client;
+}
