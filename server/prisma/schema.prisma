@@ -555,10 +555,25 @@ model collections {
   description      String             @db.VarChar(255)
   created_at       DateTime?          @default(now()) @db.Timestamp(0)
   updated_at       DateTime?          @default(now()) @db.Timestamp(0)
+  retired_at       DateTime?          @db.Timestamptz(6)
   collection_beers collection_beers[]
   user_badges      user_badges[]
 
   @@unique([name], map: "collections_name")
+}
+
+// Append-only admin snapshots. Deliberately no foreign key so this audit
+// remains available if a collection is later cleaned up outside the API.
+model collection_history_events {
+  id            Int      @id @default(autoincrement())
+  collection_id Int
+  action        String   @db.VarChar(32)
+  actor_uid     String   @db.VarChar(255)
+  before_data   Json
+  after_data    Json
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([collection_id, id], map: "collection_history_events_collection_id_id_idx")
 }
 
 model user_badges {
