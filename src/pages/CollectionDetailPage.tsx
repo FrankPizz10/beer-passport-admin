@@ -38,7 +38,7 @@ const CollectionDetailPage: React.FC = () => {
       description: data.description ?? "",
       difficulty: String(data.difficulty ?? 1),
     });
-  }, [data?.id, data?.name, data?.description, data?.difficulty]);
+  }, [data]);
 
   const runMutation = async (action: () => Promise<unknown>, message: string) => {
     setSaving(true);
