@@ -187,8 +187,16 @@
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--bp-border-strong); border-radius: var(--bp-radius-sm); background: var(--bp-surface); color: var(--bp-ink); font: inherit; cursor: pointer; text-decoration: none; }
 .btn:hover { border-color: var(--bp-accent); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: var(--bp-accent); border-color: var(--bp-accent-strong); color: #fff; font-weight: 600; }
-.btn-primary:hover { background: var(--bp-accent-strong); border-color: var(--bp-accent-strong); }
+/* Doubled class on purpose: the legacy per-container rules above
+   (.decision-actions button, .queue-actions button, .pagination
+   button - specificity 0,1,1) set background: #fff and would beat a
+   lone .btn-primary (0,1,0), leaving white text on a white button:
+   the primary action rendered as an unlabeled blank box (the
+   candidate page's "Select candidate", the beer page's "Save
+   changes"). .btn.btn-primary (0,2,0) restores the accent fill in
+   every container. */
+.btn.btn-primary { background: var(--bp-accent); border-color: var(--bp-accent-strong); color: #fff; font-weight: 600; }
+.btn.btn-primary:hover { background: var(--bp-accent-strong); border-color: var(--bp-accent-strong); }
 .btn-danger { border-color: var(--bp-error); color: var(--bp-error); }
 .decision-actions button, .queue-actions button { border-color: var(--bp-border-strong); border-radius: var(--bp-radius-sm); padding: 7px 14px; }
 .decision-actions button:not(:disabled):hover, .queue-actions button:not(:disabled):hover { border-color: var(--bp-accent); }
