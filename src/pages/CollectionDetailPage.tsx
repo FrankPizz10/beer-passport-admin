@@ -199,10 +199,10 @@ const CollectionDetailPage: React.FC = () => {
       <section aria-labelledby="collection-history-heading">
         <h2 id="collection-history-heading">Change history</h2>
         {history.error && !history.loading && <ErrorState message={history.error.message} onRetry={history.reload} />}
-        {history.data?.results.length === 0 && <p>No changes have been recorded.</p>}
-        {history.data?.results.map((event) => (
+        {history.data?.results?.length === 0 && <p>No changes have been recorded.</p>}
+        {history.data?.results?.map((event) => (
           <article key={event.id}>
-            <h3>{event.action.replaceAll("_", " ")}</h3>
+            <h3>{event.action.replace(/_/g, " ")}</h3>
             <p>{new Date(event.created_at).toLocaleString()} · {event.actor_name}</p>
             <details>
               <summary>Before and after</summary>
