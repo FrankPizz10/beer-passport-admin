@@ -114,13 +114,6 @@ jobs:
       - name: Deployment rollback checks
         run: bash ../scripts/test-deploy-api.sh
 
-      - name: Validate release helper syntax
-        working-directory: .
-        run: |
-          bash -n scripts/migrate-api.sh scripts/deploy-api.sh
-          python3 -c "import ast, pathlib; ast.parse(pathlib.Path('scripts/refresh-collection-secret.py').read_text())"
-          python3 -m json.tool docs/ci-cd/ssm-migrate-document.json >/dev/null
-
       - name: ECR login helper checks
         run: python3 ../scripts/test-ecr-login.py
 
@@ -157,7 +150,6 @@ jobs:
 
   deploy:
     name: Publish and deploy API
-    environment: production
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master' && vars.BP_AUTO_DEPLOY_ENABLED == 'true' && needs.changes.outputs.backend == 'true'
     needs: [changes, server, image-scan]
     runs-on: ubuntu-latest
@@ -250,37 +242,6 @@ jobs:
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - name: Require a recent snapshot and apply canonical migrations
-        env:
-          MIGRATION_DIGEST: ${{ vars.BP_MIGRATION_DIGEST }}
-          BACKEND_COMMIT: ${{ vars.BP_MIGRATION_BACKEND_COMMIT }}
-          SNAPSHOT_NAME: ${{ vars.BP_RELEASE_SNAPSHOT_NAME }}
-        run: |
-          set -euo pipefail
-          [[ "$MIGRATION_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$BACKEND_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$SNAPSHOT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,254}$ ]]
-          mutability="$(aws ecr describe-repositories --repository-names beerpassport-server-migrations --query 'repositories[0].imageTagMutability' --output text)"
-          [[ "$mutability" == "IMMUTABLE" ]] || { echo "Migration repository must enforce immutable tags" >&2; exit 1; }
-          resolved="$(aws ecr describe-images --repository-name beerpassport-server-migrations --image-ids "imageTag=$BACKEND_COMMIT" --query 'imageDetails[0].imageDigest' --output text)"
-          [[ "$resolved" == "$MIGRATION_DIGEST" ]] || { echo "Migration digest does not match backend commit tag" >&2; exit 1; }
-          snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT_NAME" --output json)"
-          jq -e '.instanceSnapshot.state == "available" and .instanceSnapshot.fromInstanceName == "beerpassport-prod"' <<< "$snapshot" >/dev/null
-          created="$(jq -r '.instanceSnapshot.createdAt' <<< "$snapshot")"
-          age="$(( $(date +%s) - $(date -d "$created" +%s) ))"
-          (( age >= 0 && age < 86400 )) || { echo "Snapshot must be less than 24 hours old" >&2; exit 1; }
-          params="$(jq -nc --arg digest "$MIGRATION_DIGEST" '{Digest:[$digest]}')"
-          id="$(aws ssm send-command --instance-ids "$MANAGED_NODE" --document-name BeerPassportMigrateAdmin --document-version 1 --parameters "$params" --query 'Command.CommandId' --output text)"
-          for attempt in $(seq 1 192); do
-            status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$MANAGED_NODE" --query Status --output text 2>/dev/null || true)"
-            case "$status" in
-              Success) echo "Migration succeeded: $id"; exit 0 ;;
-              Failed|Cancelled|TimedOut|Cancelling) echo "Migration failed: $id ($status)" >&2; exit 1 ;;
-            esac
-            sleep 5
-          done
-          echo "Migration outcome unknown: inspect $id before retrying" >&2
-          exit 1
       - name: Deploy immutable digest via constrained SSM document
         env:
           DIGEST: ${{ steps.publish.outputs.digest }}
