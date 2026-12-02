@@ -24,7 +24,9 @@ import { createAdminRouter } from './routes/admin';
 import { resolveAdminAccess, AdminAccessRole } from './adminAccess';
 import { getAdminAccessWritePrisma } from './adminAccessDb';
 import { getCatalogWritePrisma } from './catalogWriteDb';
+import { getCollectionAdminWritePrisma } from './collectionAdminWriteDb';
 import { createCatalogChangesRouter } from './routes/catalogChanges';
+import { createCollectionAdminRouter } from './routes/collectionAdmin';
 import { createImagesRouter } from './routes/images';
 import { createImageApprovalsRouter } from './routes/imageApprovals';
 import { createDiscoveryRouter } from './routes/discovery';
@@ -45,6 +47,7 @@ export type AppDeps = {
   resolveAdminAccess?: (uid: string) => Promise<AdminAccessRole | null>;
   adminAccessWritePrisma?: any;
   catalogWritePrisma?: any;
+  collectionAdminWritePrisma?: any;
   presignGetUrl?: PresignGetUrl | null;
   discoveryImageServices?: DiscoveryImageServices;
   discoveryManifestApproverIds?: number[];
@@ -91,6 +94,11 @@ export const createApp = (deps: AppDeps = {}) => {
   const writePrisma =
     deps.writePrisma !== undefined ? deps.writePrisma : getWritePrisma();
 
+  const collectionAdminWritePrisma =
+    deps.collectionAdminWritePrisma !== undefined
+      ? deps.collectionAdminWritePrisma
+      : getCollectionAdminWritePrisma();
+
   // Likewise null when DATABASE_URL_DISCOVERY_WRITE is unset; the
   // discovery decision endpoints then answer 503 and all browsing is
   // unaffected.
@@ -102,6 +110,7 @@ export const createApp = (deps: AppDeps = {}) => {
   const api = express.Router();
   api.use(authMiddleware);
   api.use(createCatalogRouter(prisma));
+  api.use(createCollectionAdminRouter(prisma, collectionAdminWritePrisma));
   api.use(createCatalogChangesRouter(prisma, deps.catalogWritePrisma !== undefined ? deps.catalogWritePrisma : getCatalogWritePrisma()));
   api.use(createUsersRouter(prisma));
   api.use(createAdminRouter(prisma, deps.firebaseVerifier, deps.adminAccessWritePrisma !== undefined ? deps.adminAccessWritePrisma : getAdminAccessWritePrisma()));
