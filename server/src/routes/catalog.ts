@@ -120,11 +120,23 @@ export const createCatalogRouter = (prisma: any) => {
       prisma.breweries.count({ where }),
       prisma.breweries.findMany({ where, select: P.breweryListSelect, orderBy: orderByFor(sort), skip: skipFor(pagination), take: pagination.pageSize }),
     ]);
-    const results = rows.map((r: any) => ({
-      id: r.id, name: r.name, city: r.city, state: r.state, country: r.country, last_mod: r.last_mod,
-      beer_count: r._count ? r._count.beers : 0,
-      _count: r._count,
-    }));
+    // Non-archived beer counts per brewery. Prisma 4.14 cannot express
+    // this as a filtered _count select (see projections.ts), so it is
+    // one grouped count over the page's ids.
+    const beerCounts = rows.length === 0 ? [] : await prisma.beers.groupBy({
+      by: ['brewery_id'],
+      where: { brewery_id: { in: rows.map((r: any) => r.id) }, archived_at: null },
+      _count: { _all: true },
+    });
+    const beerCountByBrewery = new Map(beerCounts.map((c: any) => [c.brewery_id, c._count._all]));
+    const results = rows.map((r: any) => {
+      const beerCount = beerCountByBrewery.get(r.id) ?? 0;
+      return {
+        id: r.id, name: r.name, city: r.city, state: r.state, country: r.country, last_mod: r.last_mod,
+        beer_count: beerCount,
+        _count: { beers: beerCount },
+      };
+    });
     res.json({ results, pagination: paginationResult(pagination.page, pagination.pageSize, total) });
   }));
 
@@ -161,12 +173,26 @@ export const createCatalogRouter = (prisma: any) => {
       prisma.categories.count({ where }),
       prisma.categories.findMany({ where, select: P.categoryListSelect, orderBy: orderByFor(sort), skip: skipFor(pagination), take: pagination.pageSize }),
     ]);
-    const results = rows.map((r: any) => ({
-      id: r.id, cat_name: r.cat_name, name: r.cat_name, last_mod: r.last_mod,
-      beer_count: r._count ? r._count.beers : 0,
-      style_count: r._count ? r._count.styles : 0,
-      _count: r._count,
-    }));
+    // Non-archived beer/style counts per category, grouped over the
+    // page's ids (Prisma 4.14 cannot filter _count selects; see
+    // projections.ts).
+    const pageIds = rows.map((r: any) => r.id);
+    const [beerCounts, styleCounts] = rows.length === 0 ? [[], []] : await Promise.all([
+      prisma.beers.groupBy({ by: ['cat_id'], where: { cat_id: { in: pageIds }, archived_at: null }, _count: { _all: true } }),
+      prisma.styles.groupBy({ by: ['cat_id'], where: { cat_id: { in: pageIds }, archived_at: null }, _count: { _all: true } }),
+    ]);
+    const beerCountByCategory = new Map(beerCounts.map((c: any) => [c.cat_id, c._count._all]));
+    const styleCountByCategory = new Map(styleCounts.map((c: any) => [c.cat_id, c._count._all]));
+    const results = rows.map((r: any) => {
+      const beerCount = beerCountByCategory.get(r.id) ?? 0;
+      const styleCount = styleCountByCategory.get(r.id) ?? 0;
+      return {
+        id: r.id, cat_name: r.cat_name, name: r.cat_name, last_mod: r.last_mod,
+        beer_count: beerCount,
+        style_count: styleCount,
+        _count: { beers: beerCount, styles: styleCount },
+      };
+    });
     res.json({ results, pagination: paginationResult(pagination.page, pagination.pageSize, total) });
   }));
 
@@ -200,10 +226,21 @@ export const createCatalogRouter = (prisma: any) => {
       prisma.styles.count({ where }),
       prisma.styles.findMany({ where, select: P.styleListSelect, orderBy: orderByFor(sort), skip: skipFor(pagination), take: pagination.pageSize }),
     ]);
-    const results = rows.map((r: any) => ({
-      id: r.id, style_name: r.style_name, name: r.style_name, cat_id: r.cat_id, last_mod: r.last_mod,
-      category: categoryRef(r.category), beer_count: r._count ? r._count.beers : 0, _count: r._count,
-    }));
+    // Non-archived beer counts per style, grouped over the page's ids
+    // (Prisma 4.14 cannot filter _count selects; see projections.ts).
+    const beerCounts = rows.length === 0 ? [] : await prisma.beers.groupBy({
+      by: ['style_id'],
+      where: { style_id: { in: rows.map((r: any) => r.id) }, archived_at: null },
+      _count: { _all: true },
+    });
+    const beerCountByStyle = new Map(beerCounts.map((c: any) => [c.style_id, c._count._all]));
+    const results = rows.map((r: any) => {
+      const beerCount = beerCountByStyle.get(r.id) ?? 0;
+      return {
+        id: r.id, style_name: r.style_name, name: r.style_name, cat_id: r.cat_id, last_mod: r.last_mod,
+        category: categoryRef(r.category), beer_count: beerCount, _count: { beers: beerCount },
+      };
+    });
     res.json({ results, pagination: paginationResult(pagination.page, pagination.pageSize, total) });
   }));
 
