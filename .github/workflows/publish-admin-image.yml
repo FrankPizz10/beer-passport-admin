@@ -6,6 +6,7 @@ permissions:
   contents: read
   id-token: write
   attestations: write
+  artifact-metadata: write
 
 concurrency:
   group: admin-image-publish
@@ -66,7 +67,7 @@ jobs:
           push: true
           tags: ${{ env.IMAGE_REPO }}:coordinated-${{ github.sha }}
       - name: Sign provenance for published digest
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest@v4
         with:
           subject-name: ${{ env.IMAGE_REPO }}
           subject-digest: ${{ steps.build.outputs.digest }}
