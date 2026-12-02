@@ -1,0 +1,97 @@
+name: Coordinated production release
+on:
+  workflow_dispatch:
+    inputs:
+      backend_commit:
+        description: Reviewed backend commit SHA
+        required: true
+        type: string
+      migration_digest:
+        description: Attested migration image digest
+        required: true
+        type: string
+      admin_digest:
+        description: Reviewed admin API image digest
+        required: true
+        type: string
+      snapshot:
+        description: Available recent production snapshot
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  attestations: read
+  id-token: write
+
+concurrency:
+  group: production-api-deploy
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/master' && vars.BP_COORDINATED_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AUTO_ENABLED: ${{ vars.BP_AUTO_DEPLOY_ENABLED }}
+      NODE_ID: ${{ vars.BP_SSM_NODE_ID }}
+      MIGRATION_DIGEST: ${{ inputs.migration_digest }}
+      BACKEND_COMMIT: ${{ inputs.backend_commit }}
+      ADMIN_DIGEST: ${{ inputs.admin_digest }}
+      SNAPSHOT: ${{ inputs.snapshot }}
+      AWS_REGION: us-east-1
+    steps:
+      - name: Check production approval and disable legacy automatic deployment
+        run: |
+          set -euo pipefail
+          [[ "$AUTO_ENABLED" != "true" ]] || { echo "Disable BP_AUTO_DEPLOY_ENABLED before coordinated releases" >&2; exit 1; }
+          protection="$(gh api "repos/$GITHUB_REPOSITORY/environments/production")"
+          jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' <<< "$protection" >/dev/null || { echo "production environment requires reviewers" >&2; exit 1; }
+          [[ "$NODE_ID" =~ ^mi-[0-9a-f]+$ ]]
+          [[ "$MIGRATION_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$ADMIN_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$BACKEND_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SNAPSHOT" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,254}$ ]]
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Verify migration provenance and snapshot
+        run: |
+          set -euo pipefail
+          # Fails closed until the independently reviewed server publishing workflow
+          # creates an attestation for this digest and exact backend source commit.
+          gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@$MIGRATION_DIGEST" \
+            --repo FrankPizz10/beer-passport-server \
+            --signer-workflow FrankPizz10/beer-passport-server/.github/workflows/publish-migrations.yml \
+            --source-digest "$BACKEND_COMMIT" --deny-self-hosted-runners
+          aws ecr describe-images --repository-name beerpassport-admin-api --image-ids "imageDigest=$ADMIN_DIGEST" >/dev/null
+          snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT" --output json)"
+          jq -e '.instanceSnapshot.state == "available" and .instanceSnapshot.fromInstanceName == "beerpassport-prod"' <<< "$snapshot" >/dev/null
+          created="$(jq -r '.instanceSnapshot.createdAt' <<< "$snapshot")"
+          age="$(( $(date +%s) - $(date -d "$created" +%s) ))"
+          (( age >= 0 && age < 86400 )) || { echo "Snapshot must be less than 24 hours old" >&2; exit 1; }
+      - name: Migrate then deploy
+        run: |
+          set -euo pipefail
+          run_ssm() {
+            local doc="$1" version="$2" digest="$3" id status
+            id="$(aws ssm send-command --instance-ids "$NODE_ID" --document-name "$doc" --document-version "$version" --parameters "$(jq -nc --arg digest "$digest" '{Digest:[$digest]}')" --query 'Command.CommandId' --output text)"
+            echo "SSM command $id"
+            for attempt in $(seq 1 192); do
+              status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$NODE_ID" --query Status --output text 2>/dev/null || true)"
+              case "$status" in
+                Success) return 0 ;;
+                Failed|Cancelled|TimedOut|Cancelling) echo "Command failed: $id ($status)" >&2; return 1 ;;
+              esac
+              sleep 5
+            done
+            echo "Command outcome unknown: inspect $id before retrying" >&2
+            return 1
+          }
+          run_ssm BeerPassportMigrateAdmin 1 "$MIGRATION_DIGEST"
+          run_ssm BeerPassportDeployAdmin 2 "$ADMIN_DIGEST"
