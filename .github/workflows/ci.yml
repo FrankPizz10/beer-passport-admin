@@ -150,6 +150,7 @@ jobs:
 
   deploy:
     name: Publish and deploy API
+    environment: production
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master' && vars.BP_AUTO_DEPLOY_ENABLED == 'true' && needs.changes.outputs.backend == 'true'
     needs: [changes, server, image-scan]
     runs-on: ubuntu-latest
