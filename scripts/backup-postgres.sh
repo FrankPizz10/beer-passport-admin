@@ -4,15 +4,21 @@
 set -Eeuo pipefail
 umask 077
 
-REGION="\${BP_BACKUP_REGION:-us-east-1}"
-BUCKET="\${BP_BACKUP_BUCKET:?Set BP_BACKUP_BUCKET to the approved backup bucket}"
-INSTANCE_NAME="\${BP_BACKUP_INSTANCE_NAME:-beerpassport-prod}"
-DB_CONTAINER="\${BP_BACKUP_DB_CONTAINER:-beerpassport-postgres-1}"
-DB_NAME="\${BP_BACKUP_DB_NAME:-beerpassport}"
-DB_USER="\${BP_BACKUP_DB_USER:-postgres}"
-AWS_CLI_IMAGE="\${BP_BACKUP_AWS_CLI_IMAGE:-public.ecr.aws/aws-cli/aws-cli:2.39.6}"
-AWS_CREDENTIALS_DIR="\${BP_BACKUP_AWS_CREDENTIALS_DIR:-/root/.aws}"
-LOCK_FILE="\${BP_BACKUP_LOCK_FILE:-/run/lock/beerpassport-db-backup.lock}"
+CONFIG_FILE="${BP_BACKUP_ENV_FILE:-/etc/beerpassport/backup.env}"
+[ -f "$CONFIG_FILE" ] && [ ! -L "$CONFIG_FILE" ] || { echo "ERROR: backup config is missing" >&2; exit 1; }
+[ "$(stat -c '%u:%a' "$CONFIG_FILE")" = "0:600" ] || { echo "ERROR: backup config must be root owned, mode 600" >&2; exit 1; }
+# This root-owned file contains configuration only; AWS credentials stay in the SSM agent file.
+. "$CONFIG_FILE"
+
+REGION="${BP_BACKUP_REGION:-us-east-1}"
+BUCKET="${BP_BACKUP_BUCKET:?Set BP_BACKUP_BUCKET to the approved backup bucket}"
+INSTANCE_NAME="${BP_BACKUP_INSTANCE_NAME:-beerpassport-prod}"
+DB_CONTAINER="${BP_BACKUP_DB_CONTAINER:-beerpassport-postgres-1}"
+DB_NAME="${BP_BACKUP_DB_NAME:-beerpassport}"
+DB_USER="${BP_BACKUP_DB_USER:-postgres}"
+AWS_CLI_IMAGE="${BP_BACKUP_AWS_CLI_IMAGE:-public.ecr.aws/aws-cli/aws-cli:2.39.6}"
+AWS_CREDENTIALS_DIR="${BP_BACKUP_AWS_CREDENTIALS_DIR:-/root/.aws}"
+LOCK_FILE="${BP_BACKUP_LOCK_FILE:-/run/lock/beerpassport-db-backup.lock}"
 
 fail() {
   echo "ERROR: $*" >&2
@@ -38,7 +44,7 @@ aws_cli() {
 }
 
 backup_time="$(date -u '+%Y%m%dT%H%M%SZ')"
-daily_key="daily/\${backup_time}.dump"
+daily_key="daily/${backup_time}.dump"
 month_key="monthly/$(date -u '+%Y-%m').dump"
 stderr_file="$(mktemp)"
 chmod 600 "$stderr_file"
@@ -53,13 +59,13 @@ upload_dump() {
       --format=custom \
       --no-password \
       2>"$stderr_file" |
-      aws_cli s3 cp - "s3://\${BUCKET}/\${key}" \
+      aws_cli s3 cp - "s3://${BUCKET}/${key}" \
         --region "$REGION" \
         --sse AES256 \
         --checksum-algorithm SHA256 \
         --content-type application/octet-stream \
         --only-show-errors; then
-    echo "ERROR: PostgreSQL dump upload failed for \${key}" >&2
+    echo "ERROR: PostgreSQL dump upload failed for ${key}" >&2
     if [ -s "$stderr_file" ]; then
       sed -E 's/(password|token|secret)[^[:space:]]*/[redacted]/Ig' "$stderr_file" >&2 || true
     fi
@@ -75,9 +81,9 @@ if [ "$(date -u '+%d')" = "01" ]; then
   upload_dump "$month_key"
 fi
 
-metric_data="{\"MetricName\":\"BackupSuccess\",\"Dimensions\":[{\"Name\":\"InstanceName\",\"Value\":\"\${INSTANCE_NAME}\"}],\"Unit\":\"Count\",\"Value\":1}"
+metric_data="{\"MetricName\":\"BackupSuccess\",\"Dimensions\":[{\"Name\":\"InstanceName\",\"Value\":\"${INSTANCE_NAME}\"}],\"Unit\":\"Count\",\"Value\":1}"
 aws_cli cloudwatch put-metric-data \
   --namespace BeerPassport/Backups \
   --metric-data "$metric_data"
 
-echo "Database backup uploaded and success metric recorded: s3://\${BUCKET}/\${daily_key}"
+echo "Database backup uploaded and success metric recorded: s3://${BUCKET}/${daily_key}"
