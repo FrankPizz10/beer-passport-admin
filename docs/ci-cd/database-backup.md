@@ -27,6 +27,7 @@ Run from an operator workstation with the beerpassport-admin AWS profile. The st
 2. Check that the chosen globally unique bucket name is unused, then deploy the stack with scheduling disabled:
 
    ~~~sh
+   ALERT_EMAIL="$(aws organizations describe-account --account-id 149290600858 --profile beerpassport-admin --query 'Account.Email' --output text)"
    aws cloudformation deploy \
      --template-file docs/ci-cd/database-backup-stack.yaml \
      --stack-name beerpassport-db-backups \
@@ -37,7 +38,7 @@ Run from an operator workstation with the beerpassport-admin AWS profile. The st
        BackupBucketName=beerpassport-db-backups-149290600858-us-east-1 \
        ManagedNodeId=mi-0147f678dbd16e53e \
        ManagedNodeRoleName=beerpassport-admin-ssm-node \
-       AlertEmail=<confirmed-account-email> \
+       AlertEmail="$ALERT_EMAIL" \
        EnableDailySchedule=false
    ~~~
 
