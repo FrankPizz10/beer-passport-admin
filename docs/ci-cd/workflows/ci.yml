@@ -26,10 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 26
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 26
           cache: npm
@@ -58,10 +58,10 @@ jobs:
         working-directory: server
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 26
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 26
           cache: npm
@@ -91,7 +91,7 @@ jobs:
     name: API image vulnerability scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build AMD64 image
         run: docker build --pull --platform linux/amd64 -t beerpassport-admin-api:ci server/
       - name: Report high-severity image findings
@@ -132,7 +132,7 @@ jobs:
       IMAGE_REPO: ${{ vars.BP_ECR_REGISTRY }}/beerpassport-admin-api
       MANAGED_NODE: ${{ vars.BP_SSM_NODE_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Refuse an obsolete release
