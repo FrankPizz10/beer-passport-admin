@@ -1,6 +1,6 @@
 #!/bin/sh
 # Disposable PostgreSQL integration suite for discovery matching, duplicate
-# decisions, image review, and reviewed manifest import. No AWS credentials,
+# decisions, and image review. No AWS credentials,
 # production databases, persistent Docker volumes, or host services are used.
 set -eu
 
@@ -33,9 +33,6 @@ port="$(docker port "$container" 5432/tcp | awk -F: 'NR == 1 {print $NF}')"
 export DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$port/$database?schema=public"
 export DISCOVERY_TEST_OWNER_URL="$DATABASE_URL"
 export DATABASE_URL_ADMIN_LOADER="$DATABASE_URL"
-export MANIFEST_EXPORT_DIR="$scratch/exports"
-export REVIEW_TEST_SEED_COUNT=25
-mkdir -p "$MANIFEST_EXPORT_DIR"
 
 docker exec "$container" createdb -U postgres "$database"
 
@@ -50,14 +47,21 @@ echo "== Provision the read-only viewer role =="
 docker exec -i "$container" psql -X -U postgres -d "$database" \
   -v ON_ERROR_STOP=1 -v viewer_password=viewer-test \
   < "$SERVER_DIR/db/readonly-role.sql"
+docker exec -i "$container" psql -X -U postgres -d "$database" \
+  -v ON_ERROR_STOP=1 -v reviewer_password=reviewer-test \
+  < "$SERVER_DIR/db/discovery-reviewer-role.sql"
+docker exec "$container" psql -X -U postgres -d "$database" -v ON_ERROR_STOP=1 \
+  -c "INSERT INTO users (uid, age, email, user_name) VALUES ('integration-admin', 30, 'integration-admin@example.com', 'Integration Admin')"
+
 export DATABASE_URL="postgresql://beerpassport_admin_viewer:viewer-test@127.0.0.1:$port/$database?schema=public"
+export DATABASE_URL_DISCOVERY_WRITE="postgresql://beerpassport_discovery_reviewer:reviewer-test@127.0.0.1:$port/$database?schema=public"
 export RUN_DB_TESTS=1
 
-echo "== Discovery matching, duplicate decisions, image review, and manifest import =="
+echo "== Discovery matching, duplicate decisions, and image review =="
 (cd "$SERVER_DIR" && npx jest --runInBand \
   test/discoveryMatch.integration.test.ts \
   test/discoveryDecisions.integration.test.ts \
   test/discoveryImages.integration.test.ts \
   test/discoveryManifests.integration.test.ts)
 
-echo 'PASS: disposable discovery review and import integration suite'
+echo 'PASS: disposable discovery matching, decision, and image review integration suite'
