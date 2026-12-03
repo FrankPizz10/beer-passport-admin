@@ -57,8 +57,10 @@ run('collection administration preserves earned badge and history rows in Postgr
       await owner.collection_beers.deleteMany({ where: { collection_id: collectionId } });
       await owner.collections.deleteMany({ where: { id: collectionId } });
     }
-    if (firstBeerId || secondBeerId) {
-      await owner.beers.deleteMany({ where: { id: { in: [firstBeerId, secondBeerId].filter(Boolean) } } });
+    const seededBeerIds = [firstBeerId, secondBeerId].filter((id): id is number => Boolean(id));
+    if (seededBeerIds.length) {
+      await owner.user_beers.deleteMany({ where: { beer_id: { in: seededBeerIds } } });
+      await owner.beers.deleteMany({ where: { id: { in: seededBeerIds } } });
     }
     await owner.users.deleteMany({ where: { uid: 'integration-collection-non-owner' } });
     await Promise.all([owner.$disconnect(), viewer.$disconnect(), writer.$disconnect()]);
