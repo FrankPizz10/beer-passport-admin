@@ -63,7 +63,7 @@ export DATABASE_URL_DISCOVERY_WRITE="postgresql://beerpassport_discovery_reviewe
 export RUN_DB_TESTS=1
 
 echo "== Discovery matching, duplicate decisions, and image review =="
-(cd "$SERVER_DIR" && npx jest --runInBand \
+(cd "$SERVER_DIR" && npx jest --runInBand --runTestsByPath \
   test/discoveryMatch.integration.test.ts \
   test/discoveryDecisions.integration.test.ts \
   test/discoveryImages.integration.test.ts \\
