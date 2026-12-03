@@ -40,7 +40,7 @@ jobs:
           current="$(GH_TOKEN="$GH_API_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
           [[ "$current" == "$GITHUB_SHA" ]] || { echo "Master advanced; dispatch a new publish" >&2; exit 1; }
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.BP_ADMIN_IMAGE_PUBLISH_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
