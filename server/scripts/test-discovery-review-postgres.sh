@@ -51,6 +51,10 @@ docker exec -i "$container" psql -X -U postgres -d "$database" \
 docker exec -i "$container" psql -X -U postgres -d "$database" \
   -v ON_ERROR_STOP=1 -v reviewer_password=reviewer-test \
   < "$SERVER_DIR/db/discovery-reviewer-role.sql"
+docker exec -i "$container" psql -X -U postgres -d "$database" -v ON_ERROR_STOP=1 \
+  < "$SERVER_DIR/db/collection-admin-writer-role.sql"
+docker exec "$container" psql -X -U postgres -d "$database" -v ON_ERROR_STOP=1 \
+  -c "ALTER ROLE beerpassport_collection_admin_writer PASSWORD 'writer-test'"
 docker exec "$container" psql -X -U postgres -d "$database" -v ON_ERROR_STOP=1 \
   -c "INSERT INTO users (uid, age, email, user_name) VALUES ('integration-admin', 30, 'integration-admin@example.com', 'Integration Admin')"
 
