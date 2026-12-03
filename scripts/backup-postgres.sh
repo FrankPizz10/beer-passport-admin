@@ -4,6 +4,8 @@
 set -Eeuo pipefail
 umask 077
 
+[ "$(id -u)" -eq 0 ] || { echo "ERROR: backup must run as root" >&2; exit 1; }
+
 CONFIG_FILE="${BP_BACKUP_ENV_FILE:-/etc/beerpassport/backup.env}"
 [ -f "$CONFIG_FILE" ] && [ ! -L "$CONFIG_FILE" ] || { echo "ERROR: backup config is missing" >&2; exit 1; }
 [ "$(stat -c '%u:%a' "$CONFIG_FILE")" = "0:600" ] || { echo "ERROR: backup config must be root owned, mode 600" >&2; exit 1; }
