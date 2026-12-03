@@ -55,7 +55,7 @@ jobs:
           [[ "$ADMIN_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$BACKEND_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SNAPSHOT" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,254}$ ]]
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
