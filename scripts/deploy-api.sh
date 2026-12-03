@@ -78,6 +78,14 @@ command -v flock >/dev/null 2>&1 || fail "flock is required to serialize deploym
 exec 9>"${BP_ADMIN_HOME}/deploy.lock"
 flock -n 9 || fail "another deployment is running"
 
+# When configured, Secrets Manager is authoritative for the viewer credential.
+# Authenticate and verify its restrictions before changing any runtime files or
+# stopping the API. The helper updates only DATABASE_URL and viewer password files.
+VIEWER_SECRET_CONFIG="/etc/beerpassport/secrets/viewer-secret.json"
+if [ -f "$VIEWER_SECRET_CONFIG" ]; then
+  python3 "${SCRIPT_DIR}/viewer-secret.py" sync || fail "viewer secret validation failed; deployment aborted"
+fi
+
 # Record the current release as the rollback target BEFORE switching.
 PREVIOUS_REF=""
 if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
