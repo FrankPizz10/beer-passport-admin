@@ -3,9 +3,9 @@
 # Usage: restore-drill-postgres.sh <daily-or-monthly-key> <postgres-image>
 set -Eeuo pipefail
 
-BUCKET="\${BP_BACKUP_BUCKET:?Set BP_BACKUP_BUCKET to the backup bucket}"
-REGION="\${BP_BACKUP_REGION:-us-east-1}"
-AWS_PROFILE="\${AWS_PROFILE:-beerpassport-admin}"
+BUCKET="${BP_BACKUP_BUCKET:?Set BP_BACKUP_BUCKET to the backup bucket}"
+REGION="${BP_BACKUP_REGION:-us-east-1}"
+AWS_PROFILE="${AWS_PROFILE:-beerpassport-admin}"
 
 if [ "$#" -ne 2 ]; then
   echo "Usage: $0 <daily/YYYYMMDDTHHMMSSZ.dump|monthly/YYYY-MM.dump> <postgres-image>" >&2
