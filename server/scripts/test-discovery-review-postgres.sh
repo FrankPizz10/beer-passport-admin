@@ -33,6 +33,7 @@ port="$(docker port "$container" 5432/tcp | awk -F: 'NR == 1 {print $NF}')"
 export DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$port/$database?schema=public"
 export DISCOVERY_TEST_OWNER_URL="$DATABASE_URL"
 export DATABASE_URL_ADMIN_LOADER="$DATABASE_URL"
+export COLLECTION_ADMIN_TEST_WRITER_URL="postgresql://beerpassport_collection_admin_writer:writer-test@127.0.0.1:$port/$database?schema=public"
 
 docker exec "$container" createdb -U postgres "$database"
 
@@ -61,6 +62,7 @@ echo "== Discovery matching, duplicate decisions, and image review =="
 (cd "$SERVER_DIR" && npx jest --runInBand \
   test/discoveryMatch.integration.test.ts \
   test/discoveryDecisions.integration.test.ts \
-  test/discoveryImages.integration.test.ts)
+  test/discoveryImages.integration.test.ts \\
+  test/collectionAdmin.integration.test.ts)
 
 echo 'PASS: disposable discovery matching, decision, and image review integration suite'
