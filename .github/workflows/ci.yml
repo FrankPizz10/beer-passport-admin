@@ -102,7 +102,7 @@ jobs:
       - name: API tests
         run: npm test
 
-      - name: Discovery review and import PostgreSQL integration
+      - name: Discovery review PostgreSQL integration
         working-directory: .
         run: sh server/scripts/test-discovery-review-postgres.sh
 
