@@ -187,7 +187,7 @@ jobs:
           git fetch origin master
           node scripts/classify-ci-changes.cjs --backend-unchanged "$GITHUB_SHA" origin/master
       - name: Configure AWS identity
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
