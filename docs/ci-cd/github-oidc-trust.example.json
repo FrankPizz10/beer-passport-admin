@@ -10,7 +10,10 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:FrankPizz10/beer-passport-admin:ref:refs/heads/master"
+          "token.actions.githubusercontent.com:sub": [
+            "repo:FrankPizz10/beer-passport-admin:ref:refs/heads/master",
+            "repo:FrankPizz10/beer-passport-admin:environment:production"
+          ]
         }
       }
     }
