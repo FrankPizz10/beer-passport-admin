@@ -1,0 +1,188 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: BeerPassport encrypted PostgreSQL backup bucket, scoped writer policy, alarm, and optional daily SSM schedule.
+
+Parameters:
+  BackupBucketName:
+    Type: String
+    Default: beerpassport-db-backups-149290600858-us-east-1
+    Description: Globally unique lowercase S3 bucket name in us-east-1.
+    AllowedPattern: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+  ManagedNodeId:
+    Type: String
+    Description: Existing BeerPassport SSM hybrid managed node ID.
+    AllowedPattern: '^mi-[0-9a-f]+$'
+  ManagedNodeRoleName:
+    Type: String
+    Default: beerpassport-admin-ssm-node
+    Description: Existing least-privilege SSM managed-node role.
+  AlertEmail:
+    Type: String
+    Description: Email address for daily backup alarms; confirm the SNS subscription from this inbox.
+  EnableDailySchedule:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Set true only after the root-owned backup script has passed a manual production upload and restore verification.
+
+Conditions:
+  ScheduleEnabled: !Equals [!Ref EnableDailySchedule, 'true']
+
+Resources:
+  BackupBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BackupBucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireDailyBackupsAfter30Days
+            Status: Enabled
+            Prefix: daily/
+            ExpirationInDays: 30
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+          - Id: ExpireMonthlyBackupsAfter12Months
+            Status: Enabled
+            Prefix: monthly/
+            ExpirationInDays: 365
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  BackupBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BackupBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt BackupBucket.Arn
+              - !Sub '\${BackupBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  ManagedNodeBackupPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: BeerPassportDatabaseBackup
+      Roles:
+        - !Ref ManagedNodeRoleName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: WriteBackupObjects
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:AbortMultipartUpload
+              - s3:ListMultipartUploadParts
+            Resource:
+              - !Sub '\${BackupBucket.Arn}/daily/*'
+              - !Sub '\${BackupBucket.Arn}/monthly/*'
+          - Sid: PublishBackupSuccessMetric
+            Effect: Allow
+            Action: cloudwatch:PutMetricData
+            Resource: '*'
+            Condition:
+              StringEquals:
+                cloudwatch:namespace: BeerPassport/Backups
+
+  BackupAlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: BeerPassport database backup alerts
+
+  BackupAlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+      TopicArn: !Ref BackupAlarmTopic
+
+  MissingDailyBackupAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: BeerPassport-Missing-Daily-Database-Backup
+      AlarmDescription: No successful BeerPassport PostgreSQL backup metric was recorded during the last UTC day.
+      Namespace: BeerPassport/Backups
+      MetricName: BackupSuccess
+      Dimensions:
+        - Name: InstanceName
+          Value: beerpassport-prod
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions:
+        - !Ref BackupAlarmTopic
+      OKActions:
+        - !Ref BackupAlarmTopic
+
+  DailyBackupRunDocument:
+    Type: AWS::SSM::Document
+    Properties:
+      Name: BeerPassportDatabaseBackup
+      DocumentType: Command
+      UpdateMethod: NewVersion
+      Content:
+        schemaVersion: '2.2'
+        description: Run the fixed BeerPassport database backup script as root.
+        mainSteps:
+          - action: aws:runShellScript
+            name: BackupPostgreSQL
+            inputs:
+              runCommand:
+                - exec /bin/bash /opt/beerpassport-admin/backup-postgres.sh
+
+  DailyBackupSchedule:
+    Type: AWS::SSM::Association
+    Condition: ScheduleEnabled
+    DependsOn:
+      - ManagedNodeBackupPolicy
+      - BackupAlarmEmailSubscription
+    Properties:
+      AssociationName: BeerPassportDailyPostgreSQLBackup
+      Name: !Ref DailyBackupRunDocument
+      ScheduleExpression: cron(15 6 * * ? *)
+      Targets:
+        - Key: InstanceIds
+          Values:
+            - !Ref ManagedNodeId
+
+Outputs:
+  BackupBucketName:
+    Description: Private, encrypted backup bucket.
+    Value: !Ref BackupBucket
+  BackupAlarmTopicArn:
+    Description: SNS topic used by the missing-backup alarm.
+    Value: !Ref BackupAlarmTopic
+  DailyScheduleEnabled:
+    Description: Whether the daily SSM association has been activated.
+    Value: !Ref EnableDailySchedule
