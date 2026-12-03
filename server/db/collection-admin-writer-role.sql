@@ -36,7 +36,7 @@ GRANT CONNECT ON DATABASE :"dbname" TO beerpassport_collection_admin_writer;
 GRANT USAGE ON SCHEMA public TO beerpassport_collection_admin_writer;
 
 GRANT SELECT ON collections, collection_beers, beers, collection_history_events TO beerpassport_collection_admin_writer;
-GRANT INSERT (name, difficulty, description) ON collections TO beerpassport_collection_admin_writer;
+GRANT INSERT (name, difficulty, description, created_at, updated_at) ON collections TO beerpassport_collection_admin_writer;
 GRANT UPDATE (name, difficulty, description, updated_at, retired_at) ON collections TO beerpassport_collection_admin_writer;
 GRANT INSERT, DELETE ON collection_beers TO beerpassport_collection_admin_writer;
 GRANT INSERT ON collection_history_events TO beerpassport_collection_admin_writer;
