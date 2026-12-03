@@ -17,6 +17,7 @@ Parameters:
     Description: Existing least-privilege SSM managed-node role.
   AlertEmail:
     Type: String
+    NoEcho: true
     Description: Email address for daily backup alarms; confirm the SNS subscription from this inbox.
   EnableDailySchedule:
     Type: String
