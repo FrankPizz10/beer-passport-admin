@@ -66,7 +66,7 @@ echo "== Discovery matching, duplicate decisions, and image review =="
 (cd "$SERVER_DIR" && npx jest --runInBand --runTestsByPath \
   test/discoveryMatch.integration.test.ts \
   test/discoveryDecisions.integration.test.ts \
-  test/discoveryImages.integration.test.ts \\
+  test/discoveryImages.integration.test.ts \
   test/collectionAdmin.integration.test.ts)
 
 echo 'PASS: disposable discovery matching, decision, and image review integration suite'
