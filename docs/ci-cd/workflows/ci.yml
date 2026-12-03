@@ -87,6 +87,9 @@ jobs:
       - name: ECR login helper checks
         run: python3 ../scripts/test-ecr-login.py
 
+      - name: Viewer secret synchronization checks
+        run: PYTHONDONTWRITEBYTECODE=1 python3 ../scripts/test-viewer-secret.py
+
   image-scan:
     name: API image vulnerability scan
     runs-on: ubuntu-latest
