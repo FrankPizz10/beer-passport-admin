@@ -80,7 +80,7 @@ Resources:
             Action: s3:*
             Resource:
               - !GetAtt BackupBucket.Arn
-              - !Sub '\${BackupBucket.Arn}/*'
+              - !Sub '${BackupBucket.Arn}/*'
             Condition:
               Bool:
                 aws:SecureTransport: false
@@ -101,8 +101,8 @@ Resources:
               - s3:AbortMultipartUpload
               - s3:ListMultipartUploadParts
             Resource:
-              - !Sub '\${BackupBucket.Arn}/daily/*'
-              - !Sub '\${BackupBucket.Arn}/monthly/*'
+              - !Sub '${BackupBucket.Arn}/daily/*'
+              - !Sub '${BackupBucket.Arn}/monthly/*'
           - Sid: PublishBackupSuccessMetric
             Effect: Allow
             Action: cloudwatch:PutMetricData
