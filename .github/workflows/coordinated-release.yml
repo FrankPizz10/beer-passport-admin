@@ -55,11 +55,12 @@ jobs:
           [[ "$ADMIN_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$BACKEND_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SNAPSHOT" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,254}$ ]]
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Log in to Amazon ECR
+        run: aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "149290600858.dkr.ecr.us-east-1.amazonaws.com"
       - name: Verify migration provenance and snapshot
         run: |
           set -euo pipefail

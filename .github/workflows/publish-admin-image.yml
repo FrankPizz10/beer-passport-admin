@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           protection="$(gh api "repos/$GITHUB_REPOSITORY/environments/admin-image-publish")"
           jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' <<< "$protection" >/dev/null
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -40,7 +40,7 @@ jobs:
           current="$(GH_TOKEN="$GH_API_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
           [[ "$current" == "$GITHUB_SHA" ]] || { echo "Master advanced; dispatch a new publish" >&2; exit 1; }
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.BP_ADMIN_IMAGE_PUBLISH_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -56,10 +56,11 @@ jobs:
           elif ! grep -q 'ImageNotFoundException' "$err"; then
             cat "$err" >&2; exit 1
           fi
-      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Log in to Amazon ECR
+        run: aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "${IMAGE_REPO%%/*}"
       - name: Build and publish exact commit
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./server
           platforms: linux/amd64
