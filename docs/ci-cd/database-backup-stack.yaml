@@ -139,7 +139,8 @@ Resources:
       DatapointsToAlarm: 1
       Threshold: 1
       ComparisonOperator: LessThanThreshold
-      TreatMissingData: breaching
+      TreatMissingData: !If [ScheduleEnabled, breaching, notBreaching]
+      ActionsEnabled: !If [ScheduleEnabled, true, false]
       AlarmActions:
         - !Ref BackupAlarmTopic
       OKActions:
