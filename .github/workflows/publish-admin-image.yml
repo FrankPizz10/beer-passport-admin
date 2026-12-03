@@ -56,7 +56,8 @@ jobs:
           elif ! grep -q 'ImageNotFoundException' "$err"; then
             cat "$err" >&2; exit 1
           fi
-      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Log in to Amazon ECR
+        run: aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "${IMAGE_REPO%%/*}"
       - name: Build and publish exact commit
         id: build
         uses: docker/build-push-action@v7
