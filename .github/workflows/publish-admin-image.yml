@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           protection="$(gh api "repos/$GITHUB_REPOSITORY/environments/admin-image-publish")"
           jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' <<< "$protection" >/dev/null
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -59,7 +59,7 @@ jobs:
       - uses: aws-actions/amazon-ecr-login@v2
       - name: Build and publish exact commit
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./server
           platforms: linux/amd64
