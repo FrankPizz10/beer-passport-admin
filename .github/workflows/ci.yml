@@ -192,7 +192,7 @@ jobs:
           role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Sign in to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@v2
+        run: aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "${IMAGE_REPO%%/*}"
       - name: Prepare release image
         id: prepared
         run: |
