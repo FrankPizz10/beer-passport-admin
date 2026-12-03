@@ -114,6 +114,17 @@ jobs:
       - name: Deployment rollback checks
         run: bash ../scripts/test-deploy-api.sh
 
+      - name: Validate constrained migration runner
+        working-directory: .
+        run: |
+          bash -n scripts/migrate-api.sh
+          python3 -m json.tool docs/ci-cd/ssm-migrate-document.json >/dev/null
+          for bad in invalid 'example.com/image@sha256:1234' '149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations:latest'; do
+            rc=0
+            bash scripts/migrate-api.sh "$bad" >/dev/null 2>&1 || rc=$?
+            test "$rc" -eq 64
+          done
+
       - name: ECR login helper checks
         run: python3 ../scripts/test-ecr-login.py
 
