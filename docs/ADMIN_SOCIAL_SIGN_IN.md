@@ -81,9 +81,9 @@ Automated checks run for this change:
   store behavior.
 - A route-level regression test was added for denying an ungranted Firebase UID
   before both a protected catalog read and a protected discovery action. It
-  could not execute in the sandbox: Supertest's ephemeral listener failed with
-  `listen EPERM: operation not permitted 0.0.0.0`. This exact route test should
-  run in CI or an environment that permits local listeners.
+  could not execute in the local sandbox: Supertest's ephemeral listener
+  failed with `listen EPERM: operation not permitted 0.0.0.0`. GitHub CI's API
+  test job passed and includes this route-level test.
 
 Live provider-console and Firebase-backed preview checks remain outstanding:
 Google and Apple popup success, real provider cancellation/failure, email login,
