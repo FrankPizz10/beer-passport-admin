@@ -61,3 +61,10 @@ it('refuses a grant without an existing app profile', async () => {
   expect(res.status).toBe(409);
   expect(tx.$executeRaw).not.toHaveBeenCalled();
 });
+it('denies an ungranted Firebase account before protected reads or actions', async () => {
+  const subject = app(null);
+  expect((await auth(request(subject).get('/admin-api/v1/catalog/beers'))).status).toBe(403);
+  expect((await auth(request(subject).post('/admin-api/v1/discovery/candidates/1/decide')).send({ decision: 'accept' })).status).toBe(403);
+  expect(prisma.users.findUnique).not.toHaveBeenCalled();
+  expect(tx.$executeRaw).not.toHaveBeenCalled();
+});
