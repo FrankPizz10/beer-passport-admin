@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  GoogleAuthProvider,
   OAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -8,6 +7,7 @@ import {
 } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 import { auth } from "../Firebase/firebase";
+import { googlePopupError, googleProviderForAccountSelection, isPopupCancellation } from "../Firebase/googleAuth";
 import { apiGet } from "../api/client";
 import "./SignInForm.css";
 
@@ -23,9 +23,6 @@ function friendlySignInError(error: SignInError): string {
       return "Too many sign-in attempts. Please wait and try again.";
     case "auth/network-request-failed":
       return "A network error prevented sign-in. Check your connection and try again.";
-    case "auth/popup-closed-by-user":
-    case "auth/cancelled-popup-request":
-      return "Sign-in was canceled. You can try again.";
     case "auth/popup-blocked":
       return "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.";
     default:
@@ -42,14 +39,24 @@ const SignInPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    return onAuthStateChanged(auth, (user) => {
+    let sessionCheck = 0;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const check = ++sessionCheck;
       if (!user) return;
 
       // Firebase authenticates identity; the API's owner UID and current
       // database grant checks remain authoritative for every protected request.
-      apiGet<{ role: "owner" | "admin" }>("/admin/session")
-        .then(() => navigate("/admin", { state: { user: user.email } }))
+      apiGet<{ role?: string }>("/admin/session")
+        .then((session) => {
+          if (check !== sessionCheck) return;
+          if (session?.role === "owner" || session?.role === "admin") {
+            navigate("/admin", { state: { user: user.email } });
+          } else {
+            setErrorMessage("Admin access could not be verified. Please try again later.");
+          }
+        })
         .catch((error: { status?: number }) => {
+          if (check !== sessionCheck) return;
           if (error.status === 403) {
             setErrorMessage("This account does not have admin access. Contact the admin owner.");
           } else {
@@ -57,9 +64,13 @@ const SignInPage: React.FC = () => {
           }
         });
     });
+    return () => {
+      sessionCheck++;
+      unsubscribe();
+    };
   }, [navigate]);
 
-  const beginSignIn = async (signIn: () => Promise<unknown>) => {
+  const beginSignIn = async (signIn: () => Promise<unknown>, method?: "google") => {
     setErrorMessage("");
     setStatusMessage("");
     setIsSubmitting(true);
@@ -67,11 +78,10 @@ const SignInPage: React.FC = () => {
       await signIn();
     } catch (error) {
       const code = (error as SignInError)?.code;
-      const message = friendlySignInError({ code });
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        setStatusMessage(message);
+      if (isPopupCancellation(code)) {
+        setStatusMessage("Sign-in was canceled. You can try again.");
       } else {
-        setErrorMessage(message);
+        setErrorMessage(method === "google" ? googlePopupError(code, "sign-in") : friendlySignInError({ code }));
       }
     } finally {
       setIsSubmitting(false);
@@ -84,7 +94,7 @@ const SignInPage: React.FC = () => {
   };
 
   const handleGoogleSignIn = () =>
-    void beginSignIn(() => signInWithPopup(auth, new GoogleAuthProvider()));
+    void beginSignIn(() => signInWithPopup(auth, googleProviderForAccountSelection()), "google");
 
   const handleAppleSignIn = () =>
     void beginSignIn(() => {
@@ -136,6 +146,7 @@ const SignInPage: React.FC = () => {
             <input type="submit" value="Sign In" disabled={isSubmitting} />
           </div>
         </form>
+        <p>Owner using Google for the first time? Sign in with your existing method, then link Google in Admin Accounts.</p>
         {isSubmitting && <p role="status">Signing in…</p>}
         {errorMessage && <p className="ErrorMessage" role="alert">{errorMessage}</p>}
         {statusMessage && <p role="status">{statusMessage}</p>}

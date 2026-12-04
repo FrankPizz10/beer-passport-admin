@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import SignInPage from "./SignInPage";
 import {
@@ -14,7 +14,10 @@ import { apiGet } from "../api/client";
 jest.mock("../api/client", () => ({ apiGet: jest.fn() }));
 
 jest.mock("firebase/auth", () => ({
-  GoogleAuthProvider: class GoogleProvider { providerId = "google.com"; },
+  GoogleAuthProvider: class GoogleProvider {
+    providerId = "google.com";
+    setCustomParameters = jest.fn();
+  },
   OAuthProvider: class AppleProvider {
     providerId: string;
     scopes: string[] = [];
@@ -78,6 +81,7 @@ test("owner-authorized Google sign-in checks the API session before navigation",
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   expect(await screen.findByText("Admin Home")).toBeInTheDocument();
   expect(mockPopupSignIn).toHaveBeenCalledWith({}, expect.any(GoogleAuthProvider));
+  expect(mockPopupSignIn.mock.calls[0][1].setCustomParameters).toHaveBeenCalledWith({ prompt: "select_account" });
   expect(apiGet).toHaveBeenCalledWith("/admin/session");
 });
 
@@ -98,6 +102,63 @@ test("signed-in account without an admin grant is denied", async () => {
   );
   expect(screen.queryByText("Admin Home")).not.toBeInTheDocument();
   expect(screen.queryByText(/sensitive server detail/)).not.toBeInTheDocument();
+});
+
+test("a successful API response without an admin role does not enter the admin site", async () => {
+  (apiGet as jest.Mock).mockResolvedValue({ role: "viewer" });
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Admin access could not be verified.");
+  expect(screen.queryByText("Admin Home")).not.toBeInTheDocument();
+});
+
+test("an owner session response cannot admit a different Firebase session", async () => {
+  let resolveOwnerCheck!: (session: { role: string }) => void;
+  (apiGet as jest.Mock)
+    .mockImplementationOnce(() => new Promise((resolve) => { resolveOwnerCheck = resolve; }))
+    .mockRejectedValueOnce({ status: 403 });
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+  await act(async () => { authObserver?.({ uid: "other-uid" }); });
+  expect(screen.getByRole("alert")).toHaveTextContent("This account does not have admin access.");
+
+  await act(async () => { resolveOwnerCheck({ role: "owner" }); });
+  expect(screen.queryByText("Admin Home")).not.toBeInTheDocument();
+});
+
+test("a Google account collision asks for the existing sign-in method and an explicit owner link", async () => {
+  mockPopupSignIn.mockRejectedValue({
+    code: "auth/account-exists-with-different-credential",
+    customData: { email: "private@example.com", credential: "private credential" },
+  });
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Use your existing sign-in method.");
+  expect(alert).toHaveTextContent("Link Google account");
+  expect(alert).not.toHaveTextContent(/private/);
+  expect(mockSignIn).not.toHaveBeenCalled();
+  expect(apiGet).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText("Email:"), { target: { value: "admin@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password:"), { target: { value: "secret" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+  expect(await screen.findByText("Admin Home")).toBeInTheDocument();
+});
+
+test.each([
+  ["auth/unauthorized-domain", "Firebase Authorized domains"],
+  ["auth/operation-not-allowed", "Google provider in Firebase Authentication"],
+  ["auth/invalid-oauth-client-id", "Google web OAuth client"],
+  ["auth/web-storage-unsupported", "cookie settings"],
+])("Google sign-in handles %s without exposing raw Firebase details", async (code, message) => {
+  mockPopupSignIn.mockRejectedValue({ code, message: "raw provider detail" });
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(message);
+  expect(alert).not.toHaveTextContent("raw provider detail");
+  expect(apiGet).not.toHaveBeenCalled();
 });
 
 test("provider cancellation is recoverable and not shown as an error", async () => {
