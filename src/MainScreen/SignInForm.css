@@ -27,6 +27,7 @@
 }
 
 .SignInForm input[type="text"],
+.SignInForm input[type="email"],
 .SignInForm input[type="password"] {
   flex: 1;
   padding: 8px;
@@ -36,10 +37,26 @@
 }
 
 @media (pointer: coarse) {
-  .SignInForm input[type="text"],
+  .SignInForm input[type="email"],
   .SignInForm input[type="password"] { min-height: 44px; }
   .SignInButton > input { min-height: 44px; }
 }
+
+.ProviderSignIn { display: grid; gap: 10px; }
+.ProviderSignIn button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+  color: #1c1c1c;
+  font-size: 16px;
+  cursor: pointer;
+}
+.ProviderSignIn button:hover { background: #eee; }
+.ProviderSignIn button:disabled,
+.SignInButton > input:disabled { cursor: wait; opacity: 0.65; }
+.SignInDivider { margin: 14px 0; text-align: center; color: #555; }
 
 .Title {
   display: flex;

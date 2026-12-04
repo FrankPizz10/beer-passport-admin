@@ -165,4 +165,7 @@ test("nav uses the clearer labels and the account menu holds email, target, and 
     await screen.findByRole("menuitem", { name: "Logout" })
   ).toBeInTheDocument();
   expect(screen.getByText(/admin@example.com/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Logout" }));
+  expect(await screen.findByText("Sign In Screen")).toBeInTheDocument();
+  expect(jest.requireMock("../Firebase/firebase").auth.signOut).toHaveBeenCalled();
 });

@@ -1,71 +1,123 @@
-// React functional component
 import React, { useEffect, useState } from "react";
-import "./SignInForm.css";
-import { signInWithEmailAndPassword, onAuthStateChanged } from "firebase/auth";
-import { auth } from "../Firebase/firebase";
+import {
+  GoogleAuthProvider,
+  OAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+} from "firebase/auth";
 import { useNavigate } from "react-router-dom";
+import { auth } from "../Firebase/firebase";
 import { apiGet } from "../api/client";
+import "./SignInForm.css";
+
+type SignInError = { code?: string };
+
+function friendlySignInError(error: SignInError): string {
+  switch (error.code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Email or password is incorrect.";
+    case "auth/too-many-requests":
+      return "Too many sign-in attempts. Please wait and try again.";
+    case "auth/network-request-failed":
+      return "A network error prevented sign-in. Check your connection and try again.";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "Sign-in was canceled. You can try again.";
+    case "auth/popup-blocked":
+      return "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.";
+    default:
+      return "Sign-in couldn't be completed. Check your details or try another sign-in method.";
+  }
+}
 
 const SignInPage: React.FC = () => {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-
+  const [statusMessage, setStatusMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        apiGet<{ role: "owner" | "admin" }>("/admin/session")
-          .then(() => navigate("/admin", { state: { user: user.email } }))
-          .catch(() => setErrorMessage("Admin access could not be verified."));
-      }
-      else {
-        setErrorMessage("User is not signed in");
-        console.log("User is not signed in");
-      }
+    return onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+
+      // Firebase authenticates identity; the API's owner UID and current
+      // database grant checks remain authoritative for every protected request.
+      apiGet<{ role: "owner" | "admin" }>("/admin/session")
+        .then(() => navigate("/admin", { state: { user: user.email } }))
+        .catch((error: { status?: number }) => {
+          if (error.status === 403) {
+            setErrorMessage("This account does not have admin access. Contact the admin owner.");
+          } else {
+            setErrorMessage("Admin access could not be verified. Please try again later.");
+          }
+        });
     });
-    return unsubscribe;
   }, [navigate]);
 
-  const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setUsername(event.target.value);
-  };
-
-  const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(event.target.value);
-  };
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const beginSignIn = async (signIn: () => Promise<unknown>) => {
+    setErrorMessage("");
+    setStatusMessage("");
+    setIsSubmitting(true);
     try {
-      await signInWithEmailAndPassword(
-        auth,
-        username,
-        password
-      );
-    } catch (error: any) {
-      const errorCode = error.code;
-      const caughtMessage = error.message;
-      console.log("Error Code: ", errorCode);
-      console.log("Error Message: ", caughtMessage);
-      setErrorMessage(caughtMessage || "Sign in failed");
+      await signIn();
+    } catch (error) {
+      const code = (error as SignInError)?.code;
+      const message = friendlySignInError({ code });
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        setStatusMessage(message);
+      } else {
+        setErrorMessage(message);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void beginSignIn(() => signInWithEmailAndPassword(auth, email, password));
+  };
+
+  const handleGoogleSignIn = () =>
+    void beginSignIn(() => signInWithPopup(auth, new GoogleAuthProvider()));
+
+  const handleAppleSignIn = () =>
+    void beginSignIn(() => {
+      const provider = new OAuthProvider("apple.com");
+      provider.addScope("email");
+      provider.addScope("name");
+      return signInWithPopup(auth, provider);
+    });
+
   return (
-    <div className="Main">
-      <div className="SignInContainer">
-        <h1 className="Title">Admin Sign In</h1>
+    <main className="Main">
+      <section className="SignInContainer" aria-labelledby="signin-title">
+        <h1 className="Title" id="signin-title">Admin Sign In</h1>
+        <div className="ProviderSignIn">
+          <button type="button" onClick={handleGoogleSignIn} disabled={isSubmitting}>
+            Continue with Google
+          </button>
+          <button type="button" onClick={handleAppleSignIn} disabled={isSubmitting}>
+            Continue with Apple
+          </button>
+        </div>
+        <p className="SignInDivider">or use email and password</p>
         <form className="SignInForm" onSubmit={handleSubmit}>
-          <label className="Username" htmlFor="signin-username">
-            Username:
+          <label className="Email" htmlFor="signin-email">
+            Email:
             <input
-              id="signin-username"
-              type="text"
-              name="username"
+              id="signin-email"
+              type="email"
+              name="email"
               autoComplete="username"
-              onChange={handleUsernameChange}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
             />
           </label>
           <label className="Password" htmlFor="signin-password">
@@ -75,17 +127,21 @@ const SignInPage: React.FC = () => {
               type="password"
               name="password"
               autoComplete="current-password"
-              onChange={handlePasswordChange}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
             />
           </label>
           <div className="SignInButton">
-            <input type="submit" value="Sign In" />
+            <input type="submit" value="Sign In" disabled={isSubmitting} />
           </div>
-          {errorMessage && <p className="ErrorMessage">{errorMessage}</p>}
         </form>
-      </div>
-    </div>
+        {isSubmitting && <p role="status">Signing in…</p>}
+        {errorMessage && <p className="ErrorMessage" role="alert">{errorMessage}</p>}
+        {statusMessage && <p role="status">{statusMessage}</p>}
+      </section>
+    </main>
   );
-}
+};
 
 export default SignInPage;
