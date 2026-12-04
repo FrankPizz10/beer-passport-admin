@@ -1,13 +1,59 @@
 import React, { useState } from "react";
+import { GoogleAuthProvider, linkWithPopup } from "firebase/auth";
 import { apiGet, apiPost } from "../api/client";
 import { useApiData } from "../api/useApiData";
 import { ErrorState, Loading } from "../components/States";
 import { fmtDate } from "../components/helpers";
+import { auth } from "../Firebase/firebase";
+import { googlePopupError, googleProviderForAccountSelection, isPopupCancellation } from "../Firebase/googleAuth";
 
 type AdminAccount = { uid: string; email: string; user_name: string; granted_at: string };
 type Accounts = { results: AdminAccount[]; owner: { uid: string; email: string | null; user_name: string | null }; writes_enabled: boolean };
 type AccessEvent = { id: string; actor_uid: string; actor_name: string | null; target_uid: string; target_email: string | null; action: string; occurred_at: string };
 type Events = { results: AccessEvent[] };
+
+function OwnerGoogleSignIn({ ownerUid }: { ownerUid: string }) {
+  const [linking, setLinking] = useState(false);
+  const [message, setMessage] = useState<{ role: "status" | "alert"; text: string } | null>(null);
+
+  const owner = auth.currentUser;
+  if (!owner || owner.uid !== ownerUid) return null;
+  const googleLinked = owner.providerData.some(({ providerId }) => providerId === GoogleAuthProvider.PROVIDER_ID);
+
+  const linkGoogle = async () => {
+    // A provider chosen on the sign-in screen never becomes a pending credential
+    // here. Link the fresh Google login to the same UID the API authorized.
+    if (auth.currentUser?.uid !== ownerUid) return;
+    setLinking(true);
+    setMessage(null);
+    try {
+      const result = await linkWithPopup(owner, googleProviderForAccountSelection());
+      if (result.user.uid !== ownerUid || auth.currentUser?.uid !== ownerUid) {
+        setMessage({ role: "alert", text: googlePopupError("auth/user-mismatch", "link") });
+        return;
+      }
+      setMessage({ role: "status", text: "Google is linked to the owner account. You can use it the next time you sign in." });
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      setMessage(isPopupCancellation(code)
+        ? { role: "status", text: "Google linking was canceled. You can try again." }
+        : { role: "alert", text: googlePopupError(code, "link") });
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  return <section aria-labelledby="owner-sign-in-heading">
+    <h2 id="owner-sign-in-heading">Owner sign-in</h2>
+    {googleLinked ? (!message && <p>Google is linked to the owner account.</p>) : <>
+      <p>Choose the Google account you personally control and want to use to sign in as the owner.</p>
+      <button className="btn" type="button" disabled={linking} onClick={() => void linkGoogle()}>
+        {linking ? "Linking Google…" : "Link Google account"}
+      </button>
+    </>}
+    {message && <p role={message.role}>{message.text}</p>}
+  </section>;
+}
 
 const AdminAccountsPage: React.FC = () => {
   const { data, loading, error, reload } = useApiData(() => apiGet<Accounts>("/admin/accounts"), []);
@@ -31,6 +77,7 @@ const AdminAccountsPage: React.FC = () => {
   return <div>
     <h1>Admin Accounts</h1>
     <p>Only the owner can manage access. The person needs a Firebase account with a verified email and an existing app profile.</p>
+    {data?.owner?.uid && <OwnerGoogleSignIn key={data.owner.uid} ownerUid={data.owner.uid} />}
     {!data?.writes_enabled && <p role="alert">Access changes are not configured. Contact the operator.</p>}
     <form onSubmit={(e) => { e.preventDefault(); if (email.trim()) void change("grant", email.trim(), email.trim()); }}>
       <label htmlFor="grant-email">Account email</label>{" "}
