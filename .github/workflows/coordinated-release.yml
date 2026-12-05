@@ -119,7 +119,8 @@ jobs:
           run_ssm BeerPassportMigrateAdmin 1 "$migration_params"
           # Reapply the pinned app-role grants against the migrated schema and
           # verify them by logging in as the app role before deploying it.
-          # Document v2 passes the raw digest expected by the host helper.\n          run_ssm BeerPassportApplyServerRuntimeRole 2 "$runtime_role_params"
+          # Document v2 passes the raw digest expected by the host helper.
+          run_ssm BeerPassportApplyServerRuntimeRole 2 "$runtime_role_params"
           current_head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk 'NR == 1 {print $1}')"
           [[ "$current_head" == "$BACKEND_COMMIT" ]] || { echo "release/2.0 advanced during migration; do not deploy this image" >&2; exit 1; }
           run_ssm BeerPassportDeployServer 1 "$server_params"
