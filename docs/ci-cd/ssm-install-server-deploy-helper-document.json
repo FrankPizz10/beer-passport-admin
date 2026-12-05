@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Install the checksum-pinned BeerPassport server deploy helper",
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "installPinnedServerDeployHelper",
+      "inputs": {
+        "timeoutSeconds": "120",
+        "runCommand": [
+          "set -eu",
+          "exec 9>/opt/beerpassport-admin/server-deploy.lock",
+          "flock -n 9",
+          "tmp=\"$(mktemp /opt/beerpassport-admin/deploy-server.sh.XXXXXX)\"",
+          "trap 'rm -f \"$tmp\"' 0",
+          "curl --fail --silent --show-error --location --max-time 60 --output \"$tmp\" 'https://raw.githubusercontent.com/FrankPizz10/beer-passport-admin/aaed5dfe2f6e703c79d5aa22193c04a7c7e46229/scripts/deploy-server.sh'",
+          "printf '%s  %s\\n' '5c5681ee335b44d0c93272b831d7af9d0cb1517aae7a0cbedbd8176fb132912a' \"$tmp\" | sha256sum --check --status -",
+          "bash -n \"$tmp\"",
+          "chown root:root \"$tmp\"",
+          "chmod 0755 \"$tmp\"",
+          "mv -fT \"$tmp\" /opt/beerpassport-admin/deploy-server.sh",
+          "echo 'Installed pinned server deploy helper.'"
+        ]
+      }
+    }
+  ]
+}
