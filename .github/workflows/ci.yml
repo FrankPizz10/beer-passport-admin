@@ -124,6 +124,16 @@ jobs:
       - name: Deployment rollback checks
         run: bash ../scripts/test-deploy-api.sh
 
+      - name: Server preflight and deployment checks
+        working-directory: .
+        run: |
+          bash -n scripts/check-server-runtime.sh
+          bash -n scripts/deploy-server.sh
+          bash scripts/test-check-server-runtime.sh
+          bash scripts/test-deploy-server.sh
+          python3 -m json.tool docs/ci-cd/ssm-check-server-runtime-document.json >/dev/null
+          python3 -m json.tool docs/ci-cd/ssm-deploy-server-document.json >/dev/null
+
       - name: Validate constrained migration runner
         working-directory: .
         run: |

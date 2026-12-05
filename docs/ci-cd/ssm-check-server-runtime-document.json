@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Verify the reviewed BeerPassport app image accepts host runtime configuration and can authenticate to PostgreSQL before migrations",
+  "parameters": {
+    "Digest": {"type": "String", "allowedPattern": "^sha256:[0-9a-f]{64}$"},
+    "SourceCommit": {"type": "String", "allowedPattern": "^[0-9a-f]{40}$"}
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "verifyRuntime",
+      "inputs": {
+        "timeoutSeconds": "420",
+        "runCommand": [
+          "exec /bin/bash /opt/beerpassport-admin/check-server-runtime.sh {{ Digest }} {{ SourceCommit }}"
+        ]
+      }
+    }
+  ]
+}

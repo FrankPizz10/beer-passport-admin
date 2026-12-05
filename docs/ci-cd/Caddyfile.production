@@ -1,0 +1,7 @@
+admin-api.beer-passport.com {
+  reverse_proxy 127.0.0.1:4100
+}
+
+api.beer-passport.com {
+  reverse_proxy 127.0.0.1:3000
+}

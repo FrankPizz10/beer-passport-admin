@@ -3,15 +3,15 @@ on:
   workflow_dispatch:
     inputs:
       backend_commit:
-        description: Reviewed backend commit SHA
+        description: Exact current server release/2.0 source commit
         required: true
         type: string
       migration_digest:
-        description: Attested migration image digest
+        description: Attested migration image digest from that server commit
         required: true
         type: string
-      admin_digest:
-        description: Reviewed admin API image digest
+      server_digest:
+        description: Attested BeerPassport app server image digest from that commit
         required: true
         type: string
       snapshot:
@@ -26,7 +26,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: production-api-deploy
+  group: production-server-release
   cancel-in-progress: false
 
 jobs:
@@ -40,11 +40,11 @@ jobs:
       NODE_ID: ${{ vars.BP_SSM_NODE_ID }}
       MIGRATION_DIGEST: ${{ inputs.migration_digest }}
       BACKEND_COMMIT: ${{ inputs.backend_commit }}
-      ADMIN_DIGEST: ${{ inputs.admin_digest }}
+      SERVER_DIGEST: ${{ inputs.server_digest }}
       SNAPSHOT: ${{ inputs.snapshot }}
       AWS_REGION: us-east-1
     steps:
-      - name: Check production approval and disable legacy automatic deployment
+      - name: Check production approval and release inputs
         run: |
           set -euo pipefail
           [[ "$AUTO_ENABLED" != "true" ]] || { echo "Disable BP_AUTO_DEPLOY_ENABLED before coordinated releases" >&2; exit 1; }
@@ -52,40 +52,42 @@ jobs:
           jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' <<< "$protection" >/dev/null || { echo "production environment requires reviewers" >&2; exit 1; }
           [[ "$NODE_ID" =~ ^mi-[0-9a-f]+$ ]]
           [[ "$MIGRATION_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$ADMIN_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$SERVER_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$BACKEND_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SNAPSHOT" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,254}$ ]]
+          current_head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk 'NR == 1 {print $1}')"
+          [[ "$current_head" == "$BACKEND_COMMIT" ]] || { echo "backend_commit must equal the current release/2.0 head" >&2; exit 1; }
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Log in to Amazon ECR
         run: aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "149290600858.dkr.ecr.us-east-1.amazonaws.com"
-      - name: Verify migration provenance and snapshot
+      - name: Verify image attestations and fresh snapshot
         run: |
           set -euo pipefail
-          # Fails closed until the independently reviewed server publishing workflow
-          # creates an attestation for this digest and exact backend source commit.
           gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@$MIGRATION_DIGEST" \
             --repo FrankPizz10/beer-passport-server \
             --signer-workflow FrankPizz10/beer-passport-server/.github/workflows/publish-migrations.yml \
             --source-digest "$BACKEND_COMMIT" --source-ref refs/heads/release/2.0 --deny-self-hosted-runners
-          gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-admin-api@$ADMIN_DIGEST" \
-            --repo FrankPizz10/beer-passport-admin \
-            --signer-workflow FrankPizz10/beer-passport-admin/.github/workflows/publish-admin-image.yml \
-            --source-digest "$GITHUB_SHA" --source-ref refs/heads/master --deny-self-hosted-runners
+          gh attestation verify "oci://149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-api@$SERVER_DIGEST" \
+            --repo FrankPizz10/beer-passport-server \
+            --signer-workflow FrankPizz10/beer-passport-server/.github/workflows/publish-server-image.yml \
+            --source-digest "$BACKEND_COMMIT" --source-ref refs/heads/release/2.0 --deny-self-hosted-runners
+          aws ecr describe-images --repository-name beerpassport-server-migrations --image-ids "imageDigest=$MIGRATION_DIGEST" >/dev/null
+          aws ecr describe-images --repository-name beerpassport-server-api --image-ids "imageDigest=$SERVER_DIGEST" >/dev/null
           snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT" --output json)"
           jq -e '.instanceSnapshot.state == "available" and .instanceSnapshot.fromInstanceName == "beerpassport-prod"' <<< "$snapshot" >/dev/null
           created="$(jq -r '.instanceSnapshot.createdAt' <<< "$snapshot")"
           age="$(( $(date +%s) - $(date -d "$created" +%s) ))"
           (( age >= 0 && age < 86400 )) || { echo "Snapshot must be less than 24 hours old" >&2; exit 1; }
-      - name: Migrate then deploy
+      - name: Run migrations, then deploy the app server
         run: |
           set -euo pipefail
           run_ssm() {
-            local doc="$1" version="$2" digest="$3" id status
-            id="$(aws ssm send-command --instance-ids "$NODE_ID" --document-name "$doc" --document-version "$version" --parameters "$(jq -nc --arg digest "$digest" '{Digest:[$digest]}')" --query 'Command.CommandId' --output text)"
-            echo "SSM command $id"
+            local doc="$1" version="$2" params="$3" id status
+            id="$(aws ssm send-command --instance-ids "$NODE_ID" --document-name "$doc" --document-version "$version" --parameters "$params" --query 'Command.CommandId' --output text)"
+            echo "SSM command $id ($doc)"
             for attempt in $(seq 1 192); do
               status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$NODE_ID" --query Status --output text 2>/dev/null || true)"
               case "$status" in
@@ -97,5 +99,28 @@ jobs:
             echo "Command outcome unknown: inspect $id before retrying" >&2
             return 1
           }
-          run_ssm BeerPassportMigrateAdmin 1 "$MIGRATION_DIGEST"
-          run_ssm BeerPassportDeployAdmin 2 "$ADMIN_DIGEST"
+          migration_params="$(jq -nc --arg digest "$MIGRATION_DIGEST" '{Digest:[$digest]}')"
+          server_params="$(jq -nc --arg digest "$SERVER_DIGEST" --arg commit "$BACKEND_COMMIT" '{Digest:[$digest],SourceCommit:[$commit]}')"
+          run_ssm BeerPassportCheckServerRuntime 1 "$server_params"
+          resolved_ips="$(getent ahostsv4 api.beer-passport.com | awk '{print $1}' | sort -u)"
+          [[ "$resolved_ips" == "52.6.11.3" ]] || { echo "api.beer-passport.com must resolve to the production Lightsail host before migration" >&2; exit 1; }
+          current_head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk 'NR == 1 {print $1}')"
+          [[ "$current_head" == "$BACKEND_COMMIT" ]] || { echo "release/2.0 advanced before migration; aborting" >&2; exit 1; }
+          # Recheck snapshot immediately before the first database-changing command.
+          snapshot="$(aws lightsail get-instance-snapshot --instance-snapshot-name "$SNAPSHOT" --output json)"
+          jq -e '.instanceSnapshot.state == "available" and .instanceSnapshot.fromInstanceName == "beerpassport-prod"' <<< "$snapshot" >/dev/null
+          created="$(jq -r '.instanceSnapshot.createdAt' <<< "$snapshot")"
+          age="$(( $(date +%s) - $(date -d "$created" +%s) ))"
+          (( age >= 0 && age < 86400 )) || { echo "Snapshot must be less than 24 hours old immediately before migration" >&2; exit 1; }
+          run_ssm BeerPassportMigrateAdmin 1 "$migration_params"
+          current_head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk 'NR == 1 {print $1}')"
+          [[ "$current_head" == "$BACKEND_COMMIT" ]] || { echo "release/2.0 advanced during migration; do not deploy this image" >&2; exit 1; }
+          run_ssm BeerPassportDeployServer 1 "$server_params"
+      - name: Verify public app and existing admin routes
+        run: |
+          set -euo pipefail
+          app_body="$(curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 --max-time 20 https://api.beer-passport.com/health)"
+          jq -e '.ok == true and .db == "ok"' <<< "$app_body" >/dev/null || { echo "Public app health response did not confirm database readiness" >&2; exit 1; }
+          admin_body="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 3 --max-time 15 https://admin-api.beer-passport.com/admin-api/v1/health)"
+          jq -e '.ok == true' <<< "$admin_body" >/dev/null || { echo "Admin API health check failed after server release" >&2; exit 1; }
+          echo "Public API and admin API health checks passed."
