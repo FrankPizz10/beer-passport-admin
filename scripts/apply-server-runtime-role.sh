@@ -87,10 +87,13 @@ docker pull "$ref" >/dev/null
 revision="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")"
 [ "$revision" = "$commit" ] || { echo "Migration image revision does not match reviewed source commit" >&2; exit 1; }
 
-if ! docker run --rm --interactive --network "$SERVER_NETWORK" --env-file "$MIGRATION_ENV_FILE" \
-  "$ref" db execute --stdin --schema prisma/schema.prisma \
+# Role administration requires the local postgres administrator. Keep the
+# command fixed and pass only the checksum-verified grant SQL on stdin.
+if ! docker exec --interactive beerpassport-postgres-1 \
+  psql -X -q -w -h /var/run/postgresql -U postgres -d beerpassport \
+  -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -f - \
   < "${ROLE_SQL_DIR}/server-runtime-role.sql" >"$output" 2>&1; then
-  safe_codes="$(python3 - "$output" <<'PY'
+  sqlstate="$(python3 - "$output" <<'PY'
 import re
 import sys
 
@@ -100,22 +103,17 @@ try:
 except OSError:
     diagnostic = ""
 
-prisma_code = re.search(r"\bP[0-9]{4}\b", diagnostic, re.IGNORECASE)
-sqlstate = re.search(
-    r"\b(?:SQLSTATE|Code)\b\s*[:=]?\s*[\x60'\"]?([0-9]{2}[0-9A-Z]{3})\b",
+match = re.search(
+    r"^(?:psql:<stdin>:[0-9]+: )?ERROR:\s*([0-9A-Z]{5})\s*$",
     diagnostic,
-    re.IGNORECASE,
+    re.MULTILINE,
 )
-safe_codes = []
-if prisma_code:
-    safe_codes.append("Prisma " + prisma_code.group(0).upper())
-if sqlstate:
-    safe_codes.append("SQLSTATE " + sqlstate.group(1).upper())
-print("; ".join(safe_codes))
+if match:
+    print(match.group(1))
 PY
 )"
-  if [ -n "$safe_codes" ]; then
-    echo "Reviewed server runtime database grants failed (${safe_codes})" >&2
+  if [ -n "$sqlstate" ]; then
+    echo "Reviewed server runtime database grants failed (SQLSTATE ${sqlstate})" >&2
   else
     echo "Reviewed server runtime database grants failed" >&2
   fi
