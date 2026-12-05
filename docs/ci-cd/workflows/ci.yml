@@ -90,6 +90,12 @@ jobs:
       - name: Viewer secret synchronization checks
         run: PYTHONDONTWRITEBYTECODE=1 python3 ../scripts/test-viewer-secret.py
 
+      - name: Server runtime secret synchronization checks
+        run: PYTHONDONTWRITEBYTECODE=1 python3 ../scripts/test-server-runtime-secret.py
+
+      - name: Server runtime secret bootstrap checks
+        run: PYTHONDONTWRITEBYTECODE=1 python3 ../scripts/test-bootstrap-server-runtime-secret.py
+
   image-scan:
     name: API image vulnerability scan
     runs-on: ubuntu-latest

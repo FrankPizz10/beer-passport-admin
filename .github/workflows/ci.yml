@@ -128,6 +128,10 @@ jobs:
         working-directory: .
         run: |
           bash -n scripts/check-server-runtime.sh
+          python3 -m py_compile scripts/server-runtime-secret.py
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-server-runtime-secret.py
+          python3 -m py_compile scripts/bootstrap-server-runtime-secret.py
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-bootstrap-server-runtime-secret.py
           bash -n scripts/apply-server-runtime-role.sh
           bash -n scripts/test-apply-server-runtime-role.sh
           bash -n scripts/deploy-server.sh
@@ -138,8 +142,11 @@ jobs:
           bash scripts/test-deploy-server.sh
           bash scripts/test-verify-public-routes.sh
           python3 -m json.tool docs/ci-cd/ssm-check-server-runtime-document.json >/dev/null
+          python3 -m json.tool docs/ci-cd/ssm-sync-server-runtime-secret-document.json >/dev/null
+          python3 -m json.tool docs/ci-cd/ssm-provision-server-runtime-secret-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/ssm-apply-server-runtime-role-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/ssm-deploy-server-document.json >/dev/null
+          python3 -m json.tool docs/ci-cd/lightsail-server-runtime-secret-read-policy.example.json >/dev/null
 
       - name: Validate constrained migration runner
         working-directory: .

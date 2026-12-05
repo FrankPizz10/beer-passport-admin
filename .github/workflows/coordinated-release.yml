@@ -102,6 +102,9 @@ jobs:
           migration_params="$(jq -nc --arg digest "$MIGRATION_DIGEST" '{Digest:[$digest]}')"
           server_params="$(jq -nc --arg digest "$SERVER_DIGEST" --arg commit "$BACKEND_COMMIT" '{Digest:[$digest],SourceCommit:[$commit]}')"
           runtime_role_params="$(jq -nc --arg digest "$MIGRATION_DIGEST" --arg commit "$BACKEND_COMMIT" '{Digest:[$digest],SourceCommit:[$commit]}')"
+          # Resolve AWSCURRENT on the host through its fixed document. Secret
+          # values never enter GitHub Actions inputs, logs, or SSM parameters.
+          run_ssm BeerPassportSyncServerRuntime 1 "{}"
           run_ssm BeerPassportCheckServerRuntime 1 "$server_params"
           resolved_ips="$(getent ahostsv4 api.beer-passport.com | awk '{print $1}' | sort -u)"
           [[ "$resolved_ips" == "52.6.11.3" ]] || { echo "api.beer-passport.com must resolve to the production Lightsail host before migration" >&2; exit 1; }
