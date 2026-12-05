@@ -29,6 +29,7 @@ import DiscoveryPairPage from "./pages/DiscoveryPairPage";
 import DiscoveryBatchDecisionsPage from "./pages/DiscoveryBatchDecisionsPage";
 import DiscoveryReviewQueuePage from "./pages/DiscoveryReviewQueuePage";
 import DiscoveryGuidedReviewPage from "./pages/DiscoveryGuidedReviewPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 
 function AppRoutes() {
   const location = useLocation();
@@ -75,6 +76,7 @@ function AppRoutes() {
           <Route path="discovery/pairs/:pairId" element={<DiscoveryPairPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="admin/accounts" element={<AdminAccountsPage />} />
         </Route>
       </Routes>

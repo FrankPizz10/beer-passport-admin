@@ -166,6 +166,29 @@
   gap: 8px 20px;
   margin: 10px 0;
 }
+/* Analytics page: range selector, reporting-period note, and the
+   proportional bar inside each event count card. Bars are display
+   only; the count text next to them carries the value. */
+.analytics-range {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.analytics-meta {
+  color: #555;
+  font-size: 14px;
+}
+.analytics-bar-track {
+  height: 6px;
+  margin-top: 8px;
+  background: #eee;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.analytics-bar-fill {
+  height: 100%;
+  background: var(--bp-accent);
+}
 .detail-grid > div {
   border-bottom: 1px solid #eee;
   padding: 4px 0;

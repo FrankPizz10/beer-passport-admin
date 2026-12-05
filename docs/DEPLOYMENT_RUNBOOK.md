@@ -87,6 +87,12 @@ Environment variables (see `server/.env.example` and `.env.example`):
   `FIREBASE_AUTH_EMULATOR_HOST`. If unset, the API still boots; token
   verification reports a distinct not-configured error and
   `/admin/accounts` degrades gracefully.
+- `GA4_PROPERTY_ID` (optional): numeric GA4 property id for the
+  read-only product-analytics dashboard (`docs/ANALYTICS.md`). The
+  service account in `FIREBASE_CLIENT_EMAIL` needs the Viewer role
+  on that property. Leave unset to disable the analytics endpoint
+  (503 `analytics_not_configured`); the rest of the API is
+  unaffected.
 - Client build-time `REACT_APP_*`: Firebase web config (public values)
   and `REACT_APP_ADMIN_API_URL`.
 
