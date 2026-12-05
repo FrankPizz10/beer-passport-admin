@@ -28,6 +28,7 @@ import {
   mapBreakdownReport,
   mapTotalsReport,
   parseAnalyticsRange,
+  resolveAnalyticsTimezone,
 } from '../analyticsCore';
 import { AnalyticsDataClient } from '../analyticsClient';
 
@@ -47,10 +48,18 @@ export type AnalyticsRouterDeps = {
   getClient: () => AnalyticsDataClient | null;
   now?: () => Date;
   cacheTtlMs?: number;
+  // Raw GA4_TIMEZONE value (an IANA name, or undefined for the UTC
+  // default). Validated per request; an invalid value is treated as
+  // "analytics not configured" (503), never as a silent fallback to
+  // another zone while labeling it as the configured one.
+  timeZone?: string;
 };
 
 const NOT_CONFIGURED_MESSAGE =
   'Analytics is not configured on this API server. Set GA4_PROPERTY_ID and grant the API service account Viewer access on the GA4 property (see docs/ANALYTICS.md).';
+
+const INVALID_TIMEZONE_MESSAGE =
+  'GA4_TIMEZONE is not a valid IANA timezone name. Set it to the GA4 property reporting timezone (see docs/ANALYTICS.md).';
 
 export const createAnalyticsRouter = (deps: AnalyticsRouterDeps) => {
   const router = Router();
@@ -62,9 +71,25 @@ export const createAnalyticsRouter = (deps: AnalyticsRouterDeps) => {
     '/admin/analytics/summary',
     (req: Request, res: Response) => {
       (async () => {
+        // The timezone is resolved before anything else: an invalid
+        // GA4_TIMEZONE is a configuration failure (503), not a bad
+        // client range (400), and it must never silently fall back
+        // to another zone while the response labels the configured
+        // one. The validated zone then drives the range bounds and
+        // the meta.timezone label, so the displayed dates and the
+        // dates submitted to GA4 always agree.
+        let timeZone: string;
+        try {
+          timeZone = resolveAnalyticsTimezone(deps.timeZone);
+        } catch (e) {
+          console.error('Analytics timezone is not configured correctly', e);
+          throw new ApiError(503, 'service_unavailable', INVALID_TIMEZONE_MESSAGE, {
+            code: 'analytics_not_configured',
+          });
+        }
         let range;
         try {
-          range = parseAnalyticsRange(req.query.days, getNow());
+          range = parseAnalyticsRange(req.query.days, getNow(), timeZone);
         } catch (e) {
           throw invalidParameter((e as Error).message);
         }
@@ -112,7 +137,9 @@ export const createAnalyticsRouter = (deps: AnalyticsRouterDeps) => {
           daily: mapped.daily,
           breakdowns: breakdownResults,
           meta: {
-            timezone: 'GA4 property timezone',
+            // The IANA name the range bounds were computed in (and
+            // the zone GA4 interprets the submitted dates in).
+            timezone: range.timeZone,
             dataFreshness:
               'GA4 standard processing can lag 24–48 hours; the most recent day is usually partial.',
             breakdownsUnavailable,

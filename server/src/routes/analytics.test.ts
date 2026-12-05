@@ -10,12 +10,13 @@
 // Authorization is NOT tested here on purpose: the route adds no
 // gate of its own. Enforcement is the shared decodeAdminToken
 // middleware plus mounting inside the authenticated `/admin-api/v1`
-// router in app.ts (verified by inspection; the middleware's 401 /
-// 403 behavior is covered by
-// server/src/middleware/decodeAdminToken.test.ts). What this file
+// router in app.ts. The middleware's own 401 / 403 behavior is
+// covered by server/src/middleware/decodeAdminToken.test.ts, and
+// the mounted endpoint (real middleware factory + real router) is
+// covered by server/src/routes/analyticsAuth.test.ts. What this file
 // proves is the route's own contract: range validation, the
 // not-configured 503, upstream failure handling, breakdown
-// degradation, caching, and privacy-safe mapping.
+// degradation, caching, timezone handling, and privacy-safe mapping.
 import express from 'express';
 import request from 'supertest';
 import { createAnalyticsRouter } from './analytics';
@@ -59,9 +60,13 @@ const makeClient = (opts: { failTotals?: boolean; failBreakdowns?: boolean } = {
   return { runReport };
 };
 
-const subject = (client: any) => {
+const subject = (client: any, opts: { now?: Date; timeZone?: string } = {}) => {
   const app = express();
-  app.use(createAnalyticsRouter({ getClient: () => client, now: () => new Date('2026-12-05T12:00:00Z') }));
+  app.use(createAnalyticsRouter({
+    getClient: () => client,
+    now: () => opts.now ?? new Date('2026-12-05T12:00:00Z'),
+    timeZone: opts.timeZone,
+  }));
   return app;
 };
 
@@ -80,8 +85,34 @@ it('returns aggregates with poisoned upstream values dropped', async () => {
   expect(screens.rows).toEqual([{ value: 'Home', count: 8 }]);
   const methods = res.body.breakdowns.find((b: any) => b.event === 'login');
   expect(methods.rows).toEqual([{ value: 'password', count: 2 }]);
-  expect(res.body.meta.timezone).toBe('GA4 property timezone');
+  expect(res.body.meta.timezone).toBe('UTC');
   expect(res.body.meta.breakdownsUnavailable).toEqual([]);
+});
+
+it('uses the configured property timezone for the period, label, and GA4 request dates', async () => {
+  const client = makeClient();
+  // 02:00 UTC is still Dec 4 in New York, so the 7-day period ends
+  // Dec 4 and the label names the configured zone.
+  const res = await request(
+    subject(client, { now: new Date('2026-12-05T02:00:00Z'), timeZone: 'America/New_York' }),
+  ).get('/admin/analytics/summary?days=7');
+  expect(res.status).toBe(200);
+  expect(res.body.period).toMatchObject({ days: 7, startDate: '2026-11-28', endDate: '2026-12-04' });
+  expect(res.body.meta.timezone).toBe('America/New_York');
+  // The dates submitted to GA4 are exactly the displayed dates.
+  const totalsCall = client.runReport.mock.calls.find(
+    (c: any[]) => c[0].dimensions.map((d: any) => d.name).join() === 'eventName,date',
+  );
+  expect(totalsCall).toBeDefined();
+  expect(totalsCall![0].dateRanges).toEqual([{ startDate: '2026-11-28', endDate: '2026-12-04' }]);
+});
+
+it('answers 503 analytics_not_configured for an invalid GA4_TIMEZONE without calling GA4', async () => {
+  const client = makeClient();
+  const res = await request(subject(client, { timeZone: 'Not/AZone' })).get('/admin/analytics/summary');
+  expect(res.status).toBe(503);
+  expect(res.body.error.code).toBe('analytics_not_configured');
+  expect(client.runReport).not.toHaveBeenCalled();
 });
 
 it('rejects invalid date ranges with 400', async () => {
