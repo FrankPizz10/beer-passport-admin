@@ -18,6 +18,8 @@ SERVER_NETWORK="beerpassport-backend"
 SERVER_PORT=3000
 HEALTH_URL="http://127.0.0.1:${SERVER_PORT}/health"
 IMAGE="149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-api"
+AWS_REGION="us-east-1"
+CLOUDWATCH_LOG_GROUP="/beerpassport/production/server"
 HEALTH_TRIES="${BP_SERVER_HEALTH_TRIES:-40}"
 HEALTH_INTERVAL_SECONDS="${BP_SERVER_HEALTH_INTERVAL_SECONDS:-5}"
 
@@ -155,6 +157,13 @@ docker run -d \
   --name "$APP_CONTAINER" \
   --restart unless-stopped \
   --network "$SERVER_NETWORK" \
+  --log-driver awslogs \
+  --log-opt "awslogs-region=${AWS_REGION}" \
+  --log-opt "awslogs-group=${CLOUDWATCH_LOG_GROUP}" \
+  --log-opt "awslogs-stream-prefix=beerpassport-server" \
+  --log-opt awslogs-create-group=false \
+  --log-opt mode=non-blocking \
+  --log-opt max-buffer-size=4m \
   --env-file "$ENV_FILE" \
   -e "PORT=${SERVER_PORT}" \
   -p "127.0.0.1:${SERVER_PORT}:${SERVER_PORT}" \

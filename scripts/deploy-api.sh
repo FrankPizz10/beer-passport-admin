@@ -51,6 +51,8 @@ DISCOVERY_STORE_CONTAINER="/var/lib/beerpassport-admin/discovery-images"
 PREVIOUS_FILE="${BP_ADMIN_HOME}/previous-digest"
 CURRENT_FILE="${BP_ADMIN_HOME}/current-digest"
 HEALTH_URL="http://127.0.0.1:4100/admin-api/v1/health"
+AWS_REGION="us-east-1"
+CLOUDWATCH_LOG_GROUP="/beerpassport/production/admin-api"
 HEALTH_TRIES=30
 HEALTH_INTERVAL_SECONDS=2
 
@@ -153,6 +155,13 @@ start_container() {
   docker run -d \
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
+    --log-driver awslogs \
+    --log-opt "awslogs-region=${AWS_REGION}" \
+    --log-opt "awslogs-group=${CLOUDWATCH_LOG_GROUP}" \
+    --log-opt awslogs-stream-prefix=beerpassport-admin-api \
+    --log-opt awslogs-create-group=false \
+    --log-opt mode=non-blocking \
+    --log-opt max-buffer-size=4m \
     --env-file "$ENV_FILE" \
     --mount "type=bind,source=$DISCOVERY_STORE_HOST,target=$DISCOVERY_STORE_CONTAINER" \
     -p 127.0.0.1:4100:4100 \

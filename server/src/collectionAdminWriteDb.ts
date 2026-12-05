@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { createObservedPrismaClient } from './observability';
 
 let client: PrismaClient | undefined;
 
@@ -7,6 +8,6 @@ let client: PrismaClient | undefined;
 export function getCollectionAdminWritePrisma(): PrismaClient | null {
   const url = process.env.DATABASE_URL_COLLECTION_ADMIN_WRITE;
   if (!url) return null;
-  if (!client) client = new PrismaClient({ datasources: { db: { url } } });
+  if (!client) client = createObservedPrismaClient('collection-admin-writer', { datasources: { db: { url } } });
   return client;
 }

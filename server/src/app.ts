@@ -29,6 +29,7 @@ import { createAnalyticsRouter } from './routes/analytics';
 import { AnalyticsDataClient, createGa4AnalyticsClient, readGa4ClientConfig } from './analyticsClient';
 import { getDefaultPresigner, PresignGetUrl } from './imageStorage';
 import { sendError, notFound } from './errors';
+import { installRequestLogging } from './observability';
 
 export type AppDeps = {
   prisma?: any;
@@ -52,6 +53,7 @@ export type AppDeps = {
 
 export const createApp = (deps: AppDeps = {}) => {
   const app = express();
+  installRequestLogging(app);
   const origin = process.env.ADMIN_ORIGIN || 'http://localhost:3000';
   app.use(cors({ origin }));
   app.use(express.json());

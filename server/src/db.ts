@@ -3,12 +3,13 @@
 // Never instantiated at import time by route modules that receive an injected
 // client in tests; getPrisma is only called on the default wiring path.
 import { PrismaClient } from '@prisma/client';
+import { createObservedPrismaClient } from './observability';
 
 let prisma: PrismaClient | undefined;
 
 export const getPrisma = (): PrismaClient => {
   if (!prisma) {
-    prisma = new PrismaClient();
+    prisma = createObservedPrismaClient('viewer');
   }
   return prisma;
 };

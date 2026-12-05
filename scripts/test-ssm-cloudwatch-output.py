@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Contract check for explicit SSM CloudWatch output in deploy workflows."""
+from pathlib import Path
+import json
+
+ROOT = Path(__file__).resolve().parents[1]
+EXPECTED = "--cloud-watch-output-config '{\"CloudWatchLogGroupName\":\"/beerpassport/production/ssm-command-output\",\"CloudWatchOutputEnabled\":true}'"
+WORKFLOWS = [
+    ROOT / ".github/workflows/ci.yml",
+    ROOT / ".github/workflows/coordinated-release.yml",
+    ROOT / "docs/ci-cd/workflows/ci.yml",
+]
+
+for path in WORKFLOWS:
+    contents = path.read_text(encoding="utf-8")
+    send_lines = [line for line in contents.splitlines() if "aws ssm send-command" in line]
+    if not send_lines:
+        raise SystemExit(f"FAIL: no SSM send-command call found in {path.relative_to(ROOT)}")
+    for line in send_lines:
+        if EXPECTED not in line:
+            raise SystemExit(
+                f"FAIL: SSM send-command in {path.relative_to(ROOT)} does not enable the reviewed CloudWatch output group"
+            )
+    print(f"PASS: {path.relative_to(ROOT)} sends every SSM command output to the explicit CloudWatch group")
+
+host_policy = json.loads((ROOT / "docs/ci-cd/beerpassport-cloudwatch-host-policy.example.json").read_text())
+host_actions = {
+    action
+    for statement in host_policy["Statement"]
+    for action in (statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]])
+}
+if "logs:*" in host_actions or "logs:CreateLogGroup" not in host_actions:
+    raise SystemExit("FAIL: host policy must grant explicit CloudWatch actions only")
+group_statement = next(
+    statement for statement in host_policy["Statement"] if statement["Sid"] == "PublishOnlyToBeerPassportProductionGroups"
+)
+expected_groups = {
+    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/server:*",
+    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/admin-api:*",
+    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/ssm-command-output:*",
+}
+if set(group_statement["Resource"]) != expected_groups:
+    raise SystemExit("FAIL: host log publishing policy is not limited to the three production groups")
+for filename in ("cloudtrail-cloudwatch-trust-policy.example.json", "cloudtrail-cloudwatch-logs-policy.example.json"):
+    json.loads((ROOT / "docs/ci-cd" / filename).read_text())
+print("PASS: host and CloudTrail IAM examples are valid JSON and resource-scoped")

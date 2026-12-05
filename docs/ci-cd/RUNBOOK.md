@@ -2,6 +2,8 @@
 
 PR approval does not activate the pipeline or authorize infrastructure changes. Frank merges pull requests. Database migrations remain separate approved changes.
 
+For app-server, admin API, SSM stdout/stderr, and CloudTrail delivery, see the [CloudWatch monitoring runbook](CLOUDWATCH_MONITORING.md). Both deploy workflows name the SSM output log group explicitly; AWS log groups, retention, and IAM must be provisioned under the separately approved sequence in that runbook.
+
 ## Automatic release after setup
 
 The active workflow is `.github/workflows/ci.yml`. Critical image findings fail CI and deployment; high findings are reported as warnings with details in the job log. Scanner execution errors remain failures. Pull requests run client and API checks and build and scan an AMD64 image on GitHub-hosted runners. A master push or manual master dispatch runs those checks first. When `BP_AUTO_DEPLOY_ENABLED=true`, the deploy job rebuilds and scans the release image, pushes it to the private Amazon ECR repository `beerpassport-admin-api` in us-east-1 (account 149290600858) using the existing GitHub OIDC deployment role, captures the digest, and invokes version 2 of the fixed `BeerPassportDeployAdmin` Systems Manager document. The document accepts only a SHA-256 digest and invokes `/opt/beerpassport-admin/deploy-api.sh` with the fixed ECR repository. CI does not run migrations. Concurrent deployment jobs are serialized; a job checks that its commit is still master before publishing and before requesting deployment. CI reports SSM execution failures. The API release is therefore automatic after merge only once the setup below has been explicitly approved and completed.
