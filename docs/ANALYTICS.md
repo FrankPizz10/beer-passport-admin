@@ -87,10 +87,24 @@ renders the setup state; nothing else is affected.
    work).
 5. **Set `GA4_PROPERTY_ID`** in the API server environment
    (numeric property id from step 1) and restart the API. No other
-   new variable is needed: the credential comes from the existing
-   `FIREBASE_*` variables (or `GOOGLE_APPLICATION_CREDENTIALS` if
-   the deployment uses that instead).
-6. **Verify** (from a machine that can reach the API):
+   new variable is needed for credentials: the credential comes from
+   the existing `FIREBASE_*` variables (or
+   `GOOGLE_APPLICATION_CREDENTIALS` if the deployment uses that
+   instead).
+6. **Set `GA4_TIMEZONE`** in the API server environment to the
+   property's reporting timezone: in Google Analytics, Admin →
+   Property settings → Reporting time zone (for example
+   `America/New_York`). The API computes the 7/30/90-day range
+   bounds in this zone and labels the displayed dates with it,
+   because GA4 interprets the submitted dates in the property zone.
+   Leave it unset to use UTC. An invalid IANA name makes the
+   endpoint answer 503 `analytics_not_configured` (see "Freshness,
+   timezone, sampling"). The value must match the console setting:
+   if it does not, the bounds and the label follow the configured
+   zone while GA4 reads the dates in the property zone, so the
+   dashboard and the GA4 web UI would disagree about which days a
+   period covers.
+7. **Verify** (from a machine that can reach the API):
    ```
    curl -H "Authorization: Bearer <admin-id-token>" \
      "https://admin-api.beer-passport.com/admin-api/v1/admin/analytics/summary?days=7"
@@ -98,7 +112,7 @@ renders the setup state; nothing else is affected.
    Expect HTTP 200 with `totals`, `daily`, and `breakdowns`. Then
    open the admin site → Product → Analytics and confirm the same
    numbers render.
-7. **Cross-check against mobile DebugView** (mobile
+8. **Cross-check against mobile DebugView** (mobile
    `docs/analytics.md` "Validation"): with a rebuilt dev client and
    `EXPO_PUBLIC_ANALYTICS_ENABLED=true`, perform a sign-in, a beer
    log, and a search, confirm the events arrive in DebugView, then
@@ -111,20 +125,20 @@ The mobile taxonomy (beer-passport `docs/analytics.md`,
 `analytics/events.ts`). The dashboard reports exactly these
 events; no others are requested or displayed.
 
-| Event | Breakdown dimension | Values |
-| --- | --- | --- |
-| `screen_view` | `screen_name` (`customEvent:screen_name`) | The 18 mobile route names (Login, Home, Beer, …) |
-| `login` | `method` (`customEvent:method`) | `password`, `google`, `apple` |
-| `sign_up` | `method` (`customEvent:method`) | `password`, `google`, `apple` |
-| `profile_completed` | — (count only) | — |
-| `beer_logged` | `source` (`customEvent:source`) | `beer_screen`, `search`, `collection` |
-| `beer_unlogged` | `source` (`customEvent:source`) | `beer_screen`, `search`, `collection` |
-| `collection_created` | — (count only) | — |
-| `friend_request_sent` | — (count only) | — |
-| `search_performed` | — (count only) | — |
-| `share_opened` | `target` (`customEvent:target`) | `beer`, `collection` |
-| `version_gate_blocked` | — (count only) | — |
-| `version_gate_dismissed` | — (count only) | — |
+| Event                    | Breakdown dimension                       | Values                                           |
+| ------------------------ | ----------------------------------------- | ------------------------------------------------ |
+| `screen_view`            | `screen_name` (`customEvent:screen_name`) | The 18 mobile route names (Login, Home, Beer, …) |
+| `login`                  | `method` (`customEvent:method`)           | `password`, `google`, `apple`                    |
+| `sign_up`                | `method` (`customEvent:method`)           | `password`, `google`, `apple`                    |
+| `profile_completed`      | — (count only)                            | —                                                |
+| `beer_logged`            | `source` (`customEvent:source`)           | `beer_screen`, `search`, `collection`            |
+| `beer_unlogged`          | `source` (`customEvent:source`)           | `beer_screen`, `search`, `collection`            |
+| `collection_created`     | — (count only)                            | —                                                |
+| `friend_request_sent`    | — (count only)                            | —                                                |
+| `search_performed`       | — (count only)                            | —                                                |
+| `share_opened`           | `target` (`customEvent:target`)           | `beer`, `collection`                             |
+| `version_gate_blocked`   | — (count only)                            | —                                                |
+| `version_gate_dismissed` | — (count only)                            | —                                                |
 
 Notes:
 
@@ -173,9 +187,23 @@ published limits):
 - **Freshness:** GA4 standard processing can lag 24–48 hours; the
   most recent day is usually partial. The page labels this on
   every render (`meta.dataFreshness`).
-- **Timezone:** dates are in the GA4 property timezone, as
-  reported by GA4. The page states this explicitly; the admin
-  site does not convert dates.
+- **Timezone:** dates are in the GA4 property reporting timezone.
+  The server reads the zone from the `GA4_TIMEZONE` env var (an
+  IANA name, default `UTC`), computes the selected range's start
+  and end in that zone, submits those dates to GA4 (which reads
+  them in the property zone), and returns the zone as
+  `meta.timezone`, which the page displays ("Dates are in the
+  America/New_York timezone"). The displayed dates and the dates
+  in the GA4 requests are therefore always the same; the tests pin
+  this around UTC date boundaries for both negative-offset
+  (`America/New_York`) and positive-offset (`Australia/Sydney`)
+  zones. An invalid `GA4_TIMEZONE` makes the endpoint answer 503
+  `analytics_not_configured` — it is a configuration failure, not
+  a silent fallback to another zone. `GA4_TIMEZONE` must match the
+  reporting timezone set in the GA4 console for the property; if
+  it does not, the bounds and label follow the configured zone
+  while GA4 reads the dates in the property zone. No Analytics
+  Admin API access is used: the zone is configured, not fetched.
 - **Sampling:** standard properties can return sampled data on
   very large reports. This dashboard's reports are small
   aggregates and are not expected to sample; if a response ever
@@ -188,27 +216,43 @@ published limits):
 `GET /admin-api/v1/admin/analytics/summary?days=7|30|90`
 (default 30). Auth: admin API token (see "Permissions").
 
-- 200 — `{ period: { days, startDate, endDate }, totals: [{ event, count }], daily: [{ date, event, count }], breakdowns: [{ event, param, rows: [{ value, count }] }], meta: { timezone, dataFreshness, breakdownsUnavailable: [{ event, reason }] } }`
+- 200 — `{ period: { days, startDate, endDate }, totals: [{ event, count }], daily: [{ date, event, count }], breakdowns: [{ event, param, rows: [{ value, count }] }], meta: { timezone, dataFreshness, breakdownsUnavailable: [{ event, reason }] } }`. `period.startDate`/`endDate` and `meta.timezone` (an IANA name, e.g. `America/New_York`) are the zone the bounds were computed in.
 - 400 — `days` outside `7 | 30 | 90`.
 - 401 / 403 — unauthenticated / not an admin (shared middleware).
-- 503 `analytics_not_configured` — no `GA4_PROPERTY_ID` or no
-  Google credential on the server (setup steps above).
+- 503 `analytics_not_configured` — no `GA4_PROPERTY_ID`, no
+  Google credential on the server, or an invalid `GA4_TIMEZONE`
+  (setup steps above).
 - 503 `service_unavailable` — the Data API call failed upstream
   (including quota exhaustion); retry later.
 
 ## Tests
 
 - Server: `server/src/analyticsCore.test.ts` (range parsing,
-  request shapes, mapping, allowlist dropping) and
-  `server/src/routes/analytics.test.ts` (route contract: mapping,
-  400/503s, breakdown degradation, caching, poisoned-row privacy).
-  The route tests mount the router on a bare Express app because
-  this VM cannot download the Prisma query engine, so any test
-  importing `app.ts` fails at load there (pre-existing; the same
-  failure hits `adminAccess.test.ts` on the untouched base). CI,
-  which runs `prisma generate`, runs the same files unchanged.
-  Authorization itself is covered by
-  `server/src/middleware/decodeAdminToken.test.ts`.
+  request shapes, mapping, allowlist dropping; timezone handling
+  around UTC date boundaries for `America/New_York` and
+  `Australia/Sydney`, invalid-timezone and UTC-default behavior)
+  and `server/src/routes/analytics.test.ts` (route contract:
+  mapping, 400/503s, breakdown degradation, caching, poisoned-row
+  privacy; the configured zone drives the period, the
+  `meta.timezone` label, and the GA4 request dates, and an invalid
+  zone answers 503 without calling GA4). The route tests mount the
+  router on a bare Express app because this VM cannot download the
+  Prisma query engine, so any test importing `app.ts` fails at load
+  there (pre-existing; the same failure hits `adminAccess.test.ts`
+  on the untouched base). CI, which runs `prisma generate`, runs
+  the same files unchanged.
+- Authorization is covered at two levels: the middleware's own 401
+  / 403 behavior in
+  `server/src/middleware/decodeAdminToken.test.ts`, and the mounted
+  endpoint in `server/src/routes/analyticsAuth.test.ts`, which
+  composes the real `createDecodeAdminToken` factory with the real
+  analytics router on the same `/admin-api/v1` mount shape `app.ts`
+  uses and verifies unauthenticated → 401, expired token → 401,
+  authenticated without an admin grant → 403, and owner/admin →
+  200 with aggregates, with no analytics data in the 401/403
+  bodies. It does not cover the full `createApp` wiring (the
+  production Firebase verifier, Prisma-backed access resolution,
+  real GA4 client); CI is the verifier for that mount.
 - Client: `src/pages/AnalyticsPage.test.tsx` (loading, populated
   render, range refetch, empty, not-configured setup state, 403,
   generic error + retry, unavailable breakdowns).
@@ -228,3 +272,11 @@ published limits):
 5. Compare a day's totals in this dashboard against the GA4 web
    UI's Events report for the same date; they should agree within
    processing lag.
+6. Confirm the timezone: with `GA4_TIMEZONE` set to the property
+   reporting timezone, the page's "Dates are in the … timezone"
+   label names that zone, and the period's end date is today in
+   that zone (check around a UTC midnight boundary — e.g. shortly
+   after midnight UTC, the end date is still yesterday in an
+   Americas zone). If the label or the end date looks like UTC
+   instead, `GA4_TIMEZONE` is unset or does not match the console
+   setting.

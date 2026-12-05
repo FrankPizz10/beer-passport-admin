@@ -94,7 +94,7 @@ const AnalyticsPage: React.FC = () => {
       {summary && (
         <p className="analytics-meta">
           Period: {summary.period.startDate} to {summary.period.endDate} ({summary.period.days}{" "}
-          days). Dates use the {summary.meta.timezone}. {summary.meta.dataFreshness}
+          days). Dates are in the {summary.meta.timezone} timezone. {summary.meta.dataFreshness}
         </p>
       )}
       {!hasData && (

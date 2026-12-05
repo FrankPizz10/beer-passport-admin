@@ -37,7 +37,7 @@ const summary = {
     },
   ],
   meta: {
-    timezone: "GA4 property timezone",
+    timezone: "America/New_York",
     dataFreshness:
       "GA4 standard processing can lag 24–48 hours; the most recent day is usually partial.",
     breakdownsUnavailable: [],
@@ -58,7 +58,7 @@ it("shows loading, then totals, daily trend, and breakdowns with the period labe
   expect(screen.getAllByText("screen_view")).toHaveLength(2);
   expect(screen.getAllByText("10")).toHaveLength(2);
   expect(screen.getByText(/Period: 2026-11-06 to 2026-12-05/)).toBeInTheDocument();
-  expect(screen.getByText(/GA4 property timezone/)).toBeInTheDocument();
+  expect(screen.getByText(/Dates are in the America\/New_York timezone/)).toBeInTheDocument();
   expect(screen.getByText(/24–48 hours/)).toBeInTheDocument();
   expect(screen.getByText("login by method")).toBeInTheDocument();
   expect(screen.getByText("password")).toBeInTheDocument();
