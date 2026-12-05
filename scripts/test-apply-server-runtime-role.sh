@@ -21,9 +21,9 @@ with open(sys.argv[2], encoding="utf-8") as source:
     installer = json.load(source)
 commands = installer["mainSteps"][0]["inputs"]["runCommand"]
 script = "\n".join(commands)
-if "60b0dbb7663837fb8be40f77aa035bc955b11f77/scripts/apply-server-runtime-role.sh" not in script:
+if "e5202ef3d24d3d3c0687f709533f6c33e1a9bb8b/scripts/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must fetch the reviewed helper from its fixed source commit")
-if "0a8c9c2e269cf0c0d168458415ccf011b1ff622769bbe9c23b03c21cb576e527" not in script:
+if "9f9f31bb6b612061be5e258ab3f025c9f55c0fabdf6098c5905148395b06e332" not in script:
     raise SystemExit("SSM installer must verify the reviewed helper checksum")
 if "/opt/beerpassport-admin/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must install the helper to its fixed host path")
