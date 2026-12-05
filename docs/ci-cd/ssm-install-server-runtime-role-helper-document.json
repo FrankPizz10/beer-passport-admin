@@ -11,8 +11,8 @@
           "set -eu",
           "tmp=\"$(mktemp /opt/beerpassport-admin/apply-server-runtime-role.sh.XXXXXX)\"",
           "trap 'rm -f \"$tmp\"' 0",
-          "curl --fail --silent --show-error --location --max-time 60 --output \"$tmp\" 'https://raw.githubusercontent.com/FrankPizz10/beer-passport-admin/60b0dbb7663837fb8be40f77aa035bc955b11f77/scripts/apply-server-runtime-role.sh'",
-          "printf '%s  %s\\n' '0a8c9c2e269cf0c0d168458415ccf011b1ff622769bbe9c23b03c21cb576e527' \"$tmp\" | sha256sum --check --status -",
+          "curl --fail --silent --show-error --location --max-time 60 --output \"$tmp\" 'https://raw.githubusercontent.com/FrankPizz10/beer-passport-admin/e5202ef3d24d3d3c0687f709533f6c33e1a9bb8b/scripts/apply-server-runtime-role.sh'",
+          "printf '%s  %s\\n' '9f9f31bb6b612061be5e258ab3f025c9f55c0fabdf6098c5905148395b06e332' \"$tmp\" | sha256sum --check --status -",
           "install --owner=root --group=root --mode=0755 \"$tmp\" /opt/beerpassport-admin/apply-server-runtime-role.sh",
           "echo 'Installed pinned runtime-role helper.'"
         ]

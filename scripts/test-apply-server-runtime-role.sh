@@ -21,9 +21,9 @@ with open(sys.argv[2], encoding="utf-8") as source:
     installer = json.load(source)
 commands = installer["mainSteps"][0]["inputs"]["runCommand"]
 script = "\n".join(commands)
-if "60b0dbb7663837fb8be40f77aa035bc955b11f77/scripts/apply-server-runtime-role.sh" not in script:
+if "e5202ef3d24d3d3c0687f709533f6c33e1a9bb8b/scripts/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must fetch the reviewed helper from its fixed source commit")
-if "0a8c9c2e269cf0c0d168458415ccf011b1ff622769bbe9c23b03c21cb576e527" not in script:
+if "9f9f31bb6b612061be5e258ab3f025c9f55c0fabdf6098c5905148395b06e332" not in script:
     raise SystemExit("SSM installer must verify the reviewed helper checksum")
 if "/opt/beerpassport-admin/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must install the helper to its fixed host path")
@@ -56,22 +56,27 @@ set -eu
 case "$1" in
   pull) exit 0 ;;
   image) [[ "${2:-}" == inspect ]] || exit 2; echo "$MOCK_COMMIT" ;;
+  exec)
+    input="$(cat)"
+    [[ "$*" == "exec --interactive beerpassport-postgres-1 psql -X -q -w -h /var/run/postgresql -U postgres -d beerpassport -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -f -" ]] || exit 2
+    [[ "$input" == *"GRANT SELECT, INSERT ON TABLE public.api_keys"* ]] || exit 3
+    echo grant >> "$MOCK_STATE/order"
+    [[ "$MOCK_FAIL" != grant ]] || {
+      echo 'psql:<stdin>:16: ERROR:  42501' >&2
+      echo 'DATABASE_URL=must-not-appear' >&2
+      exit 5
+    }
+    [[ "$MOCK_FAIL" != command ]] || { echo 'Docker failed: DATABASE_URL=must-not-appear' >&2; exit 5; }
+    ;;
   run)
     input="$(cat)"
     [[ "$*" == *"--network beerpassport-backend"* && "$*" == *"--schema prisma/schema.prisma"* ]] || exit 2
-    if [[ "$*" == *"--env-file $MOCK_MIGRATION_ENV"* ]]; then
-      [[ "$input" == *"GRANT SELECT, INSERT ON TABLE public.api_keys"* ]] || exit 3
-      echo grant >> "$MOCK_STATE/order"
-      [[ "$MOCK_FAIL" != grant ]] || { echo 'Error: Raw query failed. Code: `42501`. Message: `permission denied`; DATABASE_URL=must-not-appear' >&2; exit 5; }
-      [[ "$MOCK_FAIL" != prisma ]] || { echo 'PrismaClientKnownRequestError: Code: P2010; meta: { code: 42501, message: permission denied }; DATABASE_URL=prisma-secret-must-not-appear' >&2; exit 5; }
-    elif [[ "$*" == *"--env-file $MOCK_SERVER_ENV"* ]]; then
-      [[ -f "$MOCK_STATE/order" ]] && grep -qx grant "$MOCK_STATE/order" || exit 4
-      [[ "$input" == *'DO $verify$'* ]] || exit 3
-      echo verify >> "$MOCK_STATE/order"
-      [[ "$MOCK_FAIL" != verify ]] || { echo 'DATABASE_URL=never-log-this' >&2; exit 5; }
-    else
-      exit 2
-    fi ;;
+    [[ "$*" == *"--env-file $MOCK_SERVER_ENV"* ]] || exit 2
+    [[ -f "$MOCK_STATE/order" ]] && grep -qx grant "$MOCK_STATE/order" || exit 4
+    [[ "$input" == *'DO $verify$'* ]] || exit 3
+    echo verify >> "$MOCK_STATE/order"
+    [[ "$MOCK_FAIL" != verify ]] || { echo 'DATABASE_URL=never-log-this' >&2; exit 5; }
+    ;;
   *) echo "unexpected Docker invocation" >&2; exit 2 ;;
 esac
 MOCK
@@ -104,7 +109,7 @@ run_case() {
   PATH="$tmp/bin:$PATH" \
     BP_MIGRATION_ENV_FILE="$tmp/migration.env" BP_SERVER_ENV_FILE="$tmp/server.env" \
     BP_MIGRATION_HOME="$tmp/home" MOCK_STATE="$tmp/state" \
-    MOCK_MIGRATION_ENV="$tmp/migration.env" MOCK_SERVER_ENV="$tmp/server.env" \
+    MOCK_SERVER_ENV="$tmp/server.env" \
     MOCK_COMMIT="$commit_label" MOCK_FAIL="$failure" \
     bash "$script" sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
       bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$tmp/output" 2>&1 || rc=$?
@@ -119,18 +124,19 @@ echo "PASS: pinned grants apply before runtime-role verification"
 
 if [[ "$(run_case verify bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: failed privilege verifier was accepted" >&2; exit 1; fi
 grep -q 'privilege verification failed' "$tmp/output"
-! grep -q 'never-log-this' "$tmp/output"
+if grep -q 'never-log-this' "$tmp/output"; then echo "FAIL: raw verifier output leaked" >&2; exit 1; fi
 echo "PASS: verifier failure blocks deploy and hides command output"
 
 if [[ "$(run_case grant bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: failed grant was accepted" >&2; exit 1; fi
 grep -q 'grants failed (SQLSTATE 42501)' "$tmp/output"
-! grep -q 'must-not-appear' "$tmp/output"
+if grep -q 'must-not-appear' "$tmp/output"; then echo "FAIL: raw grant output leaked" >&2; exit 1; fi
+[[ "$(cat "$tmp/state/order")" == $'login\ngrant' ]]
 echo "PASS: grant failures expose only a recognized SQLSTATE"
 
-if [[ "$(run_case prisma bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: Prisma P2010 grant failure was accepted" >&2; exit 1; fi
-grep -q 'grants failed (Prisma P2010; SQLSTATE 42501)' "$tmp/output"
-! grep -q 'prisma-secret-must-not-appear\|permission denied\|meta:' "$tmp/output"
-echo "PASS: Prisma P2010 and SQLSTATE diagnostics are retained without raw output"
+if [[ "$(run_case command bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: Docker command failure was accepted" >&2; exit 1; fi
+grep -qx 'Reviewed server runtime database grants failed' "$tmp/output"
+if grep -q 'must-not-appear' "$tmp/output"; then echo "FAIL: raw Docker output leaked" >&2; exit 1; fi
+echo "PASS: command failures without a SQLSTATE suppress raw output"
 
 if [[ "$(run_case "" cccccccccccccccccccccccccccccccccccccccc)" -eq 0 ]]; then echo "FAIL: mismatched migration image source was accepted" >&2; exit 1; fi
 echo "PASS: migration image commit must match reviewed source"
