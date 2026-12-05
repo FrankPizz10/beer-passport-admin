@@ -2,11 +2,7 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost, ApiError } from "../api/client";
 import { useApiData } from "../api/useApiData";
-import {
-  DiscoveryCandidateDetail,
-  DiscoveryDecision,
-  ListResponse,
-} from "../api/types";
+import { DiscoveryCandidateDetail, DiscoveryDecision, ListResponse } from "../api/types";
 import { ErrorState, Loading } from "../components/States";
 import { fmtBool, fmtDate, fmtVal } from "../components/helpers";
 import HelpTip from "../components/HelpTip";
@@ -46,9 +42,7 @@ const ReviewStepHeader: React.FC<{
       {step}
     </span>
     <h2 id={id}>{title}</h2>
-    {helpTopic && helpText ? (
-      <HelpTip topic={helpTopic}>{helpText}</HelpTip>
-    ) : null}
+    {helpTopic && helpText ? <HelpTip topic={helpTopic}>{helpText}</HelpTip> : null}
   </div>
 );
 
@@ -56,16 +50,15 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
   const { id } = useParams();
   const { data, loading, error, reload } = useApiData(
     () => apiGet<DiscoveryCandidateDetail>(`/discovery/candidates/${id}`),
-    [id]
+    [id],
   );
   const [historyTick, setHistoryTick] = useState(0);
   const { data: history } = useApiData(
     () =>
-      apiGet<ListResponse<DiscoveryDecision>>(
-        `/discovery/candidates/${id}/decisions`,
-        { page_size: 100 }
-      ),
-    [id, historyTick]
+      apiGet<ListResponse<DiscoveryDecision>>(`/discovery/candidates/${id}/decisions`, {
+        page_size: 100,
+      }),
+    [id, historyTick],
   );
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
@@ -77,8 +70,7 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
 
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (!data)
-    return <ErrorState message="Discovery candidate not found" onRetry={reload} />;
+  if (!data) return <ErrorState message="Discovery candidate not found" onRetry={reload} />;
 
   const status = data.review_status;
   const isFinal = FINAL_STATUSES.includes(status);
@@ -102,26 +94,24 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
       setHistoryTick((t) => t + 1);
       reload();
     } catch (e) {
-      setActionError(
-        e instanceof ApiError ? e.message : "The decision could not be recorded."
-      );
+      setActionError(e instanceof ApiError ? e.message : "The decision could not be recorded.");
     } finally {
       setBusy(false);
     }
   };
 
   const dimensions =
-    data.image_width !== null && data.image_width !== undefined &&
-    data.image_height !== null && data.image_height !== undefined
+    data.image_width !== null &&
+    data.image_width !== undefined &&
+    data.image_height !== null &&
+    data.image_height !== undefined
       ? `${data.image_width} x ${data.image_height}`
       : null;
 
   return (
     <div>
       <p>
-        <Link
-          to={`/admin/discovery/batches/${data.batch.id}/candidates`}
-        >
+        <Link to={`/admin/discovery/batches/${data.batch.id}/candidates`}>
           Back to candidates in {data.batch.title || data.batch.slug}
         </Link>
       </p>
@@ -130,58 +120,99 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
         <StatusChip status={status} />
       </div>
       <p className="page-lede">
-        Review this staged candidate in five steps. Each step is a
-        separate record: the review intent (step 2) says what should
-        be imported, the image decision (step 3) judges the fetched
-        image bytes, and the candidate decision (step 4) selects,
-        holds, or rejects the candidate itself. None of them implies
-        another, and nothing on this page publishes or imports
+        Review this staged candidate in five steps. Each step is a separate record: the review
+        intent (step 2) says what should be imported, the image decision (step 3) judges the fetched
+        image bytes, and the candidate decision (step 4) selects, holds, or rejects the candidate
+        itself. None of them implies another, and nothing on this page publishes or imports
         anything.
       </p>
 
       <section className="review-section" aria-labelledby="review-step-1">
-        <ReviewStepHeader
-          step={1}
-          id="review-step-1"
-          title="Staged beer and source evidence"
-        />
+        <ReviewStepHeader step={1} id="review-step-1" title="Staged beer and source evidence" />
         <p className="section-intro">
-          What the source staged for this candidate, exactly as
-          recorded. Staged values are evidence, not catalog facts:
-          check them before confirming anything in step 2.
+          What the source staged for this candidate, exactly as recorded. Staged values are
+          evidence, not catalog facts: check them before confirming anything in step 2.
         </p>
         <h3>Staged beer</h3>
         <div className="detail-grid">
-          <div><span className="field-label">Name</span>{data.name}</div>
-          <div><span className="field-label">Brewery</span>{fmtVal(data.brewery_name)}</div>
-          <div><span className="field-label">Style</span>{fmtVal(data.style)}</div>
-          <div><span className="field-label">ABV</span>{fmtVal(data.abv)}</div>
-          <div><span className="field-label">IBU</span>{fmtVal(data.ibu)}</div>
-          <div><span className="field-label">Barcode</span>{fmtVal(data.barcode)}</div>
-          <div><span className="field-label">Description</span>{fmtVal(data.description)}</div>
+          <div>
+            <span className="field-label">Name</span>
+            {data.name}
+          </div>
+          <div>
+            <span className="field-label">Brewery</span>
+            {fmtVal(data.brewery_name)}
+          </div>
+          <div>
+            <span className="field-label">Style</span>
+            {fmtVal(data.style)}
+          </div>
+          <div>
+            <span className="field-label">ABV</span>
+            {fmtVal(data.abv)}
+          </div>
+          <div>
+            <span className="field-label">IBU</span>
+            {fmtVal(data.ibu)}
+          </div>
+          <div>
+            <span className="field-label">Barcode</span>
+            {fmtVal(data.barcode)}
+          </div>
+          <div>
+            <span className="field-label">Description</span>
+            {fmtVal(data.description)}
+          </div>
         </div>
 
         <h3>Provenance</h3>
         <div className="detail-grid">
-          <div><span className="field-label">Source</span>{data.source}</div>
-          <div><span className="field-label">Source Record ID</span>{data.source_record_id}</div>
-          <div><span className="field-label">Source URL</span>{data.source_url ? <a href={data.source_url}>{data.source_url}</a> : "None"}</div>
-          <div><span className="field-label">Retrieved</span>{fmtDate(data.retrieved_at)}</div>
-          <div><span className="field-label">Tier</span>{fmtVal(data.tier)}</div>
-          <div><span className="field-label">Candidate Key</span>{data.candidate_key}</div>
+          <div>
+            <span className="field-label">Source</span>
+            {data.source}
+          </div>
+          <div>
+            <span className="field-label">Source Record ID</span>
+            {data.source_record_id}
+          </div>
+          <div>
+            <span className="field-label">Source URL</span>
+            {data.source_url ? <a href={data.source_url}>{data.source_url}</a> : "None"}
+          </div>
+          <div>
+            <span className="field-label">Retrieved</span>
+            {fmtDate(data.retrieved_at)}
+          </div>
+          <div>
+            <span className="field-label">Tier</span>
+            {fmtVal(data.tier)}
+          </div>
+          <div>
+            <span className="field-label">Candidate Key</span>
+            {data.candidate_key}
+          </div>
           <div>
             <span className="field-label">Batch</span>
             <Link to={`/admin/discovery/batches/${data.batch.id}/candidates`}>
               {data.batch.title || data.batch.slug}
             </Link>
           </div>
-          <div><span className="field-label">Created</span>{fmtDate(data.created_at)}</div>
-          <div><span className="field-label">Updated</span>{fmtDate(data.updated_at)}</div>
+          <div>
+            <span className="field-label">Created</span>
+            {fmtDate(data.created_at)}
+          </div>
+          <div>
+            <span className="field-label">Updated</span>
+            {fmtDate(data.updated_at)}
+          </div>
         </div>
 
         <h3>Origin</h3>
         <div className="detail-grid">
-          <div><span className="field-label">Origin Bucket</span>{fmtVal(data.origin_bucket)}</div>
+          <div>
+            <span className="field-label">Origin Bucket</span>
+            {fmtVal(data.origin_bucket)}
+          </div>
         </div>
         {data.origin_evidence && data.origin_evidence.length > 0 ? (
           <ul>
@@ -197,26 +228,74 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
 
         <h3>Staged image</h3>
         <div className="detail-grid">
-          <div><span className="field-label">Image Status</span>{fmtVal(data.image_status)}</div>
-          <div><span className="field-label">Image Status (Normalized)</span>{fmtVal(data.image_status_normalized)}</div>
-          <div><span className="field-label">Image Verified</span>{fmtBool(data.image_verified)}</div>
-          <div><span className="field-label">Image URL</span>{data.image_url ? <a href={data.image_url}>{data.image_url}</a> : "None"}</div>
-          <div><span className="field-label">Image Source</span>{fmtVal(data.image_source)}</div>
-          <div><span className="field-label">Image Tier</span>{fmtVal(data.image_tier)}</div>
-          <div><span className="field-label">Dimensions</span>{fmtVal(dimensions)}</div>
-          <div><span className="field-label">Flag Reason</span>{fmtVal(data.image_flag_reason)}</div>
-          <div><span className="field-label">License</span>{fmtVal(data.image_license)}</div>
-          <div><span className="field-label">Image Page URL</span>{data.image_page_url ? <a href={data.image_page_url}>{data.image_page_url}</a> : "None"}</div>
+          <div>
+            <span className="field-label">Image Status</span>
+            {fmtVal(data.image_status)}
+          </div>
+          <div>
+            <span className="field-label">Image Status (Normalized)</span>
+            {fmtVal(data.image_status_normalized)}
+          </div>
+          <div>
+            <span className="field-label">Image Verified</span>
+            {fmtBool(data.image_verified)}
+          </div>
+          <div>
+            <span className="field-label">Image URL</span>
+            {data.image_url ? <a href={data.image_url}>{data.image_url}</a> : "None"}
+          </div>
+          <div>
+            <span className="field-label">Image Source</span>
+            {fmtVal(data.image_source)}
+          </div>
+          <div>
+            <span className="field-label">Image Tier</span>
+            {fmtVal(data.image_tier)}
+          </div>
+          <div>
+            <span className="field-label">Dimensions</span>
+            {fmtVal(dimensions)}
+          </div>
+          <div>
+            <span className="field-label">Flag Reason</span>
+            {fmtVal(data.image_flag_reason)}
+          </div>
+          <div>
+            <span className="field-label">License</span>
+            {fmtVal(data.image_license)}
+          </div>
+          <div>
+            <span className="field-label">Image Page URL</span>
+            {data.image_page_url ? <a href={data.image_page_url}>{data.image_page_url}</a> : "None"}
+          </div>
         </div>
 
         <h3>Review state</h3>
         <div className="detail-grid">
-          <div><span className="field-label">Review Status</span>{data.review_status}</div>
-          <div><span className="field-label">Hold Reason</span>{fmtVal(data.hold_reason)}</div>
-          <div><span className="field-label">Hold Note</span>{fmtVal(data.hold_note)}</div>
-          <div><span className="field-label">Dedupe Outcome</span>{data.dedupe_outcome}</div>
-          <div><span className="field-label">Matched Beer ID</span>{fmtVal(data.matched_beer_id)}</div>
-          <div><span className="field-label">Duplicate Of Candidate ID</span>{fmtVal(data.duplicate_of_candidate_id)}</div>
+          <div>
+            <span className="field-label">Review Status</span>
+            {data.review_status}
+          </div>
+          <div>
+            <span className="field-label">Hold Reason</span>
+            {fmtVal(data.hold_reason)}
+          </div>
+          <div>
+            <span className="field-label">Hold Note</span>
+            {fmtVal(data.hold_note)}
+          </div>
+          <div>
+            <span className="field-label">Dedupe Outcome</span>
+            {data.dedupe_outcome}
+          </div>
+          <div>
+            <span className="field-label">Matched Beer ID</span>
+            {fmtVal(data.matched_beer_id)}
+          </div>
+          <div>
+            <span className="field-label">Duplicate Of Candidate ID</span>
+            {fmtVal(data.duplicate_of_candidate_id)}
+          </div>
         </div>
       </section>
 
@@ -243,10 +322,9 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
           helpText="An image decision judges one server-fetched copy of the staged image. The API stores the exact bytes and records their SHA-256; approving binds to those bytes only. It never publishes or imports the image by itself."
         />
         <p className="section-intro">
-          Fetch the staged image so the server stores its exact
-          bytes, inspect the stored preview, then approve or reject
-          it. The origin URL above is provenance text only; the
-          preview below is the only image this page renders.
+          Fetch the staged image so the server stores its exact bytes, inspect the stored preview,
+          then approve or reject it. The origin URL above is provenance text only; the preview below
+          is the only image this page renders.
         </p>
         <DiscoveryImageReviewPanel
           candidate={data}
@@ -264,16 +342,13 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
           helpText="Selecting marks this candidate as wanted for a future import manifest. It does not import anything by itself, and it is separate from the review intent (step 2) and the image decision (step 3). Hold pauses the candidate with a reason; reject closes it."
         />
         {isFinal ? (
-          <p>
-            This candidate is {status}. That state is final and it cannot be
-            decided again.
-          </p>
+          <p>This candidate is {status}. That state is final and it cannot be decided again.</p>
         ) : (
           <div className="decision-form">
             {status === "held" && (
               <p>
-                This candidate is held, and a held candidate cannot be
-                selected. Unhold it first if the hold no longer applies.
+                This candidate is held, and a held candidate cannot be selected. Unhold it first if
+                the hold no longer applies.
               </p>
             )}
             {selectBlockedByPair && (
@@ -283,23 +358,18 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
                 {pendingPairs.map((p, i) => (
                   <span key={p.id}>
                     {i > 0 ? ", " : ""}
-                    <Link to={`/admin/discovery/pairs/${p.id}`}>
-                      review pair {p.id}
-                    </Link>
+                    <Link to={`/admin/discovery/pairs/${p.id}`}>review pair {p.id}</Link>
                   </span>
                 ))}
                 .
               </p>
             )}
             <div>
-              <label htmlFor="decision-reason">
-                Reason (required for hold and reject)
-              </label>
+              <label htmlFor="decision-reason">Reason (required for hold and reject)</label>
               <HelpTip topic="hold reasons">
-                Hold and reject need a reason from the fixed
-                vocabulary so the audit trail says why a candidate
-                was paused or closed. Use "other" only with a note
-                explaining it. Select and unhold do not need a reason.
+                Hold and reject need a reason from the fixed vocabulary so the audit trail says why
+                a candidate was paused or closed. Use "other" only with a note explaining it. Select
+                and unhold do not need a reason.
               </HelpTip>
               <select
                 id="decision-reason"
@@ -376,8 +446,7 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
                   : ""}
                 {d.reason ? ` | Reason: ${d.reason}` : ""}
                 {d.pair_id ? ` | Pair ${d.pair_id}` : ""} | By{" "}
-                {d.decided_by ? d.decided_by.user_name : "unknown"} |{" "}
-                {fmtDate(d.created_at)}
+                {d.decided_by ? d.decided_by.user_name : "unknown"} | {fmtDate(d.created_at)}
                 {d.note ? ` | Note: ${d.note}` : ""}
               </li>
             ))}
@@ -411,40 +480,29 @@ const DiscoveryCandidateDetailPage: React.FC = () => {
       </section>
 
       <section className="review-section" aria-labelledby="review-step-5">
-        <ReviewStepHeader
-          step={5}
-          id="review-step-5"
-          title="What happens next"
-        />
+        <ReviewStepHeader step={5} id="review-step-5" title="What happens next" />
         <p>
-          When a batch's candidates are selected, a reviewer builds
-          an import manifest from them on the{" "}
-          <Link to="/admin/discovery/batches">Batches page</Link>.
-          The manifest freezes the selected candidates, their review
-          intents, their approved image decisions, and the live
+          When a batch's candidates are selected, a reviewer builds an import manifest from them on
+          the <Link to="/admin/discovery/batches">Batches page</Link>. The manifest freezes the
+          selected candidates, their review intents, their approved image decisions, and the live
           catalog fingerprint into canonical bytes.
           <HelpTip topic="manifest hash">
-            Every manifest has an exact ID and SHA-256 hash of its
-            canonical bytes. Approval binds to that hash: if anything
-            in the manifest or the catalog changes afterwards, the
-            hash no longer matches and the manifest is stale.
+            Every manifest has an exact ID and SHA-256 hash of its canonical bytes. Approval binds
+            to that hash: if anything in the manifest or the catalog changes afterwards, the hash no
+            longer matches and the manifest is stale.
           </HelpTip>
         </p>
         <p>
-          Approval of the exact manifest ID and SHA-256 is a separate
-          gate on the{" "}
-          <Link to="/admin/discovery/manifests">Manifests page</Link>,
-          restricted to the approver account. Import itself is an
-          operator step
+          Approval of the exact manifest ID and SHA-256 is a separate gate on the{" "}
+          <Link to="/admin/discovery/manifests">Manifests page</Link>, restricted to the approver
+          account. Import itself is an operator step
           <HelpTip topic="import">
-            Importing runs outside this UI, through the operator
-            executor, and only against a manifest whose exact hash
-            was approved. The executor re-validates every record at
-            import time and aborts if the catalog has drifted.
+            Importing runs outside this UI, through the operator executor, and only against a
+            manifest whose exact hash was approved. The executor re-validates every record at import
+            time and aborts if the catalog has drifted.
           </HelpTip>{" "}
-          and never happens from this page. Approving an image in
-          step 3 or selecting this candidate in step 4 publishes
-          nothing on its own.
+          and never happens from this page. Approving an image in step 3 or selecting this candidate
+          in step 4 publishes nothing on its own.
         </p>
       </section>
     </div>

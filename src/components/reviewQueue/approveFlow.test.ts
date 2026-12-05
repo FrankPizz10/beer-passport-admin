@@ -1,4 +1,11 @@
 import { ApiError } from "../../api/client";
+import { DiscoveryReviewClient, ReviewIntent, ReviewIntentRecord } from "../../api/discoveryReview";
+import {
+  DiscoveryCandidateDetail,
+  DiscoveryImageDecision,
+  DiscoveryImageFetch,
+} from "../../api/types";
+import { imageEligibility, runApproveFlow } from "./approveFlow";
 
 jest.mock("../../api/client", () => ({
   ApiError: class ApiError extends Error {
@@ -15,17 +22,6 @@ jest.mock("../../api/client", () => ({
   apiPost: jest.fn(),
   apiGetBlobUrl: jest.fn(),
 }));
-import {
-  DiscoveryReviewClient,
-  ReviewIntent,
-  ReviewIntentRecord,
-} from "../../api/discoveryReview";
-import {
-  DiscoveryCandidateDetail,
-  DiscoveryImageDecision,
-  DiscoveryImageFetch,
-} from "../../api/types";
-import { imageEligibility, runApproveFlow } from "./approveFlow";
 
 // A stateful fake DiscoveryReviewClient: writes mutate the fake
 // server state exactly the way the real API would (saving an intent
@@ -34,7 +30,7 @@ import { imageEligibility, runApproveFlow } from "./approveFlow";
 // duplicate records are ever written.
 
 const makeCandidate = (
-  overrides: Partial<DiscoveryCandidateDetail> = {}
+  overrides: Partial<DiscoveryCandidateDetail> = {},
 ): DiscoveryCandidateDetail =>
   ({
     id: 61,
@@ -81,9 +77,7 @@ const makeCandidate = (
     ...overrides,
   }) as DiscoveryCandidateDetail;
 
-const makeFetch = (
-  overrides: Partial<DiscoveryImageFetch> = {}
-): DiscoveryImageFetch => ({
+const makeFetch = (overrides: Partial<DiscoveryImageFetch> = {}): DiscoveryImageFetch => ({
   id: 500,
   candidate_id: 61,
   image_ref: "sha",
@@ -140,11 +134,7 @@ class FakeClient {
         return self.intent;
       }),
       saveReviewIntent: jest.fn(
-        async (
-          _id: number,
-          expected: number | null,
-          intent: ReviewIntent
-        ) => {
+        async (_id: number, expected: number | null, intent: ReviewIntent) => {
           self.calls.push("saveReviewIntent");
           if (self.failSaveIntent) throw self.failSaveIntent;
           const current = self.intent ? self.intent.id : null;
@@ -159,56 +149,71 @@ class FakeClient {
           };
           self.intent = record;
           return record;
-        }
+        },
       ),
       listImageFetches: jest.fn(async () => {
         self.calls.push("listImageFetches");
         return {
           results: self.fetches,
-          pagination: { page: 1, page_size: 100, total_results: self.fetches.length, total_pages: 1 },
+          pagination: {
+            page: 1,
+            page_size: 100,
+            total_results: self.fetches.length,
+            total_pages: 1,
+          },
         };
       }),
       listImageDecisions: jest.fn(async () => {
         self.calls.push("listImageDecisions");
         return {
           results: self.imageDecisions,
-          pagination: { page: 1, page_size: 100, total_results: self.imageDecisions.length, total_pages: 1 },
+          pagination: {
+            page: 1,
+            page_size: 100,
+            total_results: self.imageDecisions.length,
+            total_pages: 1,
+          },
         };
       }),
-      decideImage: jest.fn(async (_id: number, input: { fetch_id: number; decision: string; image_sha256?: string }) => {
-        self.calls.push("decideImage");
-        if (self.failDecideImage) throw self.failDecideImage;
-        const fetch = self.fetches.find((f) => f.id === input.fetch_id);
-        if (fetch && fetch.decision) {
-          throw new ApiError(409, "Fetch already decided.");
-        }
-        const decision: DiscoveryImageDecision = {
-          id: 900 + self.imageDecisions.length,
-          candidate_id: self.candidate.id,
-          fetch_id: input.fetch_id,
-          decision: input.decision,
-          image_sha256: input.image_sha256 ?? null,
-          note: null,
-          decided_by: { id: 1, user_name: "reviewer" },
-          decided_at: "2026-11-20T03:00:00Z",
-        } as DiscoveryImageDecision;
-        self.imageDecisions.push(decision);
-        if (fetch) {
-          fetch.decision = {
-            id: decision.id,
-            decision: decision.decision,
-            decided_at: decision.decided_at,
+      decideImage: jest.fn(
+        async (
+          _id: number,
+          input: { fetch_id: number; decision: string; image_sha256?: string },
+        ) => {
+          self.calls.push("decideImage");
+          if (self.failDecideImage) throw self.failDecideImage;
+          const fetch = self.fetches.find((f) => f.id === input.fetch_id);
+          if (fetch && fetch.decision) {
+            throw new ApiError(409, "Fetch already decided.");
+          }
+          const decision: DiscoveryImageDecision = {
+            id: 900 + self.imageDecisions.length,
+            candidate_id: self.candidate.id,
+            fetch_id: input.fetch_id,
+            decision: input.decision,
+            image_sha256: input.image_sha256 ?? null,
+            note: null,
+            decided_by: { id: 1, user_name: "reviewer" },
+            decided_at: "2026-11-20T03:00:00Z",
+          } as DiscoveryImageDecision;
+          self.imageDecisions.push(decision);
+          if (fetch) {
+            fetch.decision = {
+              id: decision.id,
+              decision: decision.decision,
+              decided_at: decision.decided_at,
+            };
+          }
+          // The real decision POST projects the candidate's current
+          // image decision columns in the same transaction.
+          self.candidate = {
+            ...self.candidate,
+            image_decision: input.decision,
+            image_decision_fetch_id: input.fetch_id,
           };
-        }
-        // The real decision POST projects the candidate's current
-        // image decision columns in the same transaction.
-        self.candidate = {
-          ...self.candidate,
-          image_decision: input.decision,
-          image_decision_fetch_id: input.fetch_id,
-        };
-        return decision;
-      }),
+          return decision;
+        },
+      ),
       decideCandidate: jest.fn(async (_id: number, input: { decision: string }) => {
         self.calls.push(`decideCandidate:${input.decision}`);
         if (self.failSelect) throw self.failSelect;
@@ -272,13 +277,9 @@ test("full run performs intent, image, select in order", async () => {
   expect(result.ready).toBe(true);
   expect(result.steps.map((s) => s.status)).toEqual(["done", "done", "done"]);
   const order = fake.calls.filter((c) =>
-    ["saveReviewIntent", "decideImage", "decideCandidate:select"].includes(c)
+    ["saveReviewIntent", "decideImage", "decideCandidate:select"].includes(c),
   );
-  expect(order).toEqual([
-    "saveReviewIntent",
-    "decideImage",
-    "decideCandidate:select",
-  ]);
+  expect(order).toEqual(["saveReviewIntent", "decideImage", "decideCandidate:select"]);
 });
 
 test("identical saved intent, recorded image decision, and selected status are all skipped", async () => {
@@ -287,7 +288,7 @@ test("identical saved intent, recorded image decision, and selected status are a
       review_status: "selected",
       image_decision: "approved",
       image_decision_fetch_id: 500,
-    })
+    }),
   );
   fake.intent = {
     id: 5,
@@ -326,11 +327,7 @@ test("identical saved intent, recorded image decision, and selected status are a
     reviewedImage: REVIEWED,
   });
   expect(result.ready).toBe(true);
-  expect(result.steps.map((s) => s.status)).toEqual([
-    "skipped",
-    "done",
-    "skipped",
-  ]);
+  expect(result.steps.map((s) => s.status)).toEqual(["skipped", "done", "skipped"]);
   expect(client.saveReviewIntent).not.toHaveBeenCalled();
   expect(client.decideImage).not.toHaveBeenCalled();
   expect(client.decideCandidate).not.toHaveBeenCalled();
@@ -353,9 +350,7 @@ test("partial failure at the intent step stops the run; resume completes without
   expect(second.ready).toBe(true);
   // Exactly one successful save, one image decision, one select.
   expect(fake.imageDecisions).toHaveLength(1);
-  expect(
-    fake.calls.filter((c) => c === "decideCandidate:select")
-  ).toHaveLength(1);
+  expect(fake.calls.filter((c) => c === "decideCandidate:select")).toHaveLength(1);
 });
 
 test("partial failure at the image step: resume does not re-save the intent or re-decide", async () => {
@@ -363,11 +358,7 @@ test("partial failure at the image step: resume does not re-save the intent or r
   fake.fetches = [makeFetch()];
   fake.failDecideImage = new ApiError(500, "image store read failed");
   const first = await runFlow(fake);
-  expect(first.steps.map((s) => s.status)).toEqual([
-    "done",
-    "failed",
-    "pending",
-  ]);
+  expect(first.steps.map((s) => s.status)).toEqual(["done", "failed", "pending"]);
 
   fake.failDecideImage = null;
   const client = fake.asClient();
@@ -388,11 +379,7 @@ test("partial failure at select: resume runs only the select", async () => {
   fake.fetches = [makeFetch()];
   fake.failSelect = new ApiError(409, "Selection is blocked by an unresolved pair.");
   const first = await runFlow(fake);
-  expect(first.steps.map((s) => s.status)).toEqual([
-    "done",
-    "done",
-    "failed",
-  ]);
+  expect(first.steps.map((s) => s.status)).toEqual(["done", "done", "failed"]);
   expect(first.steps[2].error).toContain("unresolved pair");
 
   fake.failSelect = null;
@@ -473,7 +460,7 @@ test("a held candidate fails the select step with an explanation and no select c
       review_status: "held",
       image_decision: "approved",
       image_decision_fetch_id: 500,
-    })
+    }),
   );
   fake.fetches = [
     makeFetch({
@@ -495,9 +482,7 @@ test("a held candidate fails the select step with an explanation and no select c
 
 // --- Fix pass: approval binds to the reviewed preview ---------------------
 
-const decisionRow = (
-  overrides: Partial<DiscoveryImageDecision> = {}
-): DiscoveryImageDecision =>
+const decisionRow = (overrides: Partial<DiscoveryImageDecision> = {}): DiscoveryImageDecision =>
   ({
     id: 900,
     candidate_id: 61,
@@ -519,10 +504,7 @@ const decisionRow = (
 test("a newer fetch arriving after the preview does not change what gets approved", async () => {
   const fake = new FakeClient(makeCandidate());
   // Fetch 501 landed after the reviewer viewed fetch 500's preview.
-  fake.fetches = [
-    makeFetch(),
-    makeFetch({ id: 501, sha256: "b".repeat(64) }),
-  ];
+  fake.fetches = [makeFetch(), makeFetch({ id: 501, sha256: "b".repeat(64) })];
   const client = fake.asClient();
   const result = await runApproveFlow({
     client,
@@ -573,7 +555,7 @@ test("a drifted preview (hash changed since viewing) blocks and approves nothing
 
 test("a rejected decision on the reviewed fetch is a hard block, never ready", async () => {
   const fake = new FakeClient(
-    makeCandidate({ image_decision: "rejected", image_decision_fetch_id: 500 })
+    makeCandidate({ image_decision: "rejected", image_decision_fetch_id: 500 }),
   );
   fake.fetches = [
     makeFetch({
@@ -658,9 +640,7 @@ test("image-only with no staged image at all is not ready and selects nothing", 
   });
   expect(result.ready).toBe(false);
   expect(result.steps[1].status).toBe("blocked");
-  expect(result.notReadyReasons.join(" ")).toContain(
-    "approved_image_required"
-  );
+  expect(result.notReadyReasons.join(" ")).toContain("approved_image_required");
   expect(client.decideCandidate).not.toHaveBeenCalled();
 });
 

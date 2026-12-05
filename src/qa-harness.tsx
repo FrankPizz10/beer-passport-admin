@@ -139,7 +139,12 @@ const manifestDetail = {
       brewery_name: "Anheuser-Busch",
       brewery: { mode: "existing", brewery_id: 99 },
       style: null,
-      image: { decision_id: 5, fetch_id: 9, ref: "https://images.example.com/bud-light.jpg", sha256: "f".repeat(64) },
+      image: {
+        decision_id: 5,
+        fetch_id: 9,
+        ref: "https://images.example.com/bud-light.jpg",
+        sha256: "f".repeat(64),
+      },
     },
     {
       candidate_id: 62,
@@ -162,7 +167,15 @@ const manifestDetail = {
     },
   ],
   events: [
-    { id: 1, action: "built", from_status: null, to_status: "draft", created_at: "2026-11-24T02:00:00.000Z", actor: { id: 1, user_name: "Admin One" }, note: null },
+    {
+      id: 1,
+      action: "built",
+      from_status: null,
+      to_status: "draft",
+      created_at: "2026-11-24T02:00:00.000Z",
+      actor: { id: 1, user_name: "Admin One" },
+      note: null,
+    },
   ],
 };
 
@@ -193,8 +206,8 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit): Promi
           candidateRow(63, "Prairie Lager", "Prairie Brewing", 4.8),
           candidateRow(64, "Copper Amber Ale", "Copper Brewing", 5.2),
         ],
-        6817
-      )
+        6817,
+      ),
     );
   }
   if (path === "/discovery/candidates/61") return json(budLightCandidate);
@@ -203,8 +216,12 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit): Promi
   if (path === "/discovery/candidates/61/image-fetches") {
     if (method === "POST") {
       return json(
-        { error: { message: "DISCOVERY_IMAGE_STORE is unset: the server cannot store fetched images." } },
-        503
+        {
+          error: {
+            message: "DISCOVERY_IMAGE_STORE is unset: the server cannot store fetched images.",
+          },
+        },
+        503,
       );
     }
     return json(listOf([]));
@@ -218,7 +235,7 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit): Promi
       listOf([
         { id: 3784, name: "Bud Light", brewery: { id: 99, name: "Anheuser-Busch" } },
         { id: 5123, name: "Bud Light Lime", brewery: { id: 99, name: "Anheuser-Busch" } },
-      ])
+      ]),
     );
   }
   if (path === "/discovery/manifests") return json(listOf([manifestSummary]));
@@ -234,9 +251,7 @@ const AutoFetch: React.FC = () => {
   useEffect(() => {
     const timer = setInterval(() => {
       const buttons = Array.from(document.querySelectorAll("button"));
-      const fetchButton = buttons.find(
-        (b) => b.textContent === "Fetch image for review"
-      );
+      const fetchButton = buttons.find((b) => b.textContent === "Fetch image for review");
       if (fetchButton) {
         (fetchButton as HTMLButtonElement).click();
         clearInterval(timer);
@@ -250,15 +265,24 @@ const AutoFetch: React.FC = () => {
 const Shell: React.FC<{ crumb: string; autoFetch?: boolean }> = ({ crumb, autoFetch }) => (
   <div className="admin-shell">
     <header className="admin-header">
-      <button type="button" className="nav-toggle" aria-expanded="false" aria-label="Toggle navigation menu">
+      <button
+        type="button"
+        className="nav-toggle"
+        aria-expanded="false"
+        aria-label="Toggle navigation menu"
+      >
         &#9776;
       </button>
       <div className="header-title">
-        <span className="brand-badge" aria-hidden="true">BP</span> BeerPassport{" "}
-        <span className="brand-mark">Admin</span>
+        <span className="brand-badge" aria-hidden="true">
+          BP
+        </span>{" "}
+        BeerPassport <span className="brand-mark">Admin</span>
       </div>
       <div className="header-meta">
-        <span className="chip" title="Database target">db.example / beerpassport</span>
+        <span className="chip" title="Database target">
+          db.example / beerpassport
+        </span>
         <span className="signed-in-email">admin@example.com</span>
         <button type="button">Logout</button>
       </div>
@@ -289,8 +313,14 @@ const Shell: React.FC<{ crumb: string; autoFetch?: boolean }> = ({ crumb, autoFe
         </nav>
         <Routes>
           <Route path="/admin/discovery/batches" element={<DiscoveryBatchesPage />} />
-          <Route path="/admin/discovery/batches/:batchId/candidates" element={<DiscoveryCandidatesPage />} />
-          <Route path="/admin/discovery/candidates/:id" element={<DiscoveryCandidateDetailPage />} />
+          <Route
+            path="/admin/discovery/batches/:batchId/candidates"
+            element={<DiscoveryCandidatesPage />}
+          />
+          <Route
+            path="/admin/discovery/candidates/:id"
+            element={<DiscoveryCandidateDetailPage />}
+          />
           <Route path="/admin/discovery/manifests" element={<DiscoveryManifestsPage />} />
           <Route path="/admin/discovery/manifests/:id" element={<DiscoveryManifestDetailPage />} />
         </Routes>
@@ -303,11 +333,24 @@ const Shell: React.FC<{ crumb: string; autoFetch?: boolean }> = ({ crumb, autoFe
 const view = window.location.hash.replace(/^#/, "") || "/batches";
 const routes: Record<string, { entry: string; crumb: string; autoFetch?: boolean }> = {
   "/batches": { entry: "/admin/discovery/batches", crumb: "Discovery / Batches" },
-  "/candidates": { entry: "/admin/discovery/batches/3/candidates", crumb: "Discovery / Batches / Candidates" },
-  "/candidate": { entry: "/admin/discovery/candidates/61", crumb: "Discovery / Candidates / Detail" },
-  "/candidate-store": { entry: "/admin/discovery/candidates/61", crumb: "Discovery / Candidates / Detail", autoFetch: true },
+  "/candidates": {
+    entry: "/admin/discovery/batches/3/candidates",
+    crumb: "Discovery / Batches / Candidates",
+  },
+  "/candidate": {
+    entry: "/admin/discovery/candidates/61",
+    crumb: "Discovery / Candidates / Detail",
+  },
+  "/candidate-store": {
+    entry: "/admin/discovery/candidates/61",
+    crumb: "Discovery / Candidates / Detail",
+    autoFetch: true,
+  },
   "/manifests": { entry: "/admin/discovery/manifests", crumb: "Discovery / Manifests" },
-  "/manifest": { entry: `/admin/discovery/manifests/${manifestSummary.id}`, crumb: "Discovery / Manifests / Detail" },
+  "/manifest": {
+    entry: `/admin/discovery/manifests/${manifestSummary.id}`,
+    crumb: "Discovery / Manifests / Detail",
+  },
 };
 const chosen = routes[view] ?? routes["/batches"];
 
@@ -315,5 +358,5 @@ const root = createRoot(document.getElementById("root") as HTMLElement);
 root.render(
   <MemoryRouter initialEntries={[chosen.entry]}>
     <Shell crumb={chosen.crumb} autoFetch={chosen.autoFetch} />
-  </MemoryRouter>
+  </MemoryRouter>,
 );

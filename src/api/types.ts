@@ -612,9 +612,7 @@ export interface DiscoveryManifestRecord {
   brewery_name: string | null;
   brewery: { mode: "existing"; brewery_id: number } | { mode: "new" } | null;
   style:
-    | { mode: "existing"; style_id: number; category_id: number | null }
-    | { mode: "none" }
-    | null;
+    { mode: "existing"; style_id: number; category_id: number | null } | { mode: "none" } | null;
   image: {
     decision_id: number;
     fetch_id: number;

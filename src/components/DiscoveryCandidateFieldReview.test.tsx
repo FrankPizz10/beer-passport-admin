@@ -1,12 +1,8 @@
 import React from "react";
-import {
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ApiError } from "../api/client";
+// These cases inspect list-item markup to associate repeated candidate details.
+/* eslint-disable testing-library/no-node-access */
 import DiscoveryCandidateFieldReview from "./DiscoveryCandidateFieldReview";
 
 // The full suite runs many workers on a small VM; give async
@@ -31,8 +27,6 @@ jest.mock("../api/client", () => ({
     }
   },
 }));
-
-import { ApiError } from "../api/client";
 
 // The staged Bud Light: the production candidate whose collision
 // detector reported no_match and whose ABV needs human review.
@@ -107,16 +101,14 @@ const makeClient = (overrides: Record<string, unknown> = {}) =>
 const renderSection = async (
   client: any,
   cand: any = candidate,
-  expectedAbv = "3.2123353678124"
+  expectedAbv = "3.2123353678124",
 ) => {
   render(<DiscoveryCandidateFieldReview candidate={cand} client={client} />);
   // Wait for the intent load to settle and the form to seed from
   // the staged (or saved-intent) values before interacting.
   await screen.findByText(/No review intent saved yet|Saved review intent/);
   await waitFor(() =>
-    expect(
-      (screen.getByLabelText("Proposed ABV") as HTMLInputElement).value
-    ).toBe(expectedAbv)
+    expect((screen.getByLabelText("Proposed ABV") as HTMLInputElement).value).toBe(expectedAbv),
   );
 };
 
@@ -124,26 +116,16 @@ test("with no saved intent the form starts from staged values; detector output i
   const client = makeClient();
   await renderSection(client);
   expect(screen.getByText("3.2123353678124")).toBeInTheDocument();
-  expect(
-    (screen.getByLabelText("Proposed ABV") as HTMLInputElement).value
-  ).toBe("3.2123353678124");
+  expect((screen.getByLabelText("Proposed ABV") as HTMLInputElement).value).toBe("3.2123353678124");
   // The precision warning appears twice by design: beside the ABV
   // field and in the validation summary above the form.
-  expect(
-    screen.getAllByText(/more than 2 decimal places and needs human review/)
-  ).toHaveLength(2);
-  expect(
-    screen.getByText(/Field warnings to review/)
-  ).toBeInTheDocument();
+  expect(screen.getAllByText(/more than 2 decimal places and needs human review/)).toHaveLength(2);
+  expect(screen.getByText(/Field warnings to review/)).toBeInTheDocument();
   // The detector reported no_match; that is displayed as staging
   // information and does not pick a mode or a target.
   expect(screen.getByText(/dedupe outcome no_match/)).toBeInTheDocument();
-  expect(
-    screen.getByText(/does not choose the review mode/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("radio", { name: "New beer" })
-  ).toBeChecked();
+  expect(screen.getByText(/does not choose the review mode/)).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "New beer" })).toBeChecked();
 });
 
 test("image_url is read-only with the limitation stated, and never enters the payload", async () => {
@@ -151,19 +133,17 @@ test("image_url is read-only with the limitation stated, and never enters the pa
   await renderSection(client);
   expect(screen.queryByLabelText("Proposed Image URL")).toBeNull();
   expect(
-    screen.getByText(/Changing the image URL needs a separate audited refetch/)
+    screen.getByText(/Changing the image URL needs a separate audited refetch/),
   ).toBeInTheDocument();
   expect(
-    screen.getByText(/an approved image hash never carries over to a new URL/)
+    screen.getByText(/an approved image hash never carries over to a new URL/),
   ).toBeInTheDocument();
 });
 
 test("accept-as-staged: saving unchanged values posts the full new_beer payload and no decision", async () => {
   const client = makeClient();
   await renderSection(client);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (new beer)" }));
   await waitFor(() =>
     expect(client.saveReviewIntent).toHaveBeenCalledWith(9, null, {
       mode: "new_beer",
@@ -178,11 +158,9 @@ test("accept-as-staged: saving unchanged values posts the full new_beer payload 
         barcode: "018200530009",
         description: null,
       },
-    })
+    }),
   );
-  expect(
-    await screen.findByText(/Review intent saved \(revision 11\)/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Review intent saved \(revision 11\)/)).toBeInTheDocument();
   // Saving an intent is not a decision, and vice versa.
   expect(client.decideCandidate).not.toHaveBeenCalled();
 });
@@ -194,9 +172,7 @@ test("ABV 25 is valid now (no 20 ceiling) and is saved as a number", async () =>
     target: { value: "25" },
   });
   expect(screen.queryByText(/ABV must be/)).toBeNull();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (new beer)" }));
   await waitFor(() =>
     expect(client.saveReviewIntent).toHaveBeenCalledWith(
       9,
@@ -204,8 +180,8 @@ test("ABV 25 is valid now (no 20 ceiling) and is saved as a number", async () =>
       expect.objectContaining({
         mode: "new_beer",
         beer: expect.objectContaining({ abv: 25 }),
-      })
-    )
+      }),
+    ),
   );
 });
 
@@ -215,18 +191,12 @@ test("ABV 101 is a hard error and blocks the save", async () => {
   fireEvent.change(screen.getByLabelText("Proposed ABV"), {
     target: { value: "101" },
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (new beer)" }));
   // The error appears beside the field and in the validation
   // summary (which also flips to its error heading).
-  expect(
-    await screen.findAllByText(/ABV must be between 0 and 100/)
-  ).toHaveLength(2);
+  expect(await screen.findAllByText(/ABV must be between 0 and 100/)).toHaveLength(2);
   expect(screen.getByText(/1 field error to fix before saving/)).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    /Fix the field errors above before saving/
-  );
+  expect(screen.getByRole("alert")).toHaveTextContent(/Fix the field errors above before saving/);
   expect(client.saveReviewIntent).not.toHaveBeenCalled();
 });
 
@@ -254,27 +224,21 @@ test("an existing intent is shown, seeds the form, and its id is sent as expecte
   await renderSection(client, candidate, "4.2");
   expect(screen.getByText(/Saved review intent/)).toBeInTheDocument();
   expect(screen.getByText(/revision 7/)).toBeInTheDocument();
-  expect(
-    (screen.getByLabelText("Proposed ABV") as HTMLInputElement).value
-  ).toBe("4.2");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  );
+  expect((screen.getByLabelText("Proposed ABV") as HTMLInputElement).value).toBe("4.2");
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (new beer)" }));
   await waitFor(() =>
     expect(client.saveReviewIntent).toHaveBeenCalledWith(
       9,
       7,
-      expect.objectContaining({ mode: "new_beer" })
-    )
+      expect.objectContaining({ mode: "new_beer" }),
+    ),
   );
 });
 
 test("image-only: reviewer searches, picks, and explicitly confirms a target for a no_match candidate", async () => {
   const client = makeClient();
   await renderSection(client);
-  fireEvent.click(
-    screen.getByRole("radio", { name: "Image only for an existing beer" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "Image only for an existing beer" }));
   fireEvent.change(screen.getByLabelText("Search catalog beers by name"), {
     target: { value: "Bud" },
   });
@@ -294,19 +258,15 @@ test("image-only: reviewer searches, picks, and explicitly confirms a target for
     name: "Save review intent (image only)",
   });
   expect(saveButton).toBeDisabled();
-  expect(
-    await screen.findByText(/Image-only target: catalog beer/)
-  ).toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Confirm target beer #42" })
-  );
+  expect(await screen.findByText(/Image-only target: catalog beer/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm target beer #42" }));
   expect(saveButton).toBeEnabled();
   fireEvent.click(saveButton);
   await waitFor(() =>
     expect(client.saveReviewIntent).toHaveBeenCalledWith(9, null, {
       mode: "image_only",
       target_beer_id: 42,
-    })
+    }),
   );
   expect(client.decideCandidate).not.toHaveBeenCalled();
 });
@@ -324,9 +284,7 @@ test("target search distinguishes exact matches, variants, and same-name beers f
     })),
   });
   await renderSection(client);
-  fireEvent.click(
-    screen.getByRole("radio", { name: "Image only for an existing beer" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "Image only for an existing beer" }));
   fireEvent.change(screen.getByLabelText("Search catalog beers by name"), {
     target: { value: "Bud Light" },
   });
@@ -342,24 +300,16 @@ test("target search distinguishes exact matches, variants, and same-name beers f
   expect(within(item44).getByText(/Brewery Two/)).toBeInTheDocument();
   // Choose the same-name beer from the other brewery and confirm it:
   // the confirmation names that exact beer.
-  fireEvent.click(
-    within(item44).getByRole("button", { name: "Choose as target" })
-  );
-  expect(
-    await screen.findByText(/Image-only target: catalog beer/)
-  ).toBeInTheDocument();
+  fireEvent.click(within(item44).getByRole("button", { name: "Choose as target" }));
+  expect(await screen.findByText(/Image-only target: catalog beer/)).toBeInTheDocument();
   expect(screen.getByText(/#44 - Bud Light/)).toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Confirm target beer #44" })
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (image only)" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Confirm target beer #44" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (image only)" }));
   await waitFor(() =>
     expect(client.saveReviewIntent).toHaveBeenCalledWith(9, null, {
       mode: "image_only",
       target_beer_id: 44,
-    })
+    }),
   );
 });
 
@@ -381,10 +331,7 @@ test("a 409 save switches to a reload-required state and reload refetches the in
     },
     created_at: "2026-11-24T02:00:00.000Z",
   };
-  const getReviewIntent = jest
-    .fn()
-    .mockResolvedValueOnce(null)
-    .mockResolvedValue(latest);
+  const getReviewIntent = jest.fn().mockResolvedValueOnce(null).mockResolvedValue(latest);
   const client = makeClient({
     getReviewIntent,
     saveReviewIntent: jest.fn(async () => {
@@ -392,15 +339,9 @@ test("a 409 save switches to a reload-required state and reload refetches the in
     }),
   });
   await renderSection(client);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  );
-  expect(
-    await screen.findByText(/revision conflict, 409/)
-  ).toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reload review intent" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (new beer)" }));
+  expect(await screen.findByText(/revision conflict, 409/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Reload review intent" }));
   expect(await screen.findByText(/revision 8/)).toBeInTheDocument();
   expect(getReviewIntent.mock.calls.length).toBeGreaterThanOrEqual(2);
 });
@@ -412,25 +353,17 @@ test("a server 422 surfaces the server's own message", async () => {
     }),
   });
   await renderSection(client);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Save review intent (new beer)" }));
   expect(
-    await screen.findByText("ABV 3.21 is not acceptable for this source.")
+    await screen.findByText("ABV 3.21 is not acceptable for this source."),
   ).toBeInTheDocument();
 });
 
 test("intent controls are disabled with an explanation when the candidate is not pending", async () => {
   const client = makeClient();
   await renderSection(client, { ...candidate, review_status: "selected" });
-  expect(
-    screen.getByText(/can be saved only while the candidate is pending/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Save review intent (new beer)" })
-  ).toBeDisabled();
-  expect(
-    screen.getByRole("radio", { name: "Image only for an existing beer" })
-  ).toBeDisabled();
+  expect(screen.getByText(/can be saved only while the candidate is pending/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save review intent (new beer)" })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: "Image only for an existing beer" })).toBeDisabled();
   expect(client.saveReviewIntent).not.toHaveBeenCalled();
 });

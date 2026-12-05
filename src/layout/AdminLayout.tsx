@@ -80,10 +80,7 @@ const AdminLayout: React.FC = () => {
   useEffect(() => {
     if (!accountOpen) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (
-        accountMenuRef.current &&
-        !accountMenuRef.current.contains(event.target as Node)
-      ) {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
         setAccountOpen(false);
       }
     };
@@ -159,7 +156,9 @@ const AdminLayout: React.FC = () => {
           &#9776;
         </button>
         <div className="header-title">
-          <span className="brand-badge" aria-hidden="true">BP</span>{" "}
+          <span className="brand-badge" aria-hidden="true">
+            BP
+          </span>{" "}
           BeerPassport <span className="brand-mark">Admin</span>
         </div>
         <div className="header-meta">
@@ -222,7 +221,12 @@ const AdminLayout: React.FC = () => {
           <NavLink to="discovery/manifests">Manifests</NavLink>
           <div className="nav-section">User Data</div>
           <NavLink to="users">Users</NavLink>
-          {role === "owner" && <><div className="nav-section">Admin Accounts</div><NavLink to="admin/accounts">Accounts</NavLink></>}
+          {role === "owner" && (
+            <>
+              <div className="nav-section">Admin Accounts</div>
+              <NavLink to="admin/accounts">Accounts</NavLink>
+            </>
+          )}
         </nav>
         <main className="admin-main">
           {(() => {

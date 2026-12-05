@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-export const MaskedValue: React.FC<{ value: string | null | undefined }> = ({
-  value,
-}) => {
+export const MaskedValue: React.FC<{ value: string | null | undefined }> = ({ value }) => {
   const [revealed, setRevealed] = useState(false);
   if (!value) return <span>None</span>;
   const masked = `${value.slice(0, 4)}...`;

@@ -57,26 +57,24 @@ test("decideImage posts the hash-bound body to the existing endpoint", async () 
     decision: "approved",
     image_sha256: "a".repeat(64),
   });
-  expect(mockApiPost).toHaveBeenCalledWith(
-    "/discovery/candidates/9/image-decisions",
-    { fetch_id: 51, decision: "approved", image_sha256: "a".repeat(64) }
-  );
+  expect(mockApiPost).toHaveBeenCalledWith("/discovery/candidates/9/image-decisions", {
+    fetch_id: 51,
+    decision: "approved",
+    image_sha256: "a".repeat(64),
+  });
 });
 
 test("getImagePreviewUrl reads stored bytes from the preview endpoint only", async () => {
   await httpDiscoveryReviewClient.getImagePreviewUrl(51);
-  expect(mockApiGetBlobUrl).toHaveBeenCalledWith(
-    "/discovery/image-fetches/51/preview"
-  );
+  expect(mockApiGetBlobUrl).toHaveBeenCalledWith("/discovery/image-fetches/51/preview");
 });
 
 test("approveManifest posts exactly the supplied sha256", async () => {
   const sha = "b".repeat(64);
   await httpDiscoveryReviewClient.approveManifest("mf-x-20261123-01", sha);
-  expect(mockApiPost).toHaveBeenCalledWith(
-    "/discovery/manifests/mf-x-20261123-01/approve",
-    { sha256: sha }
-  );
+  expect(mockApiPost).toHaveBeenCalledWith("/discovery/manifests/mf-x-20261123-01/approve", {
+    sha256: sha,
+  });
 });
 
 test("searchCatalogBeers uses the existing catalog list endpoint with q", async () => {
@@ -92,9 +90,7 @@ test("searchCatalogBeers uses the existing catalog list endpoint with q", async 
 test("getReviewIntent reads the intent endpoint and passes null through", async () => {
   mockApiGet.mockResolvedValue(null);
   await expect(httpDiscoveryReviewClient.getReviewIntent(9)).resolves.toBeNull();
-  expect(mockApiGet).toHaveBeenCalledWith(
-    "/discovery/candidates/9/review-intent"
-  );
+  expect(mockApiGet).toHaveBeenCalledWith("/discovery/candidates/9/review-intent");
 });
 
 test("saveReviewIntent posts expected_revision and a new_beer intent", async () => {
@@ -111,25 +107,23 @@ test("saveReviewIntent posts expected_revision and a new_beer intent", async () 
     },
   } as const;
   await httpDiscoveryReviewClient.saveReviewIntent(9, null, intent);
-  expect(mockApiPost).toHaveBeenCalledWith(
-    "/discovery/candidates/9/review-intent",
-    { expected_revision: null, intent }
-  );
+  expect(mockApiPost).toHaveBeenCalledWith("/discovery/candidates/9/review-intent", {
+    expected_revision: null,
+    intent,
+  });
 });
 
 test("saveReviewIntent posts an image_only intent with the last returned id", async () => {
   const intent = { mode: "image_only", target_beer_id: 42 } as const;
   await httpDiscoveryReviewClient.saveReviewIntent(9, 7, intent);
-  expect(mockApiPost).toHaveBeenCalledWith(
-    "/discovery/candidates/9/review-intent",
-    { expected_revision: 7, intent }
-  );
+  expect(mockApiPost).toHaveBeenCalledWith("/discovery/candidates/9/review-intent", {
+    expected_revision: 7,
+    intent,
+  });
 });
 
 test("server errors are preserved: status and message reach the caller", async () => {
-  mockApiPost.mockRejectedValue(
-    new ApiError(422, "ABV 3.21 is not acceptable for this source.")
-  );
+  mockApiPost.mockRejectedValue(new ApiError(422, "ABV 3.21 is not acceptable for this source."));
   const failure = await httpDiscoveryReviewClient
     .saveReviewIntent(9, null, { mode: "image_only", target_beer_id: 42 })
     .catch((e) => e);
@@ -141,7 +135,7 @@ test("server errors are preserved: status and message reach the caller", async (
 
 test("a 409 from saveReviewIntent is distinguishable as a revision conflict", async () => {
   mockApiPost.mockRejectedValue(
-    new ApiError(409, "The review intent was changed by another save.")
+    new ApiError(409, "The review intent was changed by another save."),
   );
   const failure = await httpDiscoveryReviewClient
     .saveReviewIntent(9, 3, { mode: "image_only", target_beer_id: 42 })
@@ -161,9 +155,7 @@ test("ABV validation: precision warns; the range is 0 to 100", () => {
   expect(validateFieldValue("abv", "25")).toBeNull();
   expect(validateFieldValue("abv", "100")).toBeNull();
   expect(validateFieldValue("abv", "101")?.level).toBe("error");
-  expect(validateFieldValue("abv", "101")?.message).toMatch(
-    /between 0 and 100/
-  );
+  expect(validateFieldValue("abv", "101")?.message).toMatch(/between 0 and 100/);
   expect(validateFieldValue("abv", "-1")?.level).toBe("error");
   expect(validateFieldValue("abv", "not-a-number")?.level).toBe("error");
   expect(validateFieldValue("abv", "4.2")).toBeNull();
@@ -199,9 +191,7 @@ test("diffCandidateFields returns only changed editable fields, values verbatim"
     // image_url is read-only: even a differing form value is not a diff.
     image_url: "https://images.example.com/other.png",
   });
-  expect(edits).toEqual([
-    { field: "abv", original: "3.2123353678124", proposed: "4.2" },
-  ]);
+  expect(edits).toEqual([{ field: "abv", original: "3.2123353678124", proposed: "4.2" }]);
 });
 
 test("buildNewBeerIntent supplies all seven fields, nulls for missing optionals, and no image_url", () => {
@@ -232,8 +222,7 @@ test("buildNewBeerIntent supplies all seven fields, nulls for missing optionals,
 
 // --- Manifest composition (from manifest records, never matching) ---
 
-const manifestWith = (records: unknown[]) =>
-  ({ id: "mf-x-20261124-01", records }) as any;
+const manifestWith = (records: unknown[]) => ({ id: "mf-x-20261124-01", records }) as any;
 
 test("composition counts version 2 kinds from the manifest records", () => {
   const composition = getManifestComposition(
@@ -247,7 +236,7 @@ test("composition counts version 2 kinds from the manifest records", () => {
         target_beer_id: 7,
         image: { decision_id: 9, fetch_id: 51, ref: "x", sha256: "a".repeat(64) },
       },
-    ])
+    ]),
   );
   expect(composition.totalRecords).toBe(3);
   expect(composition.newBeerCount).toBe(2);
@@ -260,7 +249,7 @@ test("a version 1 manifest (no kind anywhere) is all new beers", () => {
     manifestWith([
       { candidate_id: 11, image: null },
       { candidate_id: 12, image: null },
-    ])
+    ]),
   );
   expect(composition.newBeerCount).toBe(2);
   expect(composition.imageOnlyCount).toBe(0);
@@ -287,9 +276,7 @@ test("getMatchSuggestions reads the WS1 endpoint", async () => {
     scanned: 1200,
   });
   const resp = await httpDiscoveryReviewClient.getMatchSuggestions(61);
-  expect(mockApiGet).toHaveBeenCalledWith(
-    "/discovery/candidates/61/match-suggestions"
-  );
+  expect(mockApiGet).toHaveBeenCalledWith("/discovery/candidates/61/match-suggestions");
   expect(resp.suggestions[0].beer_id).toBe(3784);
   expect(resp.exhaustive).toBe(false);
 });
@@ -309,13 +296,11 @@ test("evidenceLabel maps known codes and passes unknown codes through", () => {
 test("extractRetryAfterSeconds reads both documented body shapes", () => {
   expect(
     extractRetryAfterSeconds(
-      new ApiError(429, "slow down", { error: { retry_after_seconds: 900 } })
-    )
+      new ApiError(429, "slow down", { error: { retry_after_seconds: 900 } }),
+    ),
   ).toBe(900);
   expect(
-    extractRetryAfterSeconds(
-      new ApiError(429, "slow down", { retry_after_seconds: 45 })
-    )
+    extractRetryAfterSeconds(new ApiError(429, "slow down", { retry_after_seconds: 45 })),
   ).toBe(45);
   expect(extractRetryAfterSeconds(new ApiError(429, "slow down"))).toBeNull();
   expect(extractRetryAfterSeconds(new ApiError(500, "boom", { retry_after_seconds: 5 }))).toBe(5);
@@ -336,20 +321,18 @@ test("intentsEqual compares mode and payload structurally", () => {
     barcode: "018200530027",
   });
   expect(intentsEqual(a, b)).toBe(true);
-  expect(
-    intentsEqual(a, { mode: "image_only", target_beer_id: 3784 })
-  ).toBe(false);
+  expect(intentsEqual(a, { mode: "image_only", target_beer_id: 3784 })).toBe(false);
   expect(
     intentsEqual(
       { mode: "image_only", target_beer_id: 3784 },
-      { mode: "image_only", target_beer_id: 3784 }
-    )
+      { mode: "image_only", target_beer_id: 3784 },
+    ),
   ).toBe(true);
   expect(
     intentsEqual(
       { mode: "image_only", target_beer_id: 3784 },
-      { mode: "image_only", target_beer_id: 99 }
-    )
+      { mode: "image_only", target_beer_id: 99 },
+    ),
   ).toBe(false);
   expect(intentsEqual(null, a)).toBe(false);
   expect(intentsEqual(null, null)).toBe(true);

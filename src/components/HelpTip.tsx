@@ -45,7 +45,7 @@ const HelpTip: React.FC<{
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("mousedown", onPointerDown);
     };
-  }, [open ]);
+  }, [open]);
 
   return (
     <span

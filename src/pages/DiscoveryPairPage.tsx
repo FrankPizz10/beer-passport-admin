@@ -13,10 +13,7 @@ import { fmtDate, fmtVal } from "../components/helpers";
 // The pair decision is the candidate-selection gate's duplicate
 // resolution: "same" supersedes the flagged candidate as a duplicate
 // of the rival; "distinct" leaves both candidates untouched.
-const SideCard: React.FC<{ title: string; side: DiscoveryPairSide | null }> = ({
-  title,
-  side,
-}) => (
+const SideCard: React.FC<{ title: string; side: DiscoveryPairSide | null }> = ({ title, side }) => (
   <div className="pair-side">
     <h3>{title}</h3>
     {side ? (
@@ -25,21 +22,54 @@ const SideCard: React.FC<{ title: string; side: DiscoveryPairSide | null }> = ({
           <span className="field-label">Name</span>
           <Link to={`/admin/discovery/candidates/${side.id}`}>{side.name}</Link>
         </div>
-        <div><span className="field-label">Brewery</span>{fmtVal(side.brewery_name)}</div>
-        <div><span className="field-label">Style</span>{fmtVal(side.style)}</div>
-        <div><span className="field-label">ABV</span>{fmtVal(side.abv)}</div>
-        <div><span className="field-label">Barcode</span>{fmtVal(side.barcode)}</div>
-        <div><span className="field-label">Source</span>{side.source}</div>
-        <div><span className="field-label">Source Record ID</span>{side.source_record_id}</div>
+        <div>
+          <span className="field-label">Brewery</span>
+          {fmtVal(side.brewery_name)}
+        </div>
+        <div>
+          <span className="field-label">Style</span>
+          {fmtVal(side.style)}
+        </div>
+        <div>
+          <span className="field-label">ABV</span>
+          {fmtVal(side.abv)}
+        </div>
+        <div>
+          <span className="field-label">Barcode</span>
+          {fmtVal(side.barcode)}
+        </div>
+        <div>
+          <span className="field-label">Source</span>
+          {side.source}
+        </div>
+        <div>
+          <span className="field-label">Source Record ID</span>
+          {side.source_record_id}
+        </div>
         <div>
           <span className="field-label">Source URL</span>
           {side.source_url ? <a href={side.source_url}>{side.source_url}</a> : "None"}
         </div>
-        <div><span className="field-label">Origin Bucket</span>{fmtVal(side.origin_bucket)}</div>
-        <div><span className="field-label">Image Status</span>{fmtVal(side.image_status)}</div>
-        <div><span className="field-label">Image Status (Normalized)</span>{fmtVal(side.image_status_normalized)}</div>
-        <div><span className="field-label">Review Status</span>{side.review_status}</div>
-        <div><span className="field-label">Hold Reason</span>{fmtVal(side.hold_reason)}</div>
+        <div>
+          <span className="field-label">Origin Bucket</span>
+          {fmtVal(side.origin_bucket)}
+        </div>
+        <div>
+          <span className="field-label">Image Status</span>
+          {fmtVal(side.image_status)}
+        </div>
+        <div>
+          <span className="field-label">Image Status (Normalized)</span>
+          {fmtVal(side.image_status_normalized)}
+        </div>
+        <div>
+          <span className="field-label">Review Status</span>
+          {side.review_status}
+        </div>
+        <div>
+          <span className="field-label">Hold Reason</span>
+          {fmtVal(side.hold_reason)}
+        </div>
       </div>
     ) : (
       <p>Not staged in the hub (it lives in another batch).</p>
@@ -51,7 +81,7 @@ const DiscoveryPairPage: React.FC = () => {
   const { pairId } = useParams();
   const { data, loading, error, reload } = useApiData(
     () => apiGet<DiscoveryPairDetail>(`/discovery/pairs/${pairId}`),
-    [pairId]
+    [pairId],
   );
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,13 +89,11 @@ const DiscoveryPairPage: React.FC = () => {
 
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (!data)
-    return <ErrorState message="Discovery pair not found" onRetry={reload} />;
+  if (!data) return <ErrorState message="Discovery pair not found" onRetry={reload} />;
 
   const candidateFinal =
     data.candidate !== null &&
-    (data.candidate.review_status === "rejected" ||
-      data.candidate.review_status === "superseded");
+    (data.candidate.review_status === "rejected" || data.candidate.review_status === "superseded");
   const pending = data.status === "pending";
 
   const decide = async (decision: string) => {
@@ -80,7 +108,7 @@ const DiscoveryPairPage: React.FC = () => {
       reload();
     } catch (e) {
       setActionError(
-        e instanceof ApiError ? e.message : "The pair decision could not be recorded."
+        e instanceof ApiError ? e.message : "The pair decision could not be recorded.",
       );
     } finally {
       setBusy(false);
@@ -91,10 +119,22 @@ const DiscoveryPairPage: React.FC = () => {
     <div>
       <h1>Duplicate Pair Review</h1>
       <div className="detail-grid">
-        <div><span className="field-label">Comparison</span>{fmtVal(data.comparison)}</div>
-        <div><span className="field-label">Method</span>{fmtVal(data.method)}</div>
-        <div><span className="field-label">Similarity Score</span>{fmtVal(data.score)}</div>
-        <div><span className="field-label">Status</span>{data.status}</div>
+        <div>
+          <span className="field-label">Comparison</span>
+          {fmtVal(data.comparison)}
+        </div>
+        <div>
+          <span className="field-label">Method</span>
+          {fmtVal(data.method)}
+        </div>
+        <div>
+          <span className="field-label">Similarity Score</span>
+          {fmtVal(data.score)}
+        </div>
+        <div>
+          <span className="field-label">Status</span>
+          {data.status}
+        </div>
         {data.decided_by && (
           <div>
             <span className="field-label">Decided By</span>
@@ -114,11 +154,7 @@ const DiscoveryPairPage: React.FC = () => {
       <div className="pair-compare">
         <SideCard title="Candidate" side={data.candidate} />
         <SideCard
-          title={
-            data.rival
-              ? "Rival candidate"
-              : `Rival (external): ${fmtVal(data.external_ref)}`
-          }
+          title={data.rival ? "Rival candidate" : `Rival (external): ${fmtVal(data.external_ref)}`}
           side={data.rival}
         />
       </div>
@@ -128,9 +164,8 @@ const DiscoveryPairPage: React.FC = () => {
         <div className="decision-form">
           {candidateFinal && (
             <p>
-              The candidate is {data.candidate?.review_status}, a final
-              state, so it cannot be marked as a duplicate. The pair can
-              still be recorded as distinct.
+              The candidate is {data.candidate?.review_status}, a final state, so it cannot be
+              marked as a duplicate. The pair can still be recorded as distinct.
             </p>
           )}
           <div>
@@ -143,18 +178,10 @@ const DiscoveryPairPage: React.FC = () => {
             />
           </div>
           <div className="decision-actions">
-            <button
-              type="button"
-              disabled={busy || candidateFinal}
-              onClick={() => decide("same")}
-            >
+            <button type="button" disabled={busy || candidateFinal} onClick={() => decide("same")}>
               Same beer: mark candidate as duplicate
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => decide("distinct")}
-            >
+            <button type="button" disabled={busy} onClick={() => decide("distinct")}>
               Distinct beers
             </button>
           </div>
@@ -167,9 +194,7 @@ const DiscoveryPairPage: React.FC = () => {
       ) : (
         <p>
           This pair was decided as {data.status}
-          {data.decided_by
-            ? ` by ${data.decided_by.user_name} on ${fmtDate(data.decided_at)}`
-            : ""}
+          {data.decided_by ? ` by ${data.decided_by.user_name} on ${fmtDate(data.decided_at)}` : ""}
           .
         </p>
       )}

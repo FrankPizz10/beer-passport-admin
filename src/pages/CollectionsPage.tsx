@@ -22,7 +22,7 @@ const CollectionsPage: React.FC = () => {
   const params = { ...controls.params, q: q || undefined };
   const { data, loading, error, reload } = useApiData(
     () => apiGet<CollectionListResponse>("/catalog/collections", params),
-    [JSON.stringify(params)]
+    [JSON.stringify(params)],
   );
 
   const createCollection = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -52,7 +52,9 @@ const CollectionsPage: React.FC = () => {
     <div>
       <h1>Collections</h1>
       {data && !data.writes_enabled && (
-        <p role="status">Collection changes are disabled because the dedicated writer connection is not configured.</p>
+        <p role="status">
+          Collection changes are disabled because the dedicated writer connection is not configured.
+        </p>
       )}
       {data?.writes_enabled && !data.can_manage && (
         <p role="status">Collection changes require the configured owner account.</p>
@@ -90,7 +92,10 @@ const CollectionsPage: React.FC = () => {
                 onChange={(event) => setForm({ ...form, difficulty: event.target.value })}
               />
             </label>
-            <button type="submit" disabled={saving || !form.name.trim() || !form.description.trim()}>
+            <button
+              type="submit"
+              disabled={saving || !form.name.trim() || !form.description.trim()}
+            >
               {saving ? "Creating…" : "Create collection"}
             </button>
           </form>
@@ -99,23 +104,60 @@ const CollectionsPage: React.FC = () => {
         </section>
       )}
       <div className="filters">
-        <label className="visually-hidden" htmlFor="collections-filter-q">Search collections</label>
-        <input id="collections-filter-q" aria-label="Search collections" placeholder="Search collections" value={q} onChange={(e) => { setQ(e.target.value); controls.setPage(1); }} />
+        <label className="visually-hidden" htmlFor="collections-filter-q">
+          Search collections
+        </label>
+        <input
+          id="collections-filter-q"
+          aria-label="Search collections"
+          placeholder="Search collections"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            controls.setPage(1);
+          }}
+        />
       </div>
       <DataTable<Collection>
-        loading={loading} rows={data?.results ?? []} sort={controls.sort} direction={controls.direction} onSortChange={controls.onSortChange}
+        loading={loading}
+        rows={data?.results ?? []}
+        sort={controls.sort}
+        direction={controls.direction}
+        onSortChange={controls.onSortChange}
         emptyMessage="No collections found. The collections table is empty in this database, or no rows match the filters."
         columns={[
           { key: "id", label: "ID", sortable: true },
-          { key: "name", label: "Name", sortable: true, render: (r) => <Link to={`/admin/catalog/collections/${r.id}`}>{r.name}</Link> },
-          { key: "status", label: "Status", render: (r) => r.retired_at ? "Retired" : "Active" },
+          {
+            key: "name",
+            label: "Name",
+            sortable: true,
+            render: (r) => <Link to={`/admin/catalog/collections/${r.id}`}>{r.name}</Link>,
+          },
+          { key: "status", label: "Status", render: (r) => (r.retired_at ? "Retired" : "Active") },
           { key: "difficulty", label: "Difficulty", render: (r) => fmtVal(r.difficulty) },
           { key: "description", label: "Description", render: (r) => fmtVal(r.description) },
-          { key: "beer_count", label: "Member Beers", render: (r) => fmtVal(r.beer_count ?? r.member_count) },
-          { key: "badge_holder_count", label: "Badge Holders", render: (r) => fmtVal(r.badge_holder_count) },
+          {
+            key: "beer_count",
+            label: "Member Beers",
+            render: (r) => fmtVal(r.beer_count ?? r.member_count),
+          },
+          {
+            key: "badge_holder_count",
+            label: "Badge Holders",
+            render: (r) => fmtVal(r.badge_holder_count),
+          },
         ]}
       />
-      {data && <Pagination page={data.pagination.page} totalPages={data.pagination.total_pages} totalResults={data.pagination.total_results} pageSize={controls.pageSize} onPageChange={controls.setPage} onPageSizeChange={controls.onPageSizeChange} />}
+      {data && (
+        <Pagination
+          page={data.pagination.page}
+          totalPages={data.pagination.total_pages}
+          totalResults={data.pagination.total_results}
+          pageSize={controls.pageSize}
+          onPageChange={controls.setPage}
+          onPageSizeChange={controls.onPageSizeChange}
+        />
+      )}
     </div>
   );
 };

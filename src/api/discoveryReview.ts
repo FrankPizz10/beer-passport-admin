@@ -50,7 +50,7 @@ export class NotYetAvailableError extends Error {
     super(
       `${capability} is not supported: the limitation is ` +
         `documented in ${REVIEW_API_CONTRACT_DOC}. ` +
-        `No data was changed.`
+        `No data was changed.`,
     );
     this.name = "NotYetAvailableError";
     this.capability = capability;
@@ -117,9 +117,8 @@ export interface MatchSuggestions {
 // True only when the response AFFIRMATIVELY reports a complete
 // catalog search under the corrected semantics. The legacy
 // `exhaustive: true` never qualifies on its own.
-export const suggestionsSearchComplete = (
-  data: MatchSuggestions
-): boolean => data.completeness?.catalog_exhaustive === true;
+export const suggestionsSearchComplete = (data: MatchSuggestions): boolean =>
+  data.completeness?.catalog_exhaustive === true;
 
 // Human-readable labels for the evidence codes the matcher emits.
 export const EVIDENCE_LABELS: Record<string, string> = {
@@ -131,8 +130,7 @@ export const EVIDENCE_LABELS: Record<string, string> = {
   token_overlap: "Name shares words",
 };
 
-export const evidenceLabel = (code: string): string =>
-  EVIDENCE_LABELS[code] ?? code;
+export const evidenceLabel = (code: string): string => EVIDENCE_LABELS[code] ?? code;
 
 // True when the match-suggestions endpoint is not deployed (404):
 // the one failure mode the UI treats as "feature absent" rather
@@ -149,11 +147,8 @@ export const isMatchSuggestionsUnavailable = (error: unknown): boolean =>
 export const extractRetryAfterSeconds = (error: unknown): number | null => {
   if (!(error instanceof ApiError)) return null;
   const details: any = error.details;
-  const raw =
-    details?.error?.retry_after_seconds ?? details?.retry_after_seconds;
-  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
-    ? raw
-    : null;
+  const raw = details?.error?.retry_after_seconds ?? details?.retry_after_seconds;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : null;
 };
 
 export type CandidateDecisionAction = "select" | "hold" | "reject" | "unhold";
@@ -199,8 +194,7 @@ export interface ReviewIntentBeer {
 }
 
 export type ReviewIntent =
-  | { mode: "image_only"; target_beer_id: number }
-  | { mode: "new_beer"; beer: ReviewIntentBeer };
+  { mode: "image_only"; target_beer_id: number } | { mode: "new_beer"; beer: ReviewIntentBeer };
 
 // Structural equality for intents: the approve-for-import flow uses
 // it to skip the intent save when the reviewer's current choice is
@@ -209,7 +203,7 @@ export type ReviewIntent =
 // buildNewBeerIntent, but the comparison does not rely on it.
 export const intentsEqual = (
   a: ReviewIntent | null | undefined,
-  b: ReviewIntent | null | undefined
+  b: ReviewIntent | null | undefined,
 ): boolean => {
   if (!a || !b) return a === b;
   if (a.mode !== b.mode) return false;
@@ -255,14 +249,7 @@ export const isReviewIntentConflict = (error: unknown): boolean =>
 // design, and an approved hash never carries over to a new URL), so
 // it is excluded from the payload and from the diff.
 export type CandidateEditableField =
-  | "name"
-  | "brewery_name"
-  | "abv"
-  | "style"
-  | "ibu"
-  | "barcode"
-  | "description"
-  | "image_url";
+  "name" | "brewery_name" | "abv" | "style" | "ibu" | "barcode" | "description" | "image_url";
 
 // One field whose form value differs from the staged original, as
 // display strings, in REVIEW_FIELDS order. Used for the changed-
@@ -276,27 +263,15 @@ export interface CandidateFieldEdit {
 export interface DiscoveryReviewClient {
   // --- Existing endpoints (contract doc section A) ---
   getCandidate(id: number): Promise<DiscoveryCandidateDetail>;
-  getCandidateDecisions(
-    id: number
-  ): Promise<ListResponse<DiscoveryDecision>>;
-  decideCandidate(
-    id: number,
-    input: CandidateDecisionInput
-  ): Promise<DiscoveryCandidate>;
-  listImageFetches(
-    candidateId: number
-  ): Promise<ListResponse<DiscoveryImageFetch>>;
+  getCandidateDecisions(id: number): Promise<ListResponse<DiscoveryDecision>>;
+  decideCandidate(id: number, input: CandidateDecisionInput): Promise<DiscoveryCandidate>;
+  listImageFetches(candidateId: number): Promise<ListResponse<DiscoveryImageFetch>>;
   requestImageFetch(candidateId: number): Promise<DiscoveryImageFetch>;
   // Object URL for the stored preview bytes of one fetch. The bytes
   // come from the API's preview endpoint, never from the origin URL.
   getImagePreviewUrl(fetchId: number): Promise<string>;
-  listImageDecisions(
-    candidateId: number
-  ): Promise<ListResponse<DiscoveryImageDecision>>;
-  decideImage(
-    candidateId: number,
-    input: ImageDecisionInput
-  ): Promise<DiscoveryImageDecision>;
+  listImageDecisions(candidateId: number): Promise<ListResponse<DiscoveryImageDecision>>;
+  decideImage(candidateId: number, input: ImageDecisionInput): Promise<DiscoveryImageDecision>;
   // The existing catalog beer a candidate matched, via the catalog
   // endpoint the admin UI already uses (GET /catalog/beers/:id).
   getCatalogBeer(beerId: number): Promise<BeerDetail>;
@@ -308,7 +283,7 @@ export interface DiscoveryReviewClient {
   listBatches(): Promise<{ results: DiscoveryBatch[] }>;
   listBatchCandidates(
     batchId: number,
-    params?: QueryParams
+    params?: QueryParams,
   ): Promise<ListResponse<DiscoveryCandidate>>;
   getManifest(id: string): Promise<DiscoveryManifestDetail>;
   approveManifest(id: string, sha256: string): Promise<DiscoveryManifest>;
@@ -320,13 +295,11 @@ export interface DiscoveryReviewClient {
   // is the last returned intent id, or null when no intent exists;
   // a stale revision is refused 409 and the server's error (status +
   // message) reaches the caller untouched.
-  getReviewIntent(
-    candidateId: number
-  ): Promise<ReviewIntentRecord | null>;
+  getReviewIntent(candidateId: number): Promise<ReviewIntentRecord | null>;
   saveReviewIntent(
     candidateId: number,
     expectedRevision: number | null,
-    intent: ReviewIntent
+    intent: ReviewIntent,
   ): Promise<ReviewIntentRecord>;
 
   // --- Match suggestions (parallel WS1 contract, see above) ---
@@ -349,8 +322,7 @@ export const httpDiscoveryReviewClient: DiscoveryReviewClient = {
     }),
   requestImageFetch: (candidateId) =>
     apiPost(`/discovery/candidates/${candidateId}/image-fetches`, {}),
-  getImagePreviewUrl: (fetchId) =>
-    apiGetBlobUrl(`/discovery/image-fetches/${fetchId}/preview`),
+  getImagePreviewUrl: (fetchId) => apiGetBlobUrl(`/discovery/image-fetches/${fetchId}/preview`),
   listImageDecisions: (candidateId) =>
     apiGet(`/discovery/candidates/${candidateId}/image-decisions`, {
       page_size: 100,
@@ -365,17 +337,14 @@ export const httpDiscoveryReviewClient: DiscoveryReviewClient = {
     return apiPost(`/discovery/candidates/${candidateId}/image-decisions`, body);
   },
   getCatalogBeer: (beerId) => apiGet(`/catalog/beers/${beerId}`),
-  searchCatalogBeers: (query) =>
-    apiGet(`/catalog/beers`, { q: query, page_size: 20 }),
+  searchCatalogBeers: (query) => apiGet(`/catalog/beers`, { q: query, page_size: 20 }),
   listBatches: () => apiGet(`/discovery/batches`),
   listBatchCandidates: (batchId, params) =>
     apiGet(`/discovery/batches/${batchId}/candidates`, params),
   getManifest: (id) => apiGet(`/discovery/manifests/${id}`),
-  approveManifest: (id, sha256) =>
-    apiPost(`/discovery/manifests/${id}/approve`, { sha256 }),
+  approveManifest: (id, sha256) => apiPost(`/discovery/manifests/${id}/approve`, { sha256 }),
 
-  getReviewIntent: (candidateId) =>
-    apiGet(`/discovery/candidates/${candidateId}/review-intent`),
+  getReviewIntent: (candidateId) => apiGet(`/discovery/candidates/${candidateId}/review-intent`),
   saveReviewIntent: (candidateId, expectedRevision, intent) =>
     apiPost(`/discovery/candidates/${candidateId}/review-intent`, {
       expected_revision: expectedRevision,
@@ -416,7 +385,7 @@ export const REVIEW_FIELDS: ReviewFieldDef[] = [
 
 export const originalFieldValue = (
   candidate: DiscoveryCandidateDetail,
-  field: CandidateEditableField
+  field: CandidateEditableField,
 ): string => {
   const value = candidate[field];
   return value === null || value === undefined ? "" : String(value);
@@ -439,7 +408,7 @@ const decimalPlaces = (raw: string): number => {
 
 export const validateFieldValue = (
   field: CandidateEditableField,
-  proposed: string
+  proposed: string,
 ): FieldIssue | null => {
   const value = proposed.trim();
   if (field === "name" && value === "") {
@@ -486,7 +455,7 @@ export const validateFieldValue = (
 // sees the flag without changing anything.
 export const stagedFieldIssue = (
   candidate: DiscoveryCandidateDetail,
-  field: CandidateEditableField
+  field: CandidateEditableField,
 ): FieldIssue | null => {
   if (field !== "abv") return null;
   const original = originalFieldValue(candidate, field);
@@ -499,7 +468,7 @@ export const stagedFieldIssue = (
 // original, in REVIEW_FIELDS order. image_url can never appear here.
 export const diffCandidateFields = (
   candidate: DiscoveryCandidateDetail,
-  proposed: Partial<Record<CandidateEditableField, string>>
+  proposed: Partial<Record<CandidateEditableField, string>>,
 ): CandidateFieldEdit[] => {
   const edits: CandidateFieldEdit[] = [];
   for (const def of REVIEW_FIELDS) {
@@ -514,9 +483,7 @@ export const diffCandidateFields = (
   return edits;
 };
 
-export const validateCandidateEdits = (
-  edits: CandidateFieldEdit[]
-): FieldIssue[] =>
+export const validateCandidateEdits = (edits: CandidateFieldEdit[]): FieldIssue[] =>
   edits
     .map((edit) => validateFieldValue(edit.field, edit.proposed))
     .filter((issue): issue is FieldIssue => issue !== null);
@@ -528,10 +495,9 @@ export const validateCandidateEdits = (
 // part of the payload. Callers validate first; name and brewery are
 // sent trimmed.
 export const buildNewBeerIntent = (
-  proposed: Partial<Record<CandidateEditableField, string>>
+  proposed: Partial<Record<CandidateEditableField, string>>,
 ): ReviewIntent => {
-  const text = (field: CandidateEditableField): string =>
-    (proposed[field] ?? "").trim();
+  const text = (field: CandidateEditableField): string => (proposed[field] ?? "").trim();
   const optionalText = (field: CandidateEditableField): string | null => {
     const value = text(field);
     return value === "" ? null : value;
@@ -559,7 +525,7 @@ export const buildNewBeerIntent = (
 // rendered back as display strings. Fields the snapshot carries as
 // null start empty.
 export const proposedFromIntentBeer = (
-  beer: ReviewIntentBeer
+  beer: ReviewIntentBeer,
 ): Partial<Record<CandidateEditableField, string>> => ({
   name: beer.name,
   brewery_name: beer.brewery_name,
@@ -585,9 +551,7 @@ export interface ManifestComposition {
   imageOnlyCount: number;
 }
 
-export const getManifestComposition = (
-  manifest: DiscoveryManifestDetail
-): ManifestComposition => {
+export const getManifestComposition = (manifest: DiscoveryManifestDetail): ManifestComposition => {
   const records = Array.isArray(manifest.records) ? manifest.records : [];
   const imageOnly = records.filter((r) => r.kind === "image_only");
   return {

@@ -44,7 +44,7 @@ test("renders one count card per table from the counts map", async () => {
   render(
     <MemoryRouter>
       <CatalogOverviewPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("5894")).toBeInTheDocument();
   expect(screen.getByText("beers")).toBeInTheDocument();

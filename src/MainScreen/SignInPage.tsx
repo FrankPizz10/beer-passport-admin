@@ -7,7 +7,11 @@ import {
 } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 import { auth } from "../Firebase/firebase";
-import { googlePopupError, googleProviderForAccountSelection, isPopupCancellation } from "../Firebase/googleAuth";
+import {
+  googlePopupError,
+  googleProviderForAccountSelection,
+  isPopupCancellation,
+} from "../Firebase/googleAuth";
 import { apiGet } from "../api/client";
 import "./SignInForm.css";
 
@@ -81,7 +85,9 @@ const SignInPage: React.FC = () => {
       if (isPopupCancellation(code)) {
         setStatusMessage("Sign-in was canceled. You can try again.");
       } else {
-        setErrorMessage(method === "google" ? googlePopupError(code, "sign-in") : friendlySignInError({ code }));
+        setErrorMessage(
+          method === "google" ? googlePopupError(code, "sign-in") : friendlySignInError({ code }),
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -107,7 +113,9 @@ const SignInPage: React.FC = () => {
   return (
     <main className="Main">
       <section className="SignInContainer" aria-labelledby="signin-title">
-        <h1 className="Title" id="signin-title">Admin Sign In</h1>
+        <h1 className="Title" id="signin-title">
+          Admin Sign In
+        </h1>
         <div className="ProviderSignIn">
           <button type="button" onClick={handleGoogleSignIn} disabled={isSubmitting}>
             Continue with Google
@@ -146,9 +154,16 @@ const SignInPage: React.FC = () => {
             <input type="submit" value="Sign In" disabled={isSubmitting} />
           </div>
         </form>
-        <p>Owner using Google for the first time? Sign in with your existing method, then link Google in Admin Accounts.</p>
+        <p>
+          Owner using Google for the first time? Sign in with your existing method, then link Google
+          in Admin Accounts.
+        </p>
         {isSubmitting && <p role="status">Signing in…</p>}
-        {errorMessage && <p className="ErrorMessage" role="alert">{errorMessage}</p>}
+        {errorMessage && (
+          <p className="ErrorMessage" role="alert">
+            {errorMessage}
+          </p>
+        )}
         {statusMessage && <p role="status">{statusMessage}</p>}
       </section>
     </main>

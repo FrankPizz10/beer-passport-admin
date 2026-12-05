@@ -7,10 +7,7 @@ export interface ApiDataState<T> {
   reload: () => void;
 }
 
-export function useApiData<T>(
-  loader: () => Promise<T>,
-  deps: unknown[]
-): ApiDataState<T> {
+export function useApiData<T>(loader: () => Promise<T>, deps: unknown[]): ApiDataState<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);

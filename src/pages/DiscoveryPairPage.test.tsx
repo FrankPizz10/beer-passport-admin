@@ -70,12 +70,9 @@ const renderPair = () =>
   render(
     <MemoryRouter initialEntries={["/admin/discovery/pairs/1"]}>
       <Routes>
-        <Route
-          path="/admin/discovery/pairs/:pairId"
-          element={<DiscoveryPairPage />}
-        />
+        <Route path="/admin/discovery/pairs/:pairId" element={<DiscoveryPairPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -86,25 +83,23 @@ beforeEach(() => {
 test("renders both sides side by side with the score and decision controls", async () => {
   mockApiGet.mockResolvedValue(pairDetail);
   renderPair();
-  expect(
-    await screen.findByRole("heading", { name: "Duplicate Pair Review" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Duplicate Pair Review" })).toBeInTheDocument();
   expect(screen.getByText("0.92")).toBeInTheDocument();
   expect(screen.getByText("same_name_brewery")).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: "Alpha Ale" })
-  ).toHaveAttribute("href", "/admin/discovery/candidates/9");
-  expect(
-    screen.getByRole("link", { name: "Alpha Ale Clone" })
-  ).toHaveAttribute("href", "/admin/discovery/candidates/10");
+  expect(screen.getByRole("link", { name: "Alpha Ale" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/candidates/9",
+  );
+  expect(screen.getByRole("link", { name: "Alpha Ale Clone" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/candidates/10",
+  );
   expect(screen.getByText("Brewery One")).toBeInTheDocument();
   expect(screen.getByText("Brewery Two")).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: /Same beer: mark candidate as duplicate/ })
+    screen.getByRole("button", { name: /Same beer: mark candidate as duplicate/ }),
   ).toBeEnabled();
-  expect(
-    screen.getByRole("button", { name: "Distinct beers" })
-  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Distinct beers" })).toBeEnabled();
 });
 
 test("posts a distinct decision with the note", async () => {
@@ -118,7 +113,7 @@ test("posts a distinct decision with the note", async () => {
     expect(mockApiPost).toHaveBeenCalledWith("/discovery/pairs/1/decide", {
       decision: "distinct",
       note: "Different breweries and barcodes.",
-    })
+    }),
   );
 });
 
@@ -128,12 +123,12 @@ test("posts a same decision without a note", async () => {
   fireEvent.click(
     await screen.findByRole("button", {
       name: /Same beer: mark candidate as duplicate/,
-    })
+    }),
   );
   await waitFor(() =>
     expect(mockApiPost).toHaveBeenCalledWith("/discovery/pairs/1/decide", {
       decision: "same",
-    })
+    }),
   );
 });
 
@@ -145,11 +140,9 @@ test("an external rival renders its reference and no rival card fields", async (
     rival: null,
   });
   renderPair();
+  expect(await screen.findByText(/Rival \(external\): batch-2:craftcans:512/)).toBeInTheDocument();
   expect(
-    await screen.findByText(/Rival \(external\): batch-2:craftcans:512/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText("Not staged in the hub (it lives in another batch).")
+    screen.getByText("Not staged in the hub (it lives in another batch)."),
   ).toBeInTheDocument();
 });
 
@@ -162,9 +155,7 @@ test("a decided pair shows the outcome and no controls", async () => {
   });
   renderPair();
   expect(
-    await screen.findByText(/This pair was decided as distinct by Admin One/)
+    await screen.findByText(/This pair was decided as distinct by Admin One/),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /Distinct beers/ })
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Distinct beers/ })).not.toBeInTheDocument();
 });

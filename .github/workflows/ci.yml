@@ -56,6 +56,12 @@ jobs:
       - name: Install client dependencies
         run: npm ci
 
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier
+        run: npm run format:check
+
       # CI=true makes react-scripts test run once and exit, and makes the
       # production build treat lint warnings as errors (this is the exact
       # mode that caught the jsx-a11y error in the PR #12 Netlify preview).

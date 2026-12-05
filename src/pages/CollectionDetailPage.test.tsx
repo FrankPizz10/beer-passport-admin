@@ -37,9 +37,7 @@ const collectionDetail = {
       created_at: "2026-01-01T00:00:00.000Z",
     },
   ],
-  members: [
-    { id: 55, beer: { id: 101, name: "#9" }, created_at: "2026-01-01T00:00:00.000Z" },
-  ],
+  members: [{ id: 55, beer: { id: 101, name: "#9" }, created_at: "2026-01-01T00:00:00.000Z" }],
   pagination: { page: 1, page_size: 25, total_results: 1, total_pages: 1 },
 };
 
@@ -58,7 +56,7 @@ test("renders member rows and pagination from the flat detail shape", async () =
       <Routes>
         <Route path="/admin/catalog/collections/:id" element={<CollectionDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Pool Party")).toBeInTheDocument();
   const beerLink = await screen.findByRole("link", { name: "#9" });

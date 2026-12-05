@@ -1,18 +1,13 @@
 import React from "react";
+// Clear active focus to distinguish page shortcuts from input shortcuts.
+/* eslint-disable testing-library/no-node-access */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import DiscoveryGuidedReviewPage from "./DiscoveryGuidedReviewPage";
 import { ApiError } from "../api/client";
-import {
-  DiscoveryReviewClient,
-  ReviewIntentRecord,
-} from "../api/discoveryReview";
-import {
-  DiscoveryCandidate,
-  DiscoveryCandidateDetail,
-  DiscoveryImageFetch,
-} from "../api/types";
+import { DiscoveryReviewClient, ReviewIntentRecord } from "../api/discoveryReview";
+import { DiscoveryCandidate, DiscoveryCandidateDetail, DiscoveryImageFetch } from "../api/types";
 
 jest.mock("../api/client", () => ({
   ApiError: class ApiError extends Error {
@@ -35,9 +30,7 @@ jest.mock("../api/client", () => ({
 // (WS3 contract B), the Approve orchestration through the UI, and
 // keyboard navigation across a queue page boundary.
 
-const detail = (
-  overrides: Partial<DiscoveryCandidateDetail> = {}
-): DiscoveryCandidateDetail =>
+const detail = (overrides: Partial<DiscoveryCandidateDetail> = {}): DiscoveryCandidateDetail =>
   ({
     id: 61,
     batch_id: 7,
@@ -109,9 +102,7 @@ interface FakeGuided {
   calls: { name: string; args: any[] }[];
 }
 
-const listRow = (
-  overrides: Partial<DiscoveryCandidate> = {}
-): DiscoveryCandidate =>
+const listRow = (overrides: Partial<DiscoveryCandidate> = {}): DiscoveryCandidate =>
   ({
     id: 61,
     batch_id: 7,
@@ -133,16 +124,18 @@ const listRow = (
     ...overrides,
   }) as DiscoveryCandidate;
 
-const makeFake = (options: {
-  candidates?: Record<number, DiscoveryCandidateDetail>;
-  intent?: ReviewIntentRecord | null;
-  fetches?: DiscoveryImageFetch[];
-  suggestionsError?: Error | null;
-  suggestions?: any;
-  fetchError?: Error | null;
-  nextPageRows?: DiscoveryCandidate[];
-  queuePages?: Record<number, DiscoveryCandidate[]>;
-} = {}): FakeGuided => {
+const makeFake = (
+  options: {
+    candidates?: Record<number, DiscoveryCandidateDetail>;
+    intent?: ReviewIntentRecord | null;
+    fetches?: DiscoveryImageFetch[];
+    suggestionsError?: Error | null;
+    suggestions?: any;
+    fetchError?: Error | null;
+    nextPageRows?: DiscoveryCandidate[];
+    queuePages?: Record<number, DiscoveryCandidate[]>;
+  } = {},
+): FakeGuided => {
   const candidates = options.candidates ?? { 61: detail() };
   const calls: FakeGuided["calls"] = [];
   const record =
@@ -157,18 +150,16 @@ const makeFake = (options: {
         const found = candidates[id];
         if (!found) throw new ApiError(404, "Candidate not found.");
         return found;
-      })
+      }),
     ),
-    getReviewIntent: jest.fn(
-      record("getReviewIntent", async () => options.intent ?? null)
-    ),
+    getReviewIntent: jest.fn(record("getReviewIntent", async () => options.intent ?? null)),
     saveReviewIntent: jest.fn(
       record("saveReviewIntent", async (_id: number, _e: any, intent: any) => ({
         id: 101,
         candidate_id: _id,
         intent,
         created_at: "2026-11-20T02:00:00Z",
-      }))
+      })),
     ),
     listImageFetches: jest.fn(
       record("listImageFetches", async () => ({
@@ -179,30 +170,24 @@ const makeFake = (options: {
           total_results: (options.fetches ?? []).length,
           total_pages: 1,
         },
-      }))
+      })),
     ),
-    listImageDecisions: jest.fn(
-      record("listImageDecisions", async () => emptyList)
-    ),
-    getCandidateDecisions: jest.fn(
-      record("getCandidateDecisions", async () => emptyList)
-    ),
+    listImageDecisions: jest.fn(record("listImageDecisions", async () => emptyList)),
+    getCandidateDecisions: jest.fn(record("getCandidateDecisions", async () => emptyList)),
     requestImageFetch: jest.fn(
       record("requestImageFetch", async () => {
         if (options.fetchError) throw options.fetchError;
         return successFetch;
-      })
+      }),
     ),
-    getImagePreviewUrl: jest.fn(
-      record("getImagePreviewUrl", async () => "blob:preview")
-    ),
+    getImagePreviewUrl: jest.fn(record("getImagePreviewUrl", async () => "blob:preview")),
     decideImage: jest.fn(
       record("decideImage", async () => ({
         id: 900,
         candidate_id: 61,
         fetch_id: 500,
         decision: "approved",
-      }))
+      })),
     ),
     decideCandidate: jest.fn(
       record("decideCandidate", async (id: number, input: any) => {
@@ -216,7 +201,7 @@ const makeFake = (options: {
                 ? "held"
                 : "rejected",
         };
-      })
+      }),
     ),
     getCatalogBeer: jest.fn(
       record("getCatalogBeer", async (id: number) => ({
@@ -230,7 +215,7 @@ const makeFake = (options: {
         description: null,
         image_url: null,
         updated_at: "2026-01-01T00:00:00Z",
-      }))
+      })),
     ),
     searchCatalogBeers: jest.fn(
       record("searchCatalogBeers", async () => ({
@@ -249,7 +234,7 @@ const makeFake = (options: {
           },
         ],
         pagination: { page: 1, page_size: 20, total_results: 1, total_pages: 1 },
-      }))
+      })),
     ),
     getMatchSuggestions: jest.fn(
       record("getMatchSuggestions", async (id: number) => {
@@ -271,7 +256,7 @@ const makeFake = (options: {
           exhaustive: false,
           scanned: 1200,
         };
-      })
+      }),
     ),
     listBatches: jest.fn(record("listBatches", async () => ({ results: [] }))),
     listBatchCandidates: jest.fn(
@@ -297,7 +282,7 @@ const makeFake = (options: {
             total_pages: 2,
           },
         };
-      })
+      }),
     ),
     getManifest: jest.fn(async () => {
       throw new Error("not used");
@@ -311,16 +296,14 @@ const makeFake = (options: {
 
 const renderGuided = (client: DiscoveryReviewClient, id = 61) =>
   render(
-    <MemoryRouter
-      initialEntries={[`/admin/discovery/review-queue/${id}?batch=7`]}
-    >
+    <MemoryRouter initialEntries={[`/admin/discovery/review-queue/${id}?batch=7`]}>
       <Routes>
         <Route
           path="/admin/discovery/review-queue/:candidateId"
           element={<DiscoveryGuidedReviewPage client={client} />}
         />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 test("a selected candidate can be held without changing its saved intent", async () => {
@@ -331,9 +314,13 @@ test("a selected candidate can be held without changing its saved intent", async
     target: { value: "image_unverified" },
   });
   fireEvent.click(screen.getByRole("button", { name: "3. Hold" }));
-  await waitFor(() => expect(fake.client.decideCandidate).toHaveBeenCalledWith(61, {
-    decision: "hold", reason: "image_unverified", note: undefined,
-  }));
+  await waitFor(() =>
+    expect(fake.client.decideCandidate).toHaveBeenCalledWith(61, {
+      decision: "hold",
+      reason: "image_unverified",
+      note: undefined,
+    }),
+  );
   expect(fake.client.saveReviewIntent).not.toHaveBeenCalled();
 });
 
@@ -344,34 +331,24 @@ beforeEach(() => {
 test("suggestions render with evidence chips and the not-exhaustive note; picking a target never confirms it", async () => {
   const fake = makeFake({ fetches: [successFetch] });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText("Barcode matches exactly")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Barcode matches exactly")).toBeInTheDocument();
   expect(screen.getByText("Name matches after normalization")).toBeInTheDocument();
-  expect(
-    screen.getByText(/Suggestions may miss matches/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Suggestions may miss matches/)).toBeInTheDocument();
   expect(screen.getByText(/Match 98%/)).toBeInTheDocument();
 
-  fireEvent.click(
-    screen.getByRole("button", { name: "Use as image-only target" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Use as image-only target" }));
   // The mode is chosen and the target named, but Approve stays
   // disabled until the explicit confirmation step.
   expect(
-    await screen.findByRole("button", { name: "Confirm target beer #3784" })
+    await screen.findByRole("button", { name: "Confirm target beer #3784" }),
   ).toBeInTheDocument();
   const approveButtons = screen.getAllByRole("button", {
     name: "Approve for import",
   });
   expect(approveButtons[0]).toBeDisabled();
-  expect(
-    screen.getByText(/Confirm the exact target beer before approving/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Confirm the exact target beer before approving/)).toBeInTheDocument();
 
-  fireEvent.click(
-    screen.getByRole("button", { name: "Confirm target beer #3784" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Confirm target beer #3784" }));
   await waitFor(() => expect(approveButtons[0]).not.toBeDisabled());
 });
 
@@ -380,14 +357,10 @@ test("a 404 from match suggestions hides the panel and keeps manual search", asy
     suggestionsError: new ApiError(404, "Not found"),
   });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText(/Match suggestions are not available/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Match suggestions are not available/)).toBeInTheDocument();
   // Manual catalog search is still reachable through the choice.
   userEvent.click(screen.getByRole("radio", { name: /Add image to existing beer/ }));
-  expect(
-    await screen.findByLabelText(/Search catalog beers by name/)
-  ).toBeInTheDocument();
+  expect(await screen.findByLabelText(/Search catalog beers by name/)).toBeInTheDocument();
 });
 
 test("approve with a staged image but no viewed preview blocks at the image step and selects nothing", async () => {
@@ -402,9 +375,7 @@ test("approve with a staged image but no viewed preview blocks at the image step
   fireEvent.click(approve);
   // The intent is saved, then the run stops: approving binds to
   // the exact preview the reviewer viewed, and none was viewed.
-  expect(
-    await screen.findByText(/binds to the exact stored preview/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/binds to the exact stored preview/)).toBeInTheDocument();
   expect(screen.queryByText(/Ready for import/)).not.toBeInTheDocument();
   const names = fake.calls.map((c) => c.name);
   expect(names).toContain("saveReviewIntent");
@@ -425,9 +396,7 @@ test("approve after viewing the stored preview approves exactly that fetch and r
   await waitFor(() => expect(approve).not.toBeDisabled());
   fireEvent.click(approve);
   expect(await screen.findByText(/Ready for import/)).toBeInTheDocument();
-  expect(
-    screen.getByText(/Nothing has been published or imported/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Nothing has been published or imported/)).toBeInTheDocument();
   const names = fake.calls.map((c) => c.name);
   expect(names).toContain("saveReviewIntent");
   expect(names).toContain("decideCandidate");
@@ -469,13 +438,9 @@ test("a saved intent preselects the mode and target as data", async () => {
     },
   });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText(/Image only for catalog beer #3784/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Image only for catalog beer #3784/)).toBeInTheDocument();
   await waitFor(() =>
-    expect(
-      screen.getByRole("radio", { name: /Add image to existing beer/ })
-    ).toBeChecked()
+    expect(screen.getByRole("radio", { name: /Add image to existing beer/ })).toBeChecked(),
   );
   // Preselected as data, including the confirmation recorded when
   // the intent was saved: no fresh confirmation is demanded, and
@@ -502,16 +467,11 @@ test("a 429 image fetch with retry_after_seconds shows timed guidance", async ()
   renderGuided(fake.client);
   await screen.findByText("Staged beer");
   fireEvent.click(screen.getByRole("button", { name: "Fetch image for review" }));
-  expect(
-    await screen.findByText(/try again in about 15 minutes/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/try again in about 15 minutes/)).toBeInTheDocument();
 });
 
 test("keyboard: ] moves to the next candidate but never fires while typing", async () => {
-  sessionStorage.setItem(
-    "bp-review-queue-ids",
-    JSON.stringify([61, 62])
-  );
+  sessionStorage.setItem("bp-review-queue-ids", JSON.stringify([61, 62]));
   sessionStorage.setItem(
     "bp-review-queue-state",
     JSON.stringify({
@@ -521,7 +481,7 @@ test("keyboard: ] moves to the next candidate but never fires while typing", asy
       page: 1,
       pageSize: 50,
       totalPages: 1,
-    })
+    }),
   );
   const fake = makeFake({
     candidates: {
@@ -529,10 +489,7 @@ test("keyboard: ] moves to the next candidate but never fires while typing", asy
       62: detail({ id: 62, name: "Coors Light", candidate_key: "coors" }),
     },
     queuePages: {
-      1: [
-        listRow(),
-        listRow({ id: 62, name: "Coors Light", candidate_key: "coors" }),
-      ],
+      1: [listRow(), listRow({ id: 62, name: "Coors Light", candidate_key: "coors" })],
     },
   });
   renderGuided(fake.client);
@@ -548,9 +505,7 @@ test("keyboard: ] moves to the next candidate but never fires while typing", asy
   // Outside an input, ] advances to the next queued candidate.
   (document.activeElement as HTMLElement)?.blur();
   fireEvent.keyDown(document, { key: "]" });
-  expect(
-    await screen.findByRole("heading", { name: /Coors Light/ })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /Coors Light/ })).toBeInTheDocument();
 });
 
 test("next at a page boundary fetches the neighboring queue page", async () => {
@@ -564,7 +519,7 @@ test("next at a page boundary fetches the neighboring queue page", async () => {
       page: 1,
       pageSize: 50,
       totalPages: 2,
-    })
+    }),
   );
   const fake = makeFake({
     candidates: {
@@ -589,14 +544,10 @@ test("next at a page boundary fetches the neighboring queue page", async () => {
   renderGuided(fake.client);
   await screen.findByText("Staged beer");
   fireEvent.keyDown(document, { key: "]" });
-  expect(
-    await screen.findByRole("heading", { name: /Coors Light/ })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /Coors Light/ })).toBeInTheDocument();
   // Navigation re-resolves from fresh data: the current page is
   // re-read first, then the neighboring page is fetched.
-  const listCalls = fake.calls.filter(
-    (c) => c.name === "listBatchCandidates"
-  );
+  const listCalls = fake.calls.filter((c) => c.name === "listBatchCandidates");
   expect(listCalls.some((c) => c.args[1]?.page === 2)).toBe(true);
 });
 
@@ -613,18 +564,14 @@ test("empty suggestions show bounded-search guidance, never 'probably a new beer
     },
   });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText(/not proof the beer is new/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/not proof the beer is new/)).toBeInTheDocument();
   expect(screen.queryByText(/probably a new beer/)).not.toBeInTheDocument();
   expect(screen.queryByText(/can confirm/)).not.toBeInTheDocument();
   // Even with the legacy exhaustive flag true, the may-miss note
   // shows: only the corrected completeness shape can suppress it.
   expect(screen.getByText(/Suggestions may miss matches/)).toBeInTheDocument();
   // Add new is still the reviewer's own choice, not an auto state.
-  expect(
-    screen.getByRole("radio", { name: /Add new/ })
-  ).not.toBeChecked();
+  expect(screen.getByRole("radio", { name: /Add new/ })).not.toBeChecked();
 });
 
 test("the corrected completeness shape with catalog_exhaustive true suppresses the may-miss note", async () => {
@@ -643,12 +590,8 @@ test("the corrected completeness shape with catalog_exhaustive true suppresses t
     },
   });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText(/not proof the beer is new/)
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByText(/Suggestions may miss matches/)
-  ).not.toBeInTheDocument();
+  expect(await screen.findByText(/not proof the beer is new/)).toBeInTheDocument();
+  expect(screen.queryByText(/Suggestions may miss matches/)).not.toBeInTheDocument();
 });
 
 test("a truncated corrected response names the truncated stages in the note", async () => {
@@ -667,9 +610,7 @@ test("a truncated corrected response names the truncated stages in the note", as
     },
   });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText(/Suggestions may miss matches/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Suggestions may miss matches/)).toBeInTheDocument();
   expect(screen.getByText(/similarity_scan/)).toBeInTheDocument();
 });
 
@@ -703,15 +644,11 @@ test("same name from two breweries: both are shown and neither is preselected", 
     },
   });
   renderGuided(fake.client);
-  expect(
-    await screen.findByText("Barcode matches exactly")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Barcode matches exactly")).toBeInTheDocument();
   expect(screen.getByText(/Anheuser-Busch/)).toBeInTheDocument();
   expect(screen.getByText(/#4100/)).toBeInTheDocument();
   // Nothing is chosen for the reviewer.
-  expect(
-    screen.getByRole("radio", { name: /Add image to existing beer/ })
-  ).not.toBeChecked();
+  expect(screen.getByRole("radio", { name: /Add image to existing beer/ })).not.toBeChecked();
   const approve = screen.getAllByRole("button", {
     name: "Approve for import",
   })[0];
@@ -751,7 +688,7 @@ const makeNavFake = (initialOrder: number[]) => {
           total_pages: Math.max(1, Math.ceil(order.length / size)),
         },
       };
-    }
+    },
   );
   return {
     client: base.client,
@@ -772,7 +709,7 @@ const seedQueueSession = (ids: number[], pageSize = 2) => {
       sub: "",
       page: 1,
       pageSize,
-    })
+    }),
   );
 };
 
@@ -785,9 +722,7 @@ test("next after deciding the last item on a page lands on the true successor, n
   // the pending filter and 63 shifts up into page 1.
   nav.remove(62);
   fireEvent.keyDown(document, { key: "]" });
-  expect(
-    await screen.findByRole("heading", { name: "Beer 63" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Beer 63" })).toBeInTheDocument();
 });
 
 test("previous after a mid-page item is decided lands on the true predecessor", async () => {
@@ -797,9 +732,7 @@ test("previous after a mid-page item is decided lands on the true predecessor", 
   await screen.findByText("Staged beer");
   nav.remove(62);
   fireEvent.keyDown(document, { key: "[" });
-  expect(
-    await screen.findByRole("heading", { name: "Beer 61" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Beer 61" })).toBeInTheDocument();
 });
 
 test("next when the current item vanished from the filter between loads (concurrent decision)", async () => {
@@ -810,7 +743,5 @@ test("next when the current item vanished from the filter between loads (concurr
   // Another reviewer decided 61: the fresh page 1 is [62, 63].
   nav.remove(61);
   fireEvent.keyDown(document, { key: "]" });
-  expect(
-    await screen.findByRole("heading", { name: "Beer 62" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Beer 62" })).toBeInTheDocument();
 });

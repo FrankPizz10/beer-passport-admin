@@ -56,7 +56,7 @@ const renderPage = () =>
           element={<DiscoveryCandidatesPage />}
         />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -64,26 +64,23 @@ beforeEach(() => {
 });
 
 test("renders candidate rows with pagination totals", async () => {
-  mockApiGet.mockResolvedValue(
-    pageOf([candidate(1, "Alpha Ale"), candidate(2, "Beta Lager")])
-  );
+  mockApiGet.mockResolvedValue(pageOf([candidate(1, "Alpha Ale"), candidate(2, "Beta Lager")]));
   renderPage();
   expect(await screen.findByText("Alpha Ale")).toBeInTheDocument();
   expect(await screen.findByText("Beta Lager")).toBeInTheDocument();
   expect(screen.getByText(/2 total/)).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: "Alpha Ale" })
-  ).toHaveAttribute("href", "/admin/discovery/candidates/1");
+  expect(screen.getByRole("link", { name: "Alpha Ale" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/candidates/1",
+  );
   expect(mockApiGet).toHaveBeenCalledWith(
     "/discovery/batches/3/candidates",
-    expect.objectContaining({ sort: "name" })
+    expect.objectContaining({ sort: "name" }),
   );
 });
 
 test("renders the empty state when results is empty", async () => {
   mockApiGet.mockResolvedValue(pageOf([]));
   renderPage();
-  expect(
-    await screen.findByText(/No discovery candidates found/i)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/No discovery candidates found/i)).toBeInTheDocument();
 });

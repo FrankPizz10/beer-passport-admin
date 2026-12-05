@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ImageQueuePage from "./ImageQueuePage";
 
+import { apiGet, apiPost } from "../api/client";
+
 // The queue page's quality gate: Approve stays disabled until the
 // candidate image has fired a successful load in the reviewer's
 // browser; a failed load keeps Approve disabled (Reject stays
@@ -20,8 +22,6 @@ jest.mock("../api/client", () => ({
     }
   },
 }));
-
-import { apiGet, apiPost } from "../api/client";
 
 const HOSTED_URL = "https://cdn.example.com/beers/hosted-10.jpg";
 const SIGNED_URL = "https://signed.example.com/presigned-object?X-Amz-Signature=test";
@@ -89,7 +89,7 @@ const renderPage = () =>
   render(
     <MemoryRouter>
       <ImageQueuePage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -131,9 +131,7 @@ describe("ImageQueuePage", () => {
     mockApi([privateItem]);
     renderPage();
     expect(await screen.findByText("Private Beer")).toBeInTheDocument();
-    const img = (await screen.findByAltText(
-      "Candidate for Private Beer"
-    )) as HTMLImageElement;
+    const img = (await screen.findByAltText("Candidate for Private Beer")) as HTMLImageElement;
     expect(apiGet).toHaveBeenCalledWith("/images/9/preview-url");
     expect(img.src).toBe(SIGNED_URL);
     const approve = screen.getByRole("button", { name: "Approve" });

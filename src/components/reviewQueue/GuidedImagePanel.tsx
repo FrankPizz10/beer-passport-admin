@@ -42,8 +42,7 @@ export interface GuidedImageState {
   reviewedSnapshot: { fetchId: number; sha256: string } | null;
 }
 
-const shortSha = (sha: string | null): string =>
-  sha ? `${sha.slice(0, 12)}…` : "none";
+const shortSha = (sha: string | null): string => (sha ? `${sha.slice(0, 12)}…` : "none");
 
 export const retryGuidance = (seconds: number): string => {
   if (seconds < 90) {
@@ -66,14 +65,10 @@ const GuidedImagePanel: React.FC<{
   onStateChange,
 }) => {
   const candidateId = candidate.id;
-  const [fetches, setFetches] = useState<DiscoveryImageFetch[]>(
-    initialFetches ?? []
-  );
-  const [decisions, setDecisions] = useState<DiscoveryImageDecision[]>(
-    initialDecisions ?? []
-  );
+  const [fetches, setFetches] = useState<DiscoveryImageFetch[]>(initialFetches ?? []);
+  const [decisions, setDecisions] = useState<DiscoveryImageDecision[]>(initialDecisions ?? []);
   const [loaded, setLoaded] = useState(
-    initialFetches !== undefined && initialDecisions !== undefined
+    initialFetches !== undefined && initialDecisions !== undefined,
   );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
@@ -86,10 +81,7 @@ const GuidedImagePanel: React.FC<{
   const stateRef = useRef(onStateChange);
   stateRef.current = onStateChange;
 
-  const latestFetch = useMemo(
-    () => latestSuccessfulFetch(fetches),
-    [fetches]
-  );
+  const latestFetch = useMemo(() => latestSuccessfulFetch(fetches), [fetches]);
   const latestDecision = useMemo(() => {
     if (!latestFetch) return null;
     if (latestFetch.decision) return latestFetch.decision;
@@ -109,10 +101,7 @@ const GuidedImagePanel: React.FC<{
   useEffect(() => {
     if (loaded) return;
     let cancelled = false;
-    Promise.all([
-      client.listImageFetches(candidateId),
-      client.listImageDecisions(candidateId),
-    ])
+    Promise.all([client.listImageFetches(candidateId), client.listImageDecisions(candidateId)])
       .then(([fetchResp, decisionResp]) => {
         if (cancelled) return;
         setFetches(fetchResp?.results ?? []);
@@ -121,11 +110,7 @@ const GuidedImagePanel: React.FC<{
       })
       .catch((e) => {
         if (!cancelled) {
-          setActionError(
-            e instanceof Error
-              ? e.message
-              : "Image history could not be loaded."
-          );
+          setActionError(e instanceof Error ? e.message : "Image history could not be loaded.");
           setLoaded(true);
         }
       });
@@ -144,7 +129,7 @@ const GuidedImagePanel: React.FC<{
       previewLoaded && latestFetch && latestFetch.sha256
         ? { fetchId: latestFetch.id, sha256: latestFetch.sha256 }
         : null,
-    [previewLoaded, latestFetch]
+    [previewLoaded, latestFetch],
   );
 
   useEffect(() => {
@@ -173,8 +158,7 @@ const GuidedImagePanel: React.FC<{
         .getImagePreviewUrl(latestFetch.id)
         .then((url) => {
           if (revoked) {
-            if (typeof URL.revokeObjectURL === "function")
-              URL.revokeObjectURL(url);
+            if (typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
             return;
           }
           objectUrl = url;
@@ -182,10 +166,7 @@ const GuidedImagePanel: React.FC<{
         })
         .catch((e) => {
           if (revoked) return;
-          const message =
-            e instanceof ApiError
-              ? e.message
-              : "The preview could not be loaded.";
+          const message = e instanceof ApiError ? e.message : "The preview could not be loaded.";
           if (isImageStoreUnsetError(message)) {
             setStoreUnsetError(message);
           } else {
@@ -205,9 +186,7 @@ const GuidedImagePanel: React.FC<{
   const handleError = (e: unknown, fallback: string) => {
     const retry = extractRetryAfterSeconds(e);
     if (e instanceof ApiError && e.status === 429) {
-      setRateLimitNote(
-        retry !== null ? retryGuidance(retry) : e.message
-      );
+      setRateLimitNote(retry !== null ? retryGuidance(retry) : e.message);
       return;
     }
     const message = e instanceof ApiError ? e.message : fallback;
@@ -294,25 +273,22 @@ const GuidedImagePanel: React.FC<{
           Fetch image for review
         </button>
         <span>
-          The API fetches the image server-side and stores the exact
-          bytes. A stored preview is reused; fetching again is a new
-          rate-limited attempt, so fetch only when no usable preview
+          The API fetches the image server-side and stores the exact bytes. A stored preview is
+          reused; fetching again is a new rate-limited attempt, so fetch only when no usable preview
           exists.
         </span>
       </div>
       {!candidate.image_url && (
         <p>
-          This candidate has no staged image URL, so there is nothing
-          to fetch. It can still be reviewed and approved as a new
-          beer without an image.
+          This candidate has no staged image URL, so there is nothing to fetch. It can still be
+          reviewed and approved as a new beer without an image.
         </p>
       )}
 
       {rateLimitNote && (
         <div className="callout callout-warning" role="alert">
-          {rateLimitNote} The limit counts every fetch attempt in a
-          rolling hour, including failed ones. Stored previews above
-          are unaffected and can still be decided on.
+          {rateLimitNote} The limit counts every fetch attempt in a rolling hour, including failed
+          ones. Stored previews above are unaffected and can still be decided on.
         </div>
       )}
       {storeUnsetError && (
@@ -322,14 +298,11 @@ const GuidedImagePanel: React.FC<{
             The server refused the fetch: <code>{storeUnsetError}</code>
           </p>
           <p>
-            An administrator must configure the server-side image
-            store; there is nothing a reviewer can fix here, and you
-            should not fetch or upload the origin URL yourself. The
-            staged provenance and any saved review intent are
-            unchanged. Because this candidate HAS a staged image,
-            its image step cannot be completed while the store is
-            unconfigured: a manifest build would refuse it
-            (image_unverified) until the image is fetched, previewed
+            An administrator must configure the server-side image store; there is nothing a reviewer
+            can fix here, and you should not fetch or upload the origin URL yourself. The staged
+            provenance and any saved review intent are unchanged. Because this candidate HAS a
+            staged image, its image step cannot be completed while the store is unconfigured: a
+            manifest build would refuse it (image_unverified) until the image is fetched, previewed
             from stored bytes, and approved.
           </p>
         </div>
@@ -363,9 +336,7 @@ const GuidedImagePanel: React.FC<{
           <div className="detail-grid">
             <div>
               <span className="field-label">SHA-256</span>
-              <span title={latestFetch.sha256 || undefined}>
-                {shortSha(latestFetch.sha256)}
-              </span>
+              <span title={latestFetch.sha256 || undefined}>{shortSha(latestFetch.sha256)}</span>
             </div>
             <div>
               <span className="field-label">Verified Type</span>
@@ -383,9 +354,7 @@ const GuidedImagePanel: React.FC<{
             </div>
           </div>
           <div>
-            <label htmlFor="guided-image-decision-note">
-              Decision note (optional)
-            </label>
+            <label htmlFor="guided-image-decision-note">Decision note (optional)</label>
             <textarea
               id="guided-image-decision-note"
               value={note}
@@ -413,18 +382,16 @@ const GuidedImagePanel: React.FC<{
           </div>
           {decideDisabledReason && <p>{decideDisabledReason}</p>}
           <p className="gate-note">
-            An image decision judges these stored bytes only and is
-            one of the steps "Approve for import" performs. It never
-            publishes or imports anything by itself.
+            An image decision judges these stored bytes only and is one of the steps "Approve for
+            import" performs. It never publishes or imports anything by itself.
           </p>
         </div>
       ) : (
         loaded &&
         candidate.image_url && (
           <p>
-            No stored preview yet. Fetch the image to inspect the
-            exact bytes before approving; approving without a preview
-            is not possible here.
+            No stored preview yet. Fetch the image to inspect the exact bytes before approving;
+            approving without a preview is not possible here.
           </p>
         )
       )}
@@ -436,16 +403,14 @@ const GuidedImagePanel: React.FC<{
             {fetches.map((f) => (
               <li key={f.id}>
                 Fetch {f.id} | Outcome: {f.outcome}
-                {f.outcome_detail ? ` (${f.outcome_detail})` : ""} |
-                SHA-256: {shortSha(f.sha256)} |{" "}
+                {f.outcome_detail ? ` (${f.outcome_detail})` : ""} | SHA-256: {shortSha(f.sha256)} |{" "}
                 {fmtDate(f.fetched_at)}
                 {f.decision ? ` | Decided: ${f.decision.decision}` : ""}
               </li>
             ))}
             {decisions.map((d) => (
               <li key={`d-${d.id}`}>
-                Decision {d.decision} | Fetch {d.fetch_id} |{" "}
-                {fmtDate(d.decided_at)}
+                Decision {d.decision} | Fetch {d.fetch_id} | {fmtDate(d.decided_at)}
                 {d.note ? ` | Note: ${d.note}` : ""}
               </li>
             ))}

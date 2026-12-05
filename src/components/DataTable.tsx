@@ -51,11 +51,7 @@ export function DataTable<T extends object>({
             {columns.map((col) => (
               <th key={col.key}>
                 {col.sortable && onSortChange ? (
-                  <button
-                    type="button"
-                    className="sort-button"
-                    onClick={() => handleSort(col)}
-                  >
+                  <button type="button" className="sort-button" onClick={() => handleSort(col)}>
                     {col.label}
                     {sort === col.key ? (direction === "asc" ? " ^" : " v") : ""}
                   </button>
@@ -68,12 +64,10 @@ export function DataTable<T extends object>({
         </thead>
         <tbody>
           {rows.map((row, idx) => (
-            <tr key={rowKey ? rowKey(row) : (row as any).id ?? idx}>
+            <tr key={rowKey ? rowKey(row) : ((row as any).id ?? idx)}>
               {columns.map((col) => (
                 <td key={col.key} data-label={col.label}>
-                  {col.render
-                    ? col.render(row)
-                    : String((row as any)[col.key] ?? "")}
+                  {col.render ? col.render(row) : String((row as any)[col.key] ?? "")}
                 </td>
               ))}
             </tr>

@@ -69,7 +69,7 @@ const renderDetail = () =>
       <Routes>
         <Route path="/admin/catalog/breweries/:id" element={<BreweryDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {

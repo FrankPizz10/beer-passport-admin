@@ -29,9 +29,8 @@ const DiscoveryManifestComposition: React.FC<{
     <section className="queue-card" aria-labelledby="manifest-composition-heading">
       <h2 id="manifest-composition-heading">What will be imported</h2>
       <p>
-        Approving the exact manifest ID and SHA-256 shown above
-        (manifest {manifest.id}, sha256 {manifest.sha256}) approves
-        exactly the {composition.totalRecords} record
+        Approving the exact manifest ID and SHA-256 shown above (manifest {manifest.id}, sha256{" "}
+        {manifest.sha256}) approves exactly the {composition.totalRecords} record
         {composition.totalRecords === 1 ? "" : "s"} below.
       </p>
       {composition.totalRecords === 0 ? (
@@ -41,13 +40,12 @@ const DiscoveryManifestComposition: React.FC<{
           <ul>
             <li>
               New beers: {composition.newBeerCount} record
-              {composition.newBeerCount === 1 ? "" : "s"} (entries of
-              kind "new_beer", or version 1 entries with no kind).
+              {composition.newBeerCount === 1 ? "" : "s"} (entries of kind "new_beer", or version 1
+              entries with no kind).
             </li>
             <li>
-              Image-only records: {composition.imageOnlyCount} (entries
-              of kind "image_only": an image for an existing catalog
-              beer, creating and changing no beer).
+              Image-only records: {composition.imageOnlyCount} (entries of kind "image_only": an
+              image for an existing catalog beer, creating and changing no beer).
             </li>
           </ul>
           {composition.imageOnlyCount === 0 ? (
@@ -59,14 +57,11 @@ const DiscoveryManifestComposition: React.FC<{
                   <Link to={`/admin/discovery/candidates/${record.candidate_id}`}>
                     {record.candidate_key}
                   </Link>{" "}
-                  - image for existing catalog beer #
-                  {record.target_beer_id}{" "}
+                  - image for existing catalog beer #{record.target_beer_id}{" "}
                   {record.image
                     ? `(image decision ${record.image.decision_id}, sha256 ${record.image.sha256.slice(0, 12)}…)`
                     : ""}{" "}
-                  <span className="status-chip status-chip--held">
-                    Image only
-                  </span>
+                  <span className="status-chip status-chip--held">Image only</span>
                 </li>
               ))}
             </ul>
@@ -74,12 +69,10 @@ const DiscoveryManifestComposition: React.FC<{
         </>
       )}
       <p>
-        Image-only entries (version 2 manifest entries of kind
-        "image_only", contract section B2) are part of this
-        manifest: approving the exact ID and SHA-256 above approves
-        them together with the new-beer entries, and importing the
-        approved manifest writes only an image row for each target
-        beer, creating and changing no beer.
+        Image-only entries (version 2 manifest entries of kind "image_only", contract section B2)
+        are part of this manifest: approving the exact ID and SHA-256 above approves them together
+        with the new-beer entries, and importing the approved manifest writes only an image row for
+        each target beer, creating and changing no beer.
       </p>
     </section>
   );

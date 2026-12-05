@@ -26,7 +26,13 @@ const categoryDetail = {
   last_mod: "2026-01-01T00:00:00.000Z",
   name: "Ale",
   styles: [
-    { id: 5, style_name: "Fruit Beer", name: "Fruit Beer", cat_id: 3, last_mod: "2026-01-01T00:00:00.000Z" },
+    {
+      id: 5,
+      style_name: "Fruit Beer",
+      name: "Fruit Beer",
+      cat_id: 3,
+      last_mod: "2026-01-01T00:00:00.000Z",
+    },
   ],
   beer_count: 1,
 };
@@ -58,10 +64,11 @@ const beersEnvelope = {
 };
 
 test("renders styles from the detail body and beers from the filtered list", async () => {
+  const beerRequest = jest.fn();
   mockApiGet.mockImplementation((path: string, params?: any) => {
     if (path === "/catalog/categories/3") return Promise.resolve(categoryDetail);
     if (path === "/catalog/beers") {
-      expect(params).toEqual(expect.objectContaining({ category_id: "3" }));
+      beerRequest(params);
       return Promise.resolve(beersEnvelope);
     }
     return Promise.reject(new Error(`unexpected path ${path}`));
@@ -71,12 +78,13 @@ test("renders styles from the detail body and beers from the filtered list", asy
       <Routes>
         <Route path="/admin/catalog/categories/:id" element={<CategoryDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByRole("link", { name: "Fruit Beer" })).toHaveAttribute(
     "href",
-    "/admin/catalog/styles/5"
+    "/admin/catalog/styles/5",
   );
+  expect(beerRequest).toHaveBeenCalledWith(expect.objectContaining({ category_id: "3" }));
   const beerLink = await screen.findByRole("link", { name: "#9" });
   expect(beerLink).toHaveAttribute("href", "/admin/catalog/beers/101");
   expect(screen.getByText(/Page 1 of 1/)).toBeInTheDocument();

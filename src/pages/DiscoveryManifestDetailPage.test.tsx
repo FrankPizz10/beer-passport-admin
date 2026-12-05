@@ -94,12 +94,9 @@ const renderPage = () =>
   render(
     <MemoryRouter initialEntries={["/admin/discovery/manifests/mf-seed-batch-20261123-01"]}>
       <Routes>
-        <Route
-          path="/admin/discovery/manifests/:id"
-          element={<DiscoveryManifestDetailPage />}
-        />
+        <Route path="/admin/discovery/manifests/:id" element={<DiscoveryManifestDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -109,23 +106,15 @@ beforeEach(() => {
 test("draft detail shows the full hash, fingerprint, records, and the approve control for the allowlisted account", async () => {
   mockApiGet.mockResolvedValue(detail());
   renderPage();
-  expect(
-    await screen.findByText("mf-seed-batch-20261123-01")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("mf-seed-batch-20261123-01")).toBeInTheDocument();
   expect(screen.getByText(SHA)).toBeInTheDocument();
   expect(screen.getByText(/beers: 5894 rows/)).toBeInTheDocument();
   expect(screen.getByText(/Test Ale/)).toBeInTheDocument();
   expect(screen.getByText(/new brewery/)).toBeInTheDocument();
   expect(screen.getByText(/image approved \(decision 9/)).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Approve this manifest hash" })
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Void manifest" })
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Export manifest JSON" })
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Approve this manifest hash" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Void manifest" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Export manifest JSON" })).toBeInTheDocument();
 });
 
 test("approve posts the exact manifest hash and reloads", async () => {
@@ -139,27 +128,21 @@ test("approve posts the exact manifest hash and reloads", async () => {
   await waitFor(() =>
     expect(mockApiPost).toHaveBeenCalledWith(
       "/discovery/manifests/mf-seed-batch-20261123-01/approve",
-      { sha256: SHA }
-    )
+      { sha256: SHA },
+    ),
   );
 });
 
 test("the approve control is hidden when can_approve is false, with the approver note shown", async () => {
   mockApiGet.mockResolvedValue(detail({ can_approve: false }));
   renderPage();
+  expect(await screen.findByText("mf-seed-batch-20261123-01")).toBeInTheDocument();
   expect(
-    await screen.findByText("mf-seed-batch-20261123-01")
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Approve this manifest hash" })
+    screen.queryByRole("button", { name: "Approve this manifest hash" }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.getByText(/Only the manifest approver account can approve/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Only the manifest approver account can approve/)).toBeInTheDocument();
   // Void stays available to admins in draft.
-  expect(
-    screen.getByRole("button", { name: "Void manifest" })
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Void manifest" })).toBeInTheDocument();
 });
 
 test("approved detail shows the approved hash and no approve control; imported and void hide void too", async () => {
@@ -169,30 +152,24 @@ test("approved detail shows the approved hash and no approve control; imported a
       approved_by: { id: 7, user_name: "Frank" },
       approved_at: "2026-11-23T11:00:00.000Z",
       approved_sha256: SHA,
-    })
+    }),
   );
   const { unmount } = renderPage();
   expect(await screen.findByText(/Approved SHA-256:/)).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Approve this manifest hash" })
+    screen.queryByRole("button", { name: "Approve this manifest hash" }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Void manifest" })
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Void manifest" })).toBeInTheDocument();
   unmount();
 
   mockApiGet.mockResolvedValue(
-    detail({ status: "imported", imported_at: "2026-11-23T12:00:00.000Z" })
+    detail({ status: "imported", imported_at: "2026-11-23T12:00:00.000Z" }),
   );
   renderPage();
+  expect(await screen.findByText("mf-seed-batch-20261123-01")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Void manifest" })).not.toBeInTheDocument();
   expect(
-    await screen.findByText("mf-seed-batch-20261123-01")
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Void manifest" })
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Approve this manifest hash" })
+    screen.queryByRole("button", { name: "Approve this manifest hash" }),
   ).not.toBeInTheDocument();
 });
 
@@ -205,8 +182,8 @@ test("void posts to the void endpoint", async () => {
   await waitFor(() =>
     expect(mockApiPost).toHaveBeenCalledWith(
       "/discovery/manifests/mf-seed-batch-20261123-01/void",
-      {}
-    )
+      {},
+    ),
   );
 });
 
@@ -222,7 +199,7 @@ test("export downloads the canonical bytes through the authenticated blob endpoi
   fireEvent.click(button);
   await waitFor(() =>
     expect(mockApiGetBlobUrl).toHaveBeenCalledWith(
-      "/discovery/manifests/mf-seed-batch-20261123-01/export"
-    )
+      "/discovery/manifests/mf-seed-batch-20261123-01/export",
+    ),
   );
 });

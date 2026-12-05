@@ -21,8 +21,12 @@ jest.mock("firebase/auth", () => ({
   OAuthProvider: class AppleProvider {
     providerId: string;
     scopes: string[] = [];
-    constructor(providerId: string) { this.providerId = providerId; }
-    addScope(scope: string) { this.scopes.push(scope); }
+    constructor(providerId: string) {
+      this.providerId = providerId;
+    }
+    addScope(scope: string) {
+      this.scopes.push(scope);
+    }
   },
   signInWithPopup: jest.fn(),
   signInWithEmailAndPassword: jest.fn(),
@@ -43,7 +47,7 @@ function renderPage() {
         <Route path="/" element={<SignInPage />} />
         <Route path="/admin" element={<div>Admin Home</div>} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 }
 
@@ -81,7 +85,9 @@ test("owner-authorized Google sign-in checks the API session before navigation",
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   expect(await screen.findByText("Admin Home")).toBeInTheDocument();
   expect(mockPopupSignIn).toHaveBeenCalledWith({}, expect.any(GoogleAuthProvider));
-  expect(mockPopupSignIn.mock.calls[0][1].setCustomParameters).toHaveBeenCalledWith({ prompt: "select_account" });
+  expect(mockPopupSignIn.mock.calls[0][1].setCustomParameters).toHaveBeenCalledWith({
+    prompt: "select_account",
+  });
   expect(apiGet).toHaveBeenCalledWith("/admin/session");
 });
 
@@ -90,7 +96,10 @@ test("Apple sign-in uses Firebase's Apple web provider", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Continue with Apple" }));
   expect(await screen.findByText("Admin Home")).toBeInTheDocument();
   expect(mockPopupSignIn).toHaveBeenCalledWith({}, expect.any(OAuthProvider));
-  expect(mockPopupSignIn.mock.calls[0][1]).toMatchObject({ providerId: "apple.com", scopes: ["email", "name"] });
+  expect(mockPopupSignIn.mock.calls[0][1]).toMatchObject({
+    providerId: "apple.com",
+    scopes: ["email", "name"],
+  });
 });
 
 test("signed-in account without an admin grant is denied", async () => {
@@ -98,7 +107,7 @@ test("signed-in account without an admin grant is denied", async () => {
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "This account does not have admin access. Contact the admin owner."
+    "This account does not have admin access. Contact the admin owner.",
   );
   expect(screen.queryByText("Admin Home")).not.toBeInTheDocument();
   expect(screen.queryByText(/sensitive server detail/)).not.toBeInTheDocument();
@@ -115,14 +124,23 @@ test("a successful API response without an admin role does not enter the admin s
 test("an owner session response cannot admit a different Firebase session", async () => {
   let resolveOwnerCheck!: (session: { role: string }) => void;
   (apiGet as jest.Mock)
-    .mockImplementationOnce(() => new Promise((resolve) => { resolveOwnerCheck = resolve; }))
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOwnerCheck = resolve;
+        }),
+    )
     .mockRejectedValueOnce({ status: 403 });
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
-  await act(async () => { authObserver?.({ uid: "other-uid" }); });
+  await act(async () => {
+    authObserver?.({ uid: "other-uid" });
+  });
   expect(screen.getByRole("alert")).toHaveTextContent("This account does not have admin access.");
 
-  await act(async () => { resolveOwnerCheck({ role: "owner" }); });
+  await act(async () => {
+    resolveOwnerCheck({ role: "owner" });
+  });
   expect(screen.queryByText("Admin Home")).not.toBeInTheDocument();
 });
 
@@ -162,11 +180,16 @@ test.each([
 });
 
 test("provider cancellation is recoverable and not shown as an error", async () => {
-  mockPopupSignIn.mockRejectedValue({ code: "auth/popup-closed-by-user", message: "raw provider error" });
+  mockPopupSignIn.mockRejectedValue({
+    code: "auth/popup-closed-by-user",
+    message: "raw provider error",
+  });
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   await waitFor(() =>
-    expect(screen.getByRole("status")).toHaveTextContent("Sign-in was canceled. You can try again.")
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sign-in was canceled. You can try again.",
+    ),
   );
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.queryByText(/raw provider error/)).not.toBeInTheDocument();
@@ -174,7 +197,10 @@ test("provider cancellation is recoverable and not shown as an error", async () 
 
 test("provider failure displays a safe message without logging raw Firebase errors", async () => {
   const log = jest.spyOn(console, "log").mockImplementation(() => {});
-  mockPopupSignIn.mockRejectedValue({ code: "auth/operation-not-allowed", message: "raw provider detail" });
+  mockPopupSignIn.mockRejectedValue({
+    code: "auth/operation-not-allowed",
+    message: "raw provider detail",
+  });
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "Continue with Apple" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in couldn't be completed.");
@@ -199,6 +225,8 @@ test("email login errors are generic and do not expose Firebase text", async () 
   fireEvent.change(screen.getByLabelText("Email:"), { target: { value: "admin@example.com" } });
   fireEvent.change(screen.getByLabelText("Password:"), { target: { value: "wrong" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Email or password is incorrect."));
+  await waitFor(() =>
+    expect(screen.getByRole("alert")).toHaveTextContent("Email or password is incorrect."),
+  );
   expect(screen.queryByText(/raw Firebase detail/)).not.toBeInTheDocument();
 });
