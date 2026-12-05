@@ -32,15 +32,28 @@ host_actions = {
 if "logs:*" in host_actions or "logs:CreateLogGroup" not in host_actions:
     raise SystemExit("FAIL: host policy must grant explicit CloudWatch actions only")
 group_statement = next(
-    statement for statement in host_policy["Statement"] if statement["Sid"] == "PublishOnlyToBeerPassportProductionGroups"
+    statement for statement in host_policy["Statement"] if statement["Sid"] == "ManageOnlyBeerPassportProductionGroups"
 )
-expected_groups = {
-    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/server:*",
-    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/admin-api:*",
-    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/ssm-command-output:*",
+expected_group_arns = {
+    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/server",
+    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/admin-api",
+    "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/ssm-command-output",
 }
-if set(group_statement["Resource"]) != expected_groups:
-    raise SystemExit("FAIL: host log publishing policy is not limited to the three production groups")
+if set(group_statement["Action"]) != {"logs:CreateLogGroup", "logs:DescribeLogStreams"}:
+    raise SystemExit("FAIL: group-level permissions must use a separate statement")
+if set(group_statement["Resource"]) != expected_group_arns:
+    raise SystemExit("FAIL: group-level permissions must use exact production group ARNs")
+stream_statement = next(
+    statement for statement in host_policy["Statement"] if statement["Sid"] == "PublishToBeerPassportProductionStreams"
+)
+expected_stream_arns = {f"{arn}:*" for arn in expected_group_arns}
+if set(stream_statement["Action"]) != {"logs:CreateLogStream", "logs:PutLogEvents"}:
+    raise SystemExit("FAIL: stream-level permissions must use a separate statement")
+if set(stream_statement["Resource"]) != expected_stream_arns:
+    raise SystemExit("FAIL: stream-level permissions must be limited to streams in the three production groups")
+describe_groups = next(statement for statement in host_policy["Statement"] if statement["Sid"] == "DescribeLogGroupsForRunCommand")
+if describe_groups["Resource"] != "*" or describe_groups["Action"] != "logs:DescribeLogGroups":
+    raise SystemExit("FAIL: only DescribeLogGroups may use a wildcard resource")
 for filename in ("cloudtrail-cloudwatch-trust-policy.example.json", "cloudtrail-cloudwatch-logs-policy.example.json"):
     json.loads((ROOT / "docs/ci-cd" / filename).read_text())
 print("PASS: host and CloudTrail IAM examples are valid JSON and resource-scoped")

@@ -8,12 +8,23 @@
       "Resource": "*"
     },
     {
-      "Sid": "PublishOnlyToBeerPassportProductionGroups",
+      "Sid": "ManageOnlyBeerPassportProductionGroups",
       "Effect": "Allow",
       "Action": [
         "logs:CreateLogGroup",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/server",
+        "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/admin-api",
+        "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/ssm-command-output"
+      ]
+    },
+    {
+      "Sid": "PublishToBeerPassportProductionStreams",
+      "Effect": "Allow",
+      "Action": [
         "logs:CreateLogStream",
-        "logs:DescribeLogStreams",
         "logs:PutLogEvents"
       ],
       "Resource": [

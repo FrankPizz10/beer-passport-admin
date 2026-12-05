@@ -13,7 +13,7 @@ This runbook defines CloudWatch delivery for the app server, admin API, SSM Run 
 
 Create these groups and set retention **before** deploying containers or dispatching SSM commands. Inspect each exact group first; do not overwrite an existing group or retention setting without review. CloudTrail also needs an existing approved S3 bucket for trail files. Reuse an approved audit bucket if one exists; do not create a bucket or change its lifecycle/encryption settings as part of this logging setup without separate review.
 
-The app containers use `awslogs-create-group=false`; Docker cannot create a missing group. The SSM command output group is named explicitly in both deployment workflows. The host policy example is limited to the three host-produced groups. Its only wildcard resource is `logs:DescribeLogGroups`, which CloudWatch Logs does not support at resource level; all log publication and group creation actions are scoped to the three exact groups. The CloudTrail service role can create streams and put events only under the CloudTrail group's account/region stream prefix.
+The app containers use `awslogs-create-group=false`; Docker cannot create a missing group. The SSM command output group is named explicitly in both deployment workflows. The host policy example is limited to the three host-produced groups. Its only `Resource: "*"` permission is `logs:DescribeLogGroups`, which CloudWatch Logs does not support at resource level. Group-level actions use exact group ARNs; stream actions use the ARN suffix wildcard only to cover streams inside those exact groups. The CloudTrail service role can create streams and put events only under the CloudTrail group's account stream prefix.
 
 ## Review before applying
 
