@@ -5,7 +5,8 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_script="$repo/scripts/apply-server-runtime-role.sh"
 
 document_file="$repo/docs/ci-cd/ssm-apply-server-runtime-role-document.json"
-python3 - "$document_file" <<'PY'
+installer_document_file="$repo/docs/ci-cd/ssm-install-server-runtime-role-helper-document.json"
+python3 - "$document_file" "$installer_document_file" <<'PY'
 import json
 import sys
 
@@ -15,6 +16,17 @@ command = document["mainSteps"][0]["inputs"]["runCommand"]
 expected = "exec /bin/bash /opt/beerpassport-admin/apply-server-runtime-role.sh {{ Digest }} {{ SourceCommit }}"
 if command != [expected]:
     raise SystemExit("SSM runtime-role document must pass the raw digest and source commit")
+
+with open(sys.argv[2], encoding="utf-8") as source:
+    installer = json.load(source)
+commands = installer["mainSteps"][0]["inputs"]["runCommand"]
+script = "\n".join(commands)
+if "6f7095cac74cdf149e9be8b60a824ffb747a80cc/scripts/apply-server-runtime-role.sh" not in script:
+    raise SystemExit("SSM installer must fetch the reviewed helper from its fixed source commit")
+if "6eb213b4d70630dd5d3015aecb1095b8e50e91bcdfde7404da527db538cc64f4" not in script:
+    raise SystemExit("SSM installer must verify the reviewed helper checksum")
+if "/opt/beerpassport-admin/apply-server-runtime-role.sh" not in script:
+    raise SystemExit("SSM installer must install the helper to its fixed host path")
 PY
 release_workflow="$repo/.github/workflows/coordinated-release.yml"
 grep -Fq 'run_ssm BeerPassportApplyServerRuntimeRole 2 "$runtime_role_params"' "$release_workflow" || {
