@@ -28,6 +28,7 @@ const CRUMB_LABELS: Record<string, string> = {
   decisions: "Decision Audit",
   pairs: "Duplicate Pair",
   users: "Users",
+  analytics: "Analytics",
   admin: "Admin Accounts",
   accounts: "Accounts",
 };
@@ -219,6 +220,8 @@ const AdminLayout: React.FC = () => {
           <NavLink to="discovery/review-queue">Review Queue</NavLink>
           <NavLink to="discovery/batches">Batches</NavLink>
           <NavLink to="discovery/manifests">Manifests</NavLink>
+          <div className="nav-section">Product</div>
+          <NavLink to="analytics">Analytics</NavLink>
           <div className="nav-section">User Data</div>
           <NavLink to="users">Users</NavLink>
           {role === "owner" && (
