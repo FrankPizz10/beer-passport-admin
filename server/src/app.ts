@@ -25,6 +25,8 @@ import { createDiscoveryMatchRouter } from './routes/discoveryMatch';
 import { createDiscoveryDecisionsRouter } from './routes/discoveryDecisions';
 import { createDiscoveryImagesRouter, DiscoveryImageServices } from './routes/discoveryImages';
 import { createDiscoveryManifestsRouter } from './routes/discoveryManifests';
+import { createAnalyticsRouter } from './routes/analytics';
+import { AnalyticsDataClient, createGa4AnalyticsClient } from './analyticsClient';
 import { getDefaultPresigner, PresignGetUrl } from './imageStorage';
 import { sendError, notFound } from './errors';
 
@@ -42,6 +44,10 @@ export type AppDeps = {
   presignGetUrl?: PresignGetUrl | null;
   discoveryImageServices?: DiscoveryImageServices;
   discoveryManifestApproverIds?: number[];
+  // Injected GA4 Data API client for the analytics route. Undefined
+  // means "build the real client from the environment" (null when
+  // Analytics is not configured); tests inject a fake or null.
+  analyticsDataClient?: AnalyticsDataClient | null;
 };
 
 export const createApp = (deps: AppDeps = {}) => {
@@ -111,6 +117,12 @@ export const createApp = (deps: AppDeps = {}) => {
   api.use(createAdminRouter(prisma, deps.firebaseVerifier, deps.adminAccessWritePrisma !== undefined ? deps.adminAccessWritePrisma : getAdminAccessWritePrisma()));
   api.use(createImagesRouter(prisma, presignGetUrl));
   api.use(createImageApprovalsRouter(prisma, writePrisma));
+  // The GA4 client is null when GA4_PROPERTY_ID or a Google credential
+  // is missing; the analytics route then answers 503
+  // `analytics_not_configured` and everything else is unaffected.
+  const analyticsDataClient =
+    deps.analyticsDataClient !== undefined ? deps.analyticsDataClient : createGa4AnalyticsClient();
+  api.use(createAnalyticsRouter({ getClient: () => analyticsDataClient }));
   api.use(createDiscoveryRouter(prisma));
   api.use(createDiscoveryMatchRouter(prisma));
   api.use(createDiscoveryDecisionsRouter(prisma, discoveryWritePrisma));
