@@ -4,7 +4,7 @@ The coordinated workflow now targets the user-facing BeerPassport app server in 
 
 ## Verified design
 
-- Server source: `FrankPizz10/beer-passport-server`, current `release/2.0` head at review time `819f002fe98f486759ab55e9f2d2ef3929bdc70f`.
+- Server source: `FrankPizz10/beer-passport-server`, `release/2.0` was at `5b8f2cd` (PR #72) when these release notes were refreshed on 2026-12-05. This commit and its published app image are evidence that the current server supports host-provided runtime configuration; the workflow must still verify the exact branch head and image provenance at each release.
 - Server image: immutable `149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-api@sha256:…`, built and attested by `.github/workflows/publish-server-image.yml` from `release/2.0`.
 - Production host: Lightsail instance `beerpassport-prod`; PostgreSQL container `beerpassport-postgres-1`; shared Docker network `beerpassport-backend`.
 - App server: `beerpassport-server`, listens on `3000`, and `GET /health` reports `{ "ok": true, "db": "ok" }` only after a PostgreSQL `SELECT 1` succeeds.
@@ -15,12 +15,13 @@ The coordinated workflow now targets the user-facing BeerPassport app server in 
 ## Hard blockers verified before this change
 
 - Production currently has no `/etc/beerpassport/secrets/server.env` and no dedicated `beerpassport_server_runtime` PostgreSQL role.
-- The `prod/beerpassport/server` Secrets Manager value expected by the currently published app image is absent. `prod/beerpassport/backend-2026` contains `DATABASE_URL_COLLECTION_ADMIN_WRITE`; that credential is for another purpose and must never be reused for the app server.
-- The currently published image from `819f002` still expects the absent Secrets Manager value. The `BeerPassportCheckServerRuntime` preflight deliberately fails for it. A reviewed server runtime change must be merged to `release/2.0`, then both server and migration images must be rebuilt and attested from that exact new head.
+- `prod/beerpassport/backend-2026` contains `DATABASE_URL_COLLECTION_ADMIN_WRITE`; that credential is for another purpose and must never be reused for the app server. The host env file and dedicated role must be provisioned and verified before release.
+- The earlier `819f002` image expected a Secrets Manager value and is historical evidence only. It is not the image described by the current `release/2.0` head (`5b8f2cd`, PR [#72](https://github.com/FrankPizz10/beer-passport-server/pull/72)), whose published image supports host-provided runtime configuration. Do not use the older image or its secret requirement to assess current release readiness. The preflight still verifies compatibility of the exact image digest submitted for each release.
 - Route 53 currently has no `api.beer-passport.com` record. The workflow checks that the name resolves to `52.6.11.3` before it runs migrations. Create that A record only through the separately approved production DNS change process.
+- The approved [2026-10-27 deployment proposal](https://docs.google.com/document/d/1F39tiIZQw0vbQNoMV-AKW6kdKRRn3ebgGSGFncVGRVA/edit) makes recovered user-data continuity and restore readiness part of the plan. Before any production migration, confirm that the EFS recovery and Firebase inventory are complete, the preserved user tables and catalog IDs/counts have been verified on the production database, and the planned restore test has passed. A recent Lightsail snapshot by itself does not satisfy these data-continuity or restore-readiness requirements.
 - No non-production host/database rehearsal has demonstrated this new app-container workflow. The existing admin API coordinated workflow was not evidence that the app server was deployed.
 
-These conditions are release blockers. The workflow and scripts are not a substitute for the required runtime role, secret file, DNS, SSM documents/permissions, or rehearsal. The workflow must remain disabled until they are all verified.
+These conditions are release blockers. The workflow and scripts are not a substitute for the required runtime role, secret file, verified data continuity and restore readiness, DNS, SSM documents/permissions, or rehearsal. The workflow must remain disabled until they are all verified.
 
 ## Required one-time setup (outside this PR, separately approved)
 
@@ -33,6 +34,7 @@ These conditions are release blockers. The workflow and scripts are not a substi
 7. Add the Route 53 A record `api.beer-passport.com -> 52.6.11.3` through the approved DNS change. Verify public DNS has converged before dispatch. No DNS change is made by this PR.
 8. Configure and verify the protected `production` environment with the required reviewer and no administrator bypass. Set `BP_AUTO_DEPLOY_ENABLED` to false before coordinated production releases. Keep `BP_COORDINATED_RELEASE_ENABLED` unset/false until the rehearsal passes.
 9. Rehearse deployment and rollback on disposable infrastructure. A Lightsail snapshot alone does not establish that PostgreSQL restore or application rollback is safe.
+10. Before any production migration, close the deployment proposal's continuity gate: verify the recovered EFS user data and Firebase Auth/Firestore inventory against the production rows and preserved IDs, confirm the data remains intact, and record a successful restore test using the planned restore procedure. Keep the EFS source and Firebase project frozen until that verification is complete. Do not infer continuity from application health or snapshot availability.
 
 ## Release sequence
 
