@@ -3,6 +3,25 @@
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_script="$repo/scripts/apply-server-runtime-role.sh"
+
+document_file="$repo/docs/ci-cd/ssm-apply-server-runtime-role-document.json"
+python3 - "$document_file" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    document = json.load(source)
+command = document["mainSteps"][0]["inputs"]["runCommand"]
+expected = "exec /bin/bash /opt/beerpassport-admin/apply-server-runtime-role.sh {{ Digest }} {{ SourceCommit }}"
+if command != [expected]:
+    raise SystemExit("SSM runtime-role document must pass the raw digest and source commit")
+PY
+release_workflow="$repo/.github/workflows/coordinated-release.yml"
+grep -Fq 'run_ssm BeerPassportApplyServerRuntimeRole 2 "$runtime_role_params"' "$release_workflow" || {
+  echo "Coordinated release must use runtime-role SSM document version 2" >&2
+  exit 1
+}
+echo "PASS: runtime-role SSM argument contract and document version"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/host/docs/ci-cd" "$tmp/home"
