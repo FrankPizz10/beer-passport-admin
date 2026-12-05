@@ -120,6 +120,11 @@ jobs:
           current_head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk 'NR == 1 {print $1}')"
           [[ "$current_head" == "$BACKEND_COMMIT" ]] || { echo "release/2.0 advanced during migration; do not deploy this image" >&2; exit 1; }
           run_ssm BeerPassportDeployServer 1 "$server_params"
+      - name: Check out release verification script
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
       - name: Verify public app and existing admin routes
         run: |
           set -euo pipefail

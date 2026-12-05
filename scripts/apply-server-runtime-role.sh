@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROLE_SQL_DIR="${BP_SERVER_ROLE_SQL_DIR:-${SCRIPT_DIR}/../docs/ci-cd}"
+ROLE_SQL_DIR="${BP_SERVER_ROLE_SQL_DIR:-${SCRIPT_DIR}/docs/ci-cd}"
 MIGRATION_ENV_FILE="${BP_MIGRATION_ENV_FILE:-/etc/beerpassport/secrets/migration.env}"
 SERVER_ENV_FILE="${BP_SERVER_ENV_FILE:-/etc/beerpassport/secrets/server.env}"
 MIGRATION_HOME="${BP_MIGRATION_HOME:-/opt/beerpassport-admin}"
@@ -23,6 +23,7 @@ for file in "$MIGRATION_ENV_FILE" "$SERVER_ENV_FILE"; do
 done
 
 for entry in \
+  "server-runtime-role-bootstrap.sql:d979842fec58f70d33bfa5fe000413adbf89f2f9f5eca0a07137c6884ba7df45" \
   "server-runtime-role.sql:69c430da97428b75ae1675047bc9e838212846719dcede4591783ef6f2f87e07" \
   "verify-server-runtime-role.sql:c2e72ef2ed7f5695d1d3b4fba0a4059cd37b019be89475667f9e821d40614c21"; do
   name="${entry%%:*}"

@@ -2,11 +2,14 @@
 # Mocked test for pinned post-migration database grants; never contacts AWS/DB.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-script="$repo/scripts/apply-server-runtime-role.sh"
+source_script="$repo/scripts/apply-server-runtime-role.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/bin" "$tmp/sql" "$tmp/home"
-cp "$repo/docs/ci-cd/server-runtime-role.sql" "$repo/docs/ci-cd/verify-server-runtime-role.sql" "$tmp/sql/"
+mkdir -p "$tmp/bin" "$tmp/host/docs/ci-cd" "$tmp/home"
+cp "$source_script" "$tmp/host/apply-server-runtime-role.sh"
+script="$tmp/host/apply-server-runtime-role.sh"
+cp "$repo/docs/ci-cd/server-runtime-role-bootstrap.sql" "$repo/docs/ci-cd/server-runtime-role.sql" \
+  "$repo/docs/ci-cd/verify-server-runtime-role.sql" "$tmp/host/docs/ci-cd/"
 
 cat > "$tmp/bin/stat" <<'MOCK'
 #!/usr/bin/env bash
@@ -48,7 +51,9 @@ cat > "$tmp/bin/ecr-login" <<'MOCK'
 #!/usr/bin/env bash
 echo login >> "$MOCK_STATE/order"
 MOCK
-chmod +x "$tmp/bin/"*
+  chmod +x "$tmp/bin/"*
+cp "$tmp/bin/ecr-login" "$tmp/host/ecr-login.py"
+chmod +x "$tmp/host/ecr-login.py"
 
 write_env() {
   printf 'DATABASE_URL=postgresql://migration_user:disposable@beerpassport-postgres-1:5432/beerpassport?schema=public\n' > "$tmp/migration.env"
@@ -66,8 +71,7 @@ run_case() {
   rm -f "$tmp/state/order"
   PATH="$tmp/bin:$PATH" \
     BP_MIGRATION_ENV_FILE="$tmp/migration.env" BP_SERVER_ENV_FILE="$tmp/server.env" \
-    BP_SERVER_ROLE_SQL_DIR="$tmp/sql" BP_MIGRATION_HOME="$tmp/home" \
-    BP_ECR_LOGIN="$tmp/bin/ecr-login" MOCK_STATE="$tmp/state" \
+    BP_MIGRATION_HOME="$tmp/home" MOCK_STATE="$tmp/state" \
     MOCK_MIGRATION_ENV="$tmp/migration.env" MOCK_SERVER_ENV="$tmp/server.env" \
     MOCK_COMMIT="$commit_label" MOCK_FAIL="$failure" \
     bash "$script" sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
@@ -89,6 +93,6 @@ echo "PASS: verifier failure blocks deploy and hides command output"
 if [[ "$(run_case "" cccccccccccccccccccccccccccccccccccccccc)" -eq 0 ]]; then echo "FAIL: mismatched migration image source was accepted" >&2; exit 1; fi
 echo "PASS: migration image commit must match reviewed source"
 
-echo "tampered" >> "$tmp/sql/server-runtime-role.sql"
+echo "tampered" >> "$tmp/host/docs/ci-cd/server-runtime-role.sql"
 if [[ "$(run_case "" bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: modified pinned grants were accepted" >&2; exit 1; fi
 echo "PASS: SQL checksum drift is rejected"
