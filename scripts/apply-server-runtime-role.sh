@@ -90,7 +90,26 @@ revision="$(docker image inspect --format '{{index .Config.Labels "org.openconta
 if ! docker run --rm --interactive --network "$SERVER_NETWORK" --env-file "$MIGRATION_ENV_FILE" \
   "$ref" db execute --stdin --schema prisma/schema.prisma \
   < "${ROLE_SQL_DIR}/server-runtime-role.sql" >"$output" 2>&1; then
-  echo "Reviewed server runtime database grants failed" >&2
+  sqlstate="$(python3 - "$output" <<'PY'
+import re
+import sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8", errors="replace") as source:
+        diagnostic = source.read()
+except OSError:
+    diagnostic = ""
+
+match = re.search(r"\bSQLSTATE\b\s*[:=]?\s*([0-9A-Z]{5})\b", diagnostic, re.IGNORECASE)
+if match:
+    print(match.group(1).upper())
+PY
+)"
+  if [[ "$sqlstate" =~ ^[0-9A-Z]{5}$ ]]; then
+    echo "Reviewed server runtime database grants failed (SQLSTATE ${sqlstate})" >&2
+  else
+    echo "Reviewed server runtime database grants failed" >&2
+  fi
   exit 1
 fi
 if ! docker run --rm --interactive --network "$SERVER_NETWORK" --env-file "$SERVER_ENV_FILE" \

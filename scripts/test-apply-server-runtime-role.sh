@@ -50,7 +50,7 @@ case "$1" in
     if [[ "$*" == *"--env-file $MOCK_MIGRATION_ENV"* ]]; then
       [[ "$input" == *"GRANT SELECT, INSERT ON TABLE public.api_keys"* ]] || exit 3
       echo grant >> "$MOCK_STATE/order"
-      [[ "$MOCK_FAIL" != grant ]] || exit 5
+      [[ "$MOCK_FAIL" != grant ]] || { echo 'Error: SQLSTATE: 42501; DATABASE_URL=must-not-appear' >&2; exit 5; }
     elif [[ "$*" == *"--env-file $MOCK_SERVER_ENV"* ]]; then
       [[ -f "$MOCK_STATE/order" ]] && grep -qx grant "$MOCK_STATE/order" || exit 4
       [[ "$input" == *'DO $verify$'* ]] || exit 3
@@ -108,6 +108,11 @@ if [[ "$(run_case verify bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; th
 grep -q 'privilege verification failed' "$tmp/output"
 ! grep -q 'never-log-this' "$tmp/output"
 echo "PASS: verifier failure blocks deploy and hides command output"
+
+if [[ "$(run_case grant bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: failed grant was accepted" >&2; exit 1; fi
+grep -q 'grants failed (SQLSTATE 42501)' "$tmp/output"
+! grep -q 'must-not-appear' "$tmp/output"
+echo "PASS: grant failures expose only a recognized SQLSTATE"
 
 if [[ "$(run_case "" cccccccccccccccccccccccccccccccccccccccc)" -eq 0 ]]; then echo "FAIL: mismatched migration image source was accepted" >&2; exit 1; fi
 echo "PASS: migration image commit must match reviewed source"
