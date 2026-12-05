@@ -21,6 +21,9 @@ import express from 'express';
 import request from 'supertest';
 import { createAnalyticsRouter } from './analytics';
 import { Ga4ReportRequest } from '../analyticsCore';
+import { installRequestLogging } from '../observability';
+
+afterEach(() => jest.restoreAllMocks());
 
 // Fake GA4 Data API client. The totals report (dimensions eventName +
 // date) returns per-day counts; a breakdown report (dimensions
@@ -62,6 +65,7 @@ const makeClient = (opts: { failTotals?: boolean; failBreakdowns?: boolean } = {
 
 const subject = (client: any, opts: { now?: Date; timeZone?: string } = {}) => {
   const app = express();
+  installRequestLogging(app);
   app.use(createAnalyticsRouter({
     getClient: () => client,
     now: () => opts.now ?? new Date('2026-12-05T12:00:00Z'),
@@ -133,9 +137,14 @@ it('answers 503 analytics_not_configured when the GA4 client is absent', async (
 
 it('answers 503 when the totals report fails upstream', async () => {
   const client = makeClient({ failTotals: true });
+  const errors: string[] = [];
+  jest.spyOn(console, 'error').mockImplementation((...args: any[]) => { errors.push(String(args[0])); });
   const res = await request(subject(client)).get('/admin/analytics/summary');
   expect(res.status).toBe(503);
   expect(res.body.error.code).toBe('service_unavailable');
+  const record = JSON.parse(errors.find((line) => line.includes('"event":"application_error"'))!);
+  expect(record.requestId).not.toBe('unknown');
+  expect(record.error.message).toBe('upstream down');
 });
 
 it('degrades a failed breakdown to unavailable instead of failing the summary', async () => {

@@ -17,6 +17,7 @@
 // docs/ANALYTICS.md) are reported as unavailable, never as empty
 // data, and never fail the whole summary.
 import { Router, Request, Response } from 'express';
+import { logCaughtError } from '../observability';
 import { ApiError, invalidParameter, sendError, serviceUnavailable } from '../errors';
 import {
   ANALYTICS_CACHE_TTL_MS,
@@ -82,7 +83,7 @@ export const createAnalyticsRouter = (deps: AnalyticsRouterDeps) => {
         try {
           timeZone = resolveAnalyticsTimezone(deps.timeZone);
         } catch (e) {
-          console.error('Analytics timezone is not configured correctly', e);
+          logCaughtError(e, String(res.locals.requestId || 'unknown'));
           throw new ApiError(503, 'service_unavailable', INVALID_TIMEZONE_MESSAGE, {
             code: 'analytics_not_configured',
           });
@@ -108,7 +109,7 @@ export const createAnalyticsRouter = (deps: AnalyticsRouterDeps) => {
         try {
           totalsReport = await client.runReport(totals);
         } catch (e) {
-          console.error('Analytics totals report failed', e);
+          logCaughtError(e, String(res.locals.requestId || 'unknown'));
           throw serviceUnavailable('Analytics data is temporarily unavailable.');
         }
         const mapped = mapTotalsReport(totalsReport);
@@ -123,7 +124,7 @@ export const createAnalyticsRouter = (deps: AnalyticsRouterDeps) => {
             // failure) degrades this breakdown only. The reason shown
             // to the admin is generic; the upstream detail stays in
             // the server log and never reaches the browser.
-            console.error(`Analytics breakdown report failed for ${event}`, e);
+            logCaughtError(e, String(res.locals.requestId || 'unknown'));
             breakdownsUnavailable.push({
               event,
               reason:

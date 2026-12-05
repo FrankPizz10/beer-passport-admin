@@ -44,3 +44,11 @@ if set(group_statement["Resource"]) != expected_groups:
 for filename in ("cloudtrail-cloudwatch-trust-policy.example.json", "cloudtrail-cloudwatch-logs-policy.example.json"):
     json.loads((ROOT / "docs/ci-cd" / filename).read_text())
 print("PASS: host and CloudTrail IAM examples are valid JSON and resource-scoped")
+
+analytics = (ROOT / "server/src/routes/analytics.ts").read_text(encoding="utf-8")
+if "console.error" in analytics or analytics.count("logCaughtError(e, String(res.locals.requestId || 'unknown'))") != 3:
+    raise SystemExit("FAIL: analytics route errors must use the sanitized request-aware logger")
+deploy = (ROOT / "scripts/deploy-api.sh").read_text(encoding="utf-8")
+if 'console.error("Database readiness query failed")' not in deploy or "console.error(e.message)" in deploy:
+    raise SystemExit("FAIL: API database smoke check must not expose raw Prisma error details")
+print("PASS: analytics errors and deployment database failures use privacy-safe logging")

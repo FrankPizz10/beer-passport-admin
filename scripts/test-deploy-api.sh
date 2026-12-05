@@ -55,6 +55,9 @@ for failure in run network health store database; do
 done
 
 # --- ECR scenarios -------------------------------------------------------
+grep -Fq 'console.error("Database readiness query failed")' "$script" || { echo "FAIL: database smoke check must use a generic error message" >&2; exit 1; }
+if grep -Fq 'console.error(e.message)' "$script"; then echo "FAIL: database smoke check exposes Prisma error details" >&2; exit 1; fi
+
 # A stub login helper stands in for scripts/ecr-login.py (BP_ECR_LOGIN).
 cat > "$tmp/bin/ecr-login-stub" <<'MOCK'
 #!/usr/bin/env bash
