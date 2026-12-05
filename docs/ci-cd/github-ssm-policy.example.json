@@ -7,6 +7,10 @@
       "Action": "ssm:SendCommand",
       "Resource": [
         "arn:aws:ssm:us-east-1:149290600858:document/BeerPassportDeployAdmin",
+        "arn:aws:ssm:us-east-1:149290600858:document/BeerPassportCheckServerRuntime",
+        "arn:aws:ssm:us-east-1:149290600858:document/BeerPassportApplyServerRuntimeRole",
+        "arn:aws:ssm:us-east-1:149290600858:document/BeerPassportDeployServer",
+        "arn:aws:ssm:us-east-1:149290600858:document/BeerPassportMigrateAdmin",
         "arn:aws:ssm:us-east-1:149290600858:managed-instance/REPLACE_WITH_EXACT_MANAGED_NODE_ID"
       ]
     },

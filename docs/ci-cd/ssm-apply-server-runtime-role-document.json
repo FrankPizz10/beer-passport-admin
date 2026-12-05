@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Apply and verify the pinned BeerPassport app-server PostgreSQL grants after migrations",
+  "parameters": {
+    "Digest": {
+      "type": "String",
+      "allowedPattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "SourceCommit": {
+      "type": "String",
+      "allowedPattern": "^[0-9a-f]{40}$"
+    }
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "applyAndVerifyServerRole",
+      "inputs": {
+        "timeoutSeconds": "600",
+        "runCommand": [
+          "exec /bin/bash /opt/beerpassport-admin/apply-server-runtime-role.sh 149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@{{ Digest }} {{ SourceCommit }}"
+        ]
+      }
+    }
+  ]
+}
