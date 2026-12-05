@@ -21,9 +21,9 @@ with open(sys.argv[2], encoding="utf-8") as source:
     installer = json.load(source)
 commands = installer["mainSteps"][0]["inputs"]["runCommand"]
 script = "\n".join(commands)
-if "6f7095cac74cdf149e9be8b60a824ffb747a80cc/scripts/apply-server-runtime-role.sh" not in script:
+if "60b0dbb7663837fb8be40f77aa035bc955b11f77/scripts/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must fetch the reviewed helper from its fixed source commit")
-if "6eb213b4d70630dd5d3015aecb1095b8e50e91bcdfde7404da527db538cc64f4" not in script:
+if "0a8c9c2e269cf0c0d168458415ccf011b1ff622769bbe9c23b03c21cb576e527" not in script:
     raise SystemExit("SSM installer must verify the reviewed helper checksum")
 if "/opt/beerpassport-admin/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must install the helper to its fixed host path")
@@ -63,6 +63,7 @@ case "$1" in
       [[ "$input" == *"GRANT SELECT, INSERT ON TABLE public.api_keys"* ]] || exit 3
       echo grant >> "$MOCK_STATE/order"
       [[ "$MOCK_FAIL" != grant ]] || { echo 'Error: Raw query failed. Code: `42501`. Message: `permission denied`; DATABASE_URL=must-not-appear' >&2; exit 5; }
+      [[ "$MOCK_FAIL" != prisma ]] || { echo 'PrismaClientKnownRequestError: Code: P2010; meta: { code: 42501, message: permission denied }; DATABASE_URL=prisma-secret-must-not-appear' >&2; exit 5; }
     elif [[ "$*" == *"--env-file $MOCK_SERVER_ENV"* ]]; then
       [[ -f "$MOCK_STATE/order" ]] && grep -qx grant "$MOCK_STATE/order" || exit 4
       [[ "$input" == *'DO $verify$'* ]] || exit 3
@@ -125,6 +126,11 @@ if [[ "$(run_case grant bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; the
 grep -q 'grants failed (SQLSTATE 42501)' "$tmp/output"
 ! grep -q 'must-not-appear' "$tmp/output"
 echo "PASS: grant failures expose only a recognized SQLSTATE"
+
+if [[ "$(run_case prisma bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: Prisma P2010 grant failure was accepted" >&2; exit 1; fi
+grep -q 'grants failed (Prisma P2010; SQLSTATE 42501)' "$tmp/output"
+! grep -q 'prisma-secret-must-not-appear\|permission denied\|meta:' "$tmp/output"
+echo "PASS: Prisma P2010 and SQLSTATE diagnostics are retained without raw output"
 
 if [[ "$(run_case "" cccccccccccccccccccccccccccccccccccccccc)" -eq 0 ]]; then echo "FAIL: mismatched migration image source was accepted" >&2; exit 1; fi
 echo "PASS: migration image commit must match reviewed source"
