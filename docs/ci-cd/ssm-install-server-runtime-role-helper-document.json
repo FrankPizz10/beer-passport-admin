@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Install the checksum-pinned BeerPassport server runtime-role helper",
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "installPinnedRuntimeRoleHelper",
+      "inputs": {
+        "timeoutSeconds": "120",
+        "runCommand": [
+          "set -eu",
+          "tmp=\"$(mktemp /opt/beerpassport-admin/apply-server-runtime-role.sh.XXXXXX)\"",
+          "trap 'rm -f \"$tmp\"' 0",
+          "curl --fail --silent --show-error --location --max-time 60 --output \"$tmp\" 'https://raw.githubusercontent.com/FrankPizz10/beer-passport-admin/6f7095cac74cdf149e9be8b60a824ffb747a80cc/scripts/apply-server-runtime-role.sh'",
+          "printf '%s  %s\\n' '6eb213b4d70630dd5d3015aecb1095b8e50e91bcdfde7404da527db538cc64f4' \"$tmp\" | sha256sum --check --status -",
+          "install --owner=root --group=root --mode=0755 \"$tmp\" /opt/beerpassport-admin/apply-server-runtime-role.sh",
+          "echo 'Installed pinned runtime-role helper.'"
+        ]
+      }
+    }
+  ]
+}

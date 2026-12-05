@@ -146,6 +146,7 @@ jobs:
           python3 -m json.tool docs/ci-cd/ssm-sync-server-runtime-secret-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/ssm-provision-server-runtime-secret-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/ssm-apply-server-runtime-role-document.json >/dev/null
+          python3 -m json.tool docs/ci-cd/ssm-install-server-runtime-role-helper-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/ssm-deploy-server-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/lightsail-server-runtime-secret-read-policy.example.json >/dev/null
           python3 -m json.tool docs/ci-cd/beerpassport-cloudwatch-host-policy.example.json >/dev/null
