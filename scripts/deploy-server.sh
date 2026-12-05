@@ -115,11 +115,93 @@ OLD_RENAMED=0
 NEW_STARTED=0
 CADDY_CHANGED=0
 CADDY_BACKUP="${SERVER_HOME}/Caddyfile.pre-server-release"
+START_ERROR="${TEMP_DOCKER_CONFIG}/server-create.stderr"
+
+report_startup_diagnostics() {
+  # Read only the candidate's state and a bounded log tail. Never print raw
+  # Docker errors or app logs, which may contain environment values.
+  python3 - "$APP_CONTAINER" "$START_ERROR" <<'PY'
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+container, start_error = sys.argv[1:]
+
+def docker_output(*args):
+    try:
+        result = subprocess.run(
+            ["docker", *args, container],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+            timeout=4,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+state = docker_output(
+    "inspect", "--format",
+    "{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.RestartCount}}",
+)
+match = re.fullmatch(
+    r"(created|running|paused|restarting|removing|exited|dead) ([0-9]{1,3}) (true|false) ([0-9]{1,9})",
+    (state or "").strip(),
+)
+if match:
+    status, code, oom, restarts = match.groups()
+    print(f"Startup container: state={status} exit={code} oom={oom} restarts={restarts}")
+else:
+    print("Startup container state unavailable.")
+
+logs = docker_output("logs", "--tail", "80")
+if logs is None:
+    print("Startup logs unavailable from Docker.")
+
+try:
+    with Path(start_error).open("rb") as error_file:
+        launch_error = error_file.read(65536).decode("utf-8", errors="replace")
+except OSError:
+    launch_error = ""
+
+output = (logs or "") + "\n" + launch_error
+markers = {
+    "BeerPassport server runtime environment is configured": "Runtime environment validated",
+    "Missing required BeerPassport server environment variables": "Runtime environment validation failed",
+    "PostgreSQL is reachable": "Startup PostgreSQL query passed",
+    "PostgreSQL readiness check": "Startup PostgreSQL query failed",
+    '"event":"server_started"': "HTTP listener started",
+    "Failed to parse private key": "Firebase private key parsing failed",
+    "ERR_OSSL": "OpenSSL initialization failed",
+    "MODULE_NOT_FOUND": "Node.js module loading failed",
+    "ERR_DLOPEN_FAILED": "Node.js native module loading failed",
+    "PrismaClientInitializationError": "Prisma client initialization failed",
+    "libssl": "OpenSSL library was mentioned",
+    "EADDRINUSE": "App listen address already in use",
+    "unknown log opt": "Docker rejected a logging option",
+    "failed to initialize logging driver": "Docker logging driver initialization failed",
+}
+matches = [label for marker, label in markers.items() if marker in output]
+codes = sorted(set(re.findall(r"\bP[0-9]{4}\b", output)))[:8]
+for label in matches:
+    print(f"Startup diagnostic: {label}")
+for code in codes:
+    print(f"Startup diagnostic: Prisma {code}")
+if not matches and not codes:
+    print("No recognized startup markers were available.")
+PY
+}
+
 cleanup() {
   status=$?
   trap - EXIT ERR
   if [ "$status" -ne 0 ]; then
     echo "Server deployment failed; restoring prior app and Caddy configuration." >&2
+    if [ "$NEW_STARTED" = 1 ]; then
+      report_startup_diagnostics >&2 || true
+    fi
     if [ "$CADDY_CHANGED" = 1 ] && [ -f "$CADDY_BACKUP" ]; then
       cat "$CADDY_BACKUP" > "$CADDYFILE" || true
       docker exec "$CADDY_CONTAINER" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || true
@@ -160,7 +242,7 @@ docker run -d \
   --log-driver awslogs \
   --log-opt "awslogs-region=${AWS_REGION}" \
   --log-opt "awslogs-group=${CLOUDWATCH_LOG_GROUP}" \
-  --log-opt "awslogs-stream-prefix=beerpassport-server" \
+  --log-opt 'tag=beerpassport-server/{{.FullID}}' \
   --log-opt awslogs-create-group=false \
   --log-opt mode=non-blocking \
   --log-opt max-buffer-size=4m \
@@ -169,7 +251,7 @@ docker run -d \
   -p "127.0.0.1:${SERVER_PORT}:${SERVER_PORT}" \
   --memory 512m \
   --label "com.beerpassport.source-commit=${SOURCE_COMMIT}" \
-  "$IMAGE_REF" >/dev/null
+  "$IMAGE_REF" >/dev/null 2>"$START_ERROR" || fail "Docker could not start the candidate server container"
 
 healthy=0
 for attempt in $(seq 1 "$HEALTH_TRIES"); do

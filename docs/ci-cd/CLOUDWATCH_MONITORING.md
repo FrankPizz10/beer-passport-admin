@@ -98,7 +98,9 @@ Do not run any of these commands as part of application deployment.
 
 Both API containers write newline-delimited JSON to stdout/stderr. Request records contain a generated request ID, method, Express route template (not the raw URL), status, duration, and service/event names. Application and Prisma warn/error records contain the request ID where available and the Prisma client role. The logger does not record bodies, headers, query strings, SQL statements, API keys, or environment values. Prisma query logging stays disabled. Docker uses non-blocking delivery with a 4 MiB buffer so a transient CloudWatch interruption does not block request handling.
 
-The server and admin API streams use the prefix `beerpassport-server` and `beerpassport-admin-api` respectively. SSM stream names follow `CommandID/InstanceID/PluginID/stdout` and `CommandID/InstanceID/PluginID/stderr`; a stream is created only when that stream has output. The AWS SSM output is uploaded periodically, so it can lag the command by up to the service's upload interval.
+App server stream names are `beerpassport-server/<full container ID>`, using Docker Engine's [logging tag option](https://docs.docker.com/engine/logging/drivers/awslogs/#tag). The admin API uses the `beerpassport-admin-api` prefix. SSM stream names follow `CommandID/InstanceID/PluginID/stdout` and `CommandID/InstanceID/PluginID/stderr`; a stream is created only when that stream has output. The AWS SSM output is uploaded periodically, so it can lag the command by up to the service's upload interval.
+
+If the candidate app fails deployment, the server deploy helper reports its Docker state, exit code, OOM status, restart count, and recognized startup markers to the release command's stderr before removing the candidate. If Docker cannot read the log cache, the helper reports the available state and that the logs were unavailable. Use the SSM invocation result or its CloudWatch stderr stream for these diagnostics.
 
 ## Verification after approved setup/deployment
 
