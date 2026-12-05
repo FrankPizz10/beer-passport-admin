@@ -4,12 +4,13 @@ import {
   mapBreakdownReport,
   mapTotalsReport,
   parseAnalyticsRange,
+  resolveAnalyticsTimezone,
 } from './analyticsCore';
 
 describe('parseAnalyticsRange', () => {
   const now = new Date('2026-12-05T12:00:00Z');
   it('defaults to 30 days ending today', () => {
-    expect(parseAnalyticsRange(undefined, now)).toEqual({ days: 30, startDate: '2026-11-06', endDate: '2026-12-05' });
+    expect(parseAnalyticsRange(undefined, now)).toEqual({ days: 30, startDate: '2026-11-06', endDate: '2026-12-05', timeZone: 'UTC' });
   });
   it('accepts 7 and 90', () => {
     expect(parseAnalyticsRange('7', now).startDate).toBe('2026-11-29');
@@ -19,6 +20,56 @@ describe('parseAnalyticsRange', () => {
     for (const bad of ['15', '0', '-7', 'abc', 31, 1.5]) {
       expect(() => parseAnalyticsRange(bad as never, now)).toThrow('days must be one of 7, 30, 90');
     }
+  });
+});
+
+describe('parseAnalyticsRange in a property timezone', () => {
+  // 02:00 UTC is still the previous evening in New York (EST, UTC-5),
+  // so the range must end on Dec 4, not on the UTC date Dec 5.
+  it('ends the range on the previous local day before the UTC boundary (America/New_York)', () => {
+    expect(parseAnalyticsRange(7, new Date('2026-12-05T02:00:00Z'), 'America/New_York')).toEqual({
+      days: 7, startDate: '2026-11-28', endDate: '2026-12-04', timeZone: 'America/New_York',
+    });
+  });
+  // 06:00 UTC is 01:00 the same morning in New York, so the range
+  // ends on Dec 5.
+  it('ends the range on the same local day after the UTC boundary (America/New_York)', () => {
+    expect(parseAnalyticsRange(7, new Date('2026-12-05T06:00:00Z'), 'America/New_York')).toEqual({
+      days: 7, startDate: '2026-11-29', endDate: '2026-12-05', timeZone: 'America/New_York',
+    });
+  });
+  // Sydney is AEDT (UTC+11) in December: 14:00 UTC on Dec 4 is
+  // 01:00 on Dec 5 locally, so the range ends on Dec 5.
+  it('ends the range on the next local day in a positive-offset zone (Australia/Sydney)', () => {
+    expect(parseAnalyticsRange(7, new Date('2026-12-04T14:00:00Z'), 'Australia/Sydney')).toEqual({
+      days: 7, startDate: '2026-11-29', endDate: '2026-12-05', timeZone: 'Australia/Sydney',
+    });
+  });
+  // 13:30 UTC on Dec 5 is 00:30 on Dec 6 in Sydney.
+  it('crosses into the next local day late in the UTC day (Australia/Sydney)', () => {
+    expect(parseAnalyticsRange(30, new Date('2026-12-05T13:30:00Z'), 'Australia/Sydney')).toEqual({
+      days: 30, startDate: '2026-11-07', endDate: '2026-12-06', timeZone: 'Australia/Sydney',
+    });
+  });
+  it('defaults to UTC when no timezone is given', () => {
+    // 02:00 UTC is Dec 5 in UTC, so the range ends Dec 5.
+    expect(parseAnalyticsRange(7, new Date('2026-12-05T02:00:00Z'))).toEqual({
+      days: 7, startDate: '2026-11-29', endDate: '2026-12-05', timeZone: 'UTC',
+    });
+  });
+});
+
+describe('resolveAnalyticsTimezone', () => {
+  it('returns UTC for undefined and empty input', () => {
+    expect(resolveAnalyticsTimezone(undefined)).toBe('UTC');
+    expect(resolveAnalyticsTimezone('')).toBe('UTC');
+  });
+  it('passes a valid IANA name through unchanged', () => {
+    expect(resolveAnalyticsTimezone('America/New_York')).toBe('America/New_York');
+  });
+  it('throws for an invalid timezone name', () => {
+    expect(() => resolveAnalyticsTimezone('Not/AZone')).toThrow('Invalid GA4_TIMEZONE');
+    expect(() => parseAnalyticsRange(7, new Date('2026-12-05T12:00:00Z'), 'Not/AZone')).toThrow('Invalid GA4_TIMEZONE');
   });
 });
 

@@ -29,6 +29,12 @@ export type Ga4ClientConfig = {
   privateKey?: string;
   projectId?: string;
   googleApplicationCredentials?: string;
+  // IANA name of the GA4 property reporting timezone (GA4_TIMEZONE).
+  // Not used by the Data API client itself — GA4 interprets the
+  // submitted dates in the property zone — but the route needs the
+  // same value to compute the range bounds, so the config is read
+  // once here and passed to the router by app.ts.
+  timeZone?: string;
 };
 
 export const readGa4ClientConfig = (env: NodeJS.ProcessEnv = process.env): Ga4ClientConfig => ({
@@ -37,6 +43,7 @@ export const readGa4ClientConfig = (env: NodeJS.ProcessEnv = process.env): Ga4Cl
   privateKey: env.FIREBASE_PRIVATE_KEY,
   projectId: env.FIREBASE_PROJECT_ID,
   googleApplicationCredentials: env.GOOGLE_APPLICATION_CREDENTIALS,
+  timeZone: env.GA4_TIMEZONE,
 });
 
 // A client can be built when the property id is known AND a Google

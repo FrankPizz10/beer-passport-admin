@@ -83,24 +83,76 @@ export const ANALYTICS_DEFAULT_DAYS = 30;
 // per TTL window, each costing only a few tokens (see docs/ANALYTICS.md).
 export const ANALYTICS_CACHE_TTL_MS = 15 * 60 * 1000;
 
-export type AnalyticsRange = { days: number; startDate: string; endDate: string };
+export type AnalyticsRange = { days: number; startDate: string; endDate: string; timeZone: string };
 
-// Dates are GA4 dates (YYYY-MM-DD) in the property timezone as
-// reported by GA4. The server computes the range in UTC; GA4 applies
-// the property timezone when the report runs, and the dashboard labels
-// the period as property-timezone dates.
+// The GA4 property reporting timezone, configured with the
+// GA4_TIMEZONE env var (see docs/ANALYTICS.md). GA4 interprets the
+// submitted startDate/endDate in the property timezone, so the range
+// bounds must be computed in that zone too — computing them in UTC
+// would end the range on the wrong local day around a UTC midnight
+// boundary. When unset the server uses UTC and labels it as such.
+export const GA4_DEFAULT_TIMEZONE = 'UTC';
+
+export const isValidAnalyticsTimezone = (timeZone: string): boolean => {
+  try {
+    // Constructing the formatter throws a RangeError for an unknown
+    // IANA name; nothing else about the formatter is used here.
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Returns the configured zone, or UTC when unset/empty. Throws for
+// an invalid IANA name: callers treat that as "analytics not
+// configured" (503), never as a silent fallback to another zone.
+export const resolveAnalyticsTimezone = (raw: string | undefined): string => {
+  const timeZone = raw === undefined || raw === '' ? GA4_DEFAULT_TIMEZONE : raw;
+  if (!isValidAnalyticsTimezone(timeZone)) {
+    throw new Error(`Invalid GA4_TIMEZONE: ${raw} is not a valid IANA timezone name`);
+  }
+  return timeZone;
+};
+
+// Calendar date parts of an instant in a zone, via Intl (no date
+// library). DST is handled by the platform's tz database: the parts
+// are the local wall-clock date at that instant.
+export const getDatePartsInTimezone = (now: Date, timeZone: string): { year: number; month: number; day: number } => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((p) => p.type === type)?.value);
+  return { year: get('year'), month: get('month'), day: get('day') };
+};
+
+// Dates are GA4 dates (YYYY-MM-DD) in the property timezone. The
+// range ends on "today" in that zone and spans `days` local days
+// back from it; the returned timeZone is the zone the bounds were
+// computed in, so the response label and the GA4 request dates
+// always agree.
 export const formatGa4Date = (date: Date): string => date.toISOString().slice(0, 10);
 
-export const parseAnalyticsRange = (rawDays: unknown, now: Date = new Date()): AnalyticsRange => {
+export const parseAnalyticsRange = (
+  rawDays: unknown,
+  now: Date = new Date(),
+  timeZone: string = GA4_DEFAULT_TIMEZONE,
+): AnalyticsRange => {
+  const resolved = resolveAnalyticsTimezone(timeZone);
   const days = rawDays === undefined || rawDays === null || rawDays === ''
     ? ANALYTICS_DEFAULT_DAYS
     : Number(rawDays);
   if (!Number.isInteger(days) || !(ANALYTICS_RANGE_DAYS as readonly number[]).includes(days)) {
     throw new Error(`days must be one of ${ANALYTICS_RANGE_DAYS.join(', ')}`);
   }
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const { year, month, day } = getDatePartsInTimezone(now, resolved);
+  const end = new Date(Date.UTC(year, month - 1, day));
   const start = new Date(end.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
-  return { days, startDate: formatGa4Date(start), endDate: formatGa4Date(end) };
+  return { days, startDate: formatGa4Date(start), endDate: formatGa4Date(end), timeZone: resolved };
 };
 
 // --- GA4 Data API request/response shapes (minimal subset) ---

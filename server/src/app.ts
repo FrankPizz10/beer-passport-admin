@@ -26,7 +26,7 @@ import { createDiscoveryDecisionsRouter } from './routes/discoveryDecisions';
 import { createDiscoveryImagesRouter, DiscoveryImageServices } from './routes/discoveryImages';
 import { createDiscoveryManifestsRouter } from './routes/discoveryManifests';
 import { createAnalyticsRouter } from './routes/analytics';
-import { AnalyticsDataClient, createGa4AnalyticsClient } from './analyticsClient';
+import { AnalyticsDataClient, createGa4AnalyticsClient, readGa4ClientConfig } from './analyticsClient';
 import { getDefaultPresigner, PresignGetUrl } from './imageStorage';
 import { sendError, notFound } from './errors';
 
@@ -120,9 +120,13 @@ export const createApp = (deps: AppDeps = {}) => {
   // The GA4 client is null when GA4_PROPERTY_ID or a Google credential
   // is missing; the analytics route then answers 503
   // `analytics_not_configured` and everything else is unaffected.
+  // GA4_TIMEZONE (the property reporting timezone) is read from the
+  // same config and passed to the router, which validates it per
+  // request; an invalid value also answers 503, never a silent
+  // fallback to another zone.
   const analyticsDataClient =
     deps.analyticsDataClient !== undefined ? deps.analyticsDataClient : createGa4AnalyticsClient();
-  api.use(createAnalyticsRouter({ getClient: () => analyticsDataClient }));
+  api.use(createAnalyticsRouter({ getClient: () => analyticsDataClient, timeZone: readGa4ClientConfig().timeZone }));
   api.use(createDiscoveryRouter(prisma));
   api.use(createDiscoveryMatchRouter(prisma));
   api.use(createDiscoveryDecisionsRouter(prisma, discoveryWritePrisma));
