@@ -29,6 +29,8 @@ class BootstrapSecretTests(unittest.TestCase):
 
         def runner(args, **kwargs):
             calls.append((args, kwargs))
+            if "get-caller-identity" in args:
+                return type("Result", (), {"returncode": 0, "stdout": "149290600858\n", "stderr": ""})()
             if "get-secret-value" in args:
                 return type("Result", (), {"returncode": 0, "stdout": source, "stderr": ""})()
             secret_path = args[args.index("--secret-string") + 1].removeprefix("file://")
@@ -48,17 +50,20 @@ class BootstrapSecretTests(unittest.TestCase):
             )
             self.assertEqual(list(Path(directory).iterdir()), [])
         self.assertTrue(module.EXPECTED_ARN.fullmatch(arn))
-        create_args = calls[1][0]
+        self.assertIn("get-caller-identity", calls[0][0])
+        create_args = calls[2][0]
         self.assertIn("create-secret", create_args)
         self.assertIn("--query", create_args)
         self.assertEqual(create_args[create_args.index("--query") + 1], "ARN")
-        self.assertEqual(calls[0][1]["capture_output"], True)
         self.assertEqual(calls[1][1]["capture_output"], True)
+        self.assertEqual(calls[2][1]["capture_output"], True)
 
     def test_refuses_existing_secret_failure_without_echoing_aws_error(self):
         source = json.dumps(firebase_secret())
 
         def runner(args, **kwargs):
+            if "get-caller-identity" in args:
+                return type("Result", (), {"returncode": 0, "stdout": "149290600858", "stderr": ""})()
             if "get-secret-value" in args:
                 return type("Result", (), {"returncode": 0, "stdout": source, "stderr": ""})()
             return type("Result", (), {"returncode": 254, "stdout": "", "stderr": "sensitive AWS response"})()
@@ -68,6 +73,23 @@ class BootstrapSecretTests(unittest.TestCase):
                 module.create_secret("beerpassport-admin", runner=runner, temp_dir=directory, password_factory=lambda: "pass")
             self.assertEqual(list(Path(directory).iterdir()), [])
         self.assertNotIn("sensitive AWS response", str(caught.exception))
+
+    def test_wrong_account_fails_before_any_secrets_manager_call(self):
+        calls = []
+
+        def runner(args, **kwargs):
+            calls.append(args)
+            return type("Result", (), {"returncode": 0, "stdout": "000000000000", "stderr": ""})()
+
+        with self.assertRaises(module.SafeError) as caught:
+            module.create_secret("wrong-account", runner=runner)
+        self.assertIn("expected BeerPassport account", str(caught.exception))
+        self.assertEqual(len(calls), 1)
+        self.assertIn("sts", calls[0])
+        self.assertIn("get-caller-identity", calls[0])
+        self.assertNotIn("secretsmanager", calls[0])
+        self.assertNotIn("get-secret-value", calls[0])
+        self.assertNotIn("create-secret", calls[0])
 
     def test_validates_firebase_source_and_password(self):
         for source in (
@@ -100,6 +122,8 @@ class BootstrapSecretTests(unittest.TestCase):
 
         def runner(args, **kwargs):
             calls.append(args)
+            if "get-caller-identity" in args:
+                return type("Result", (), {"returncode": 0, "stdout": "149290600858", "stderr": ""})()
             if "get-secret-value" in args:
                 return type("Result", (), {"returncode": 0, "stdout": source, "stderr": ""})()
             secret_path = args[args.index("--secret-string") + 1].removeprefix("file://")

@@ -91,6 +91,13 @@ def make_database_url(password):
 
 
 def create_secret(profile, runner=None, temp_dir=None, password_factory=None):
+    account = run_aws(
+        ["aws", "--profile", profile, "sts", "get-caller-identity", "--query", "Account", "--output", "text"],
+        runner,
+    )
+    if account != ACCOUNT:
+        raise SafeError("AWS profile is not authenticated to the expected BeerPassport account")
+
     aws = ["aws", "--profile", profile, "secretsmanager"]
     source = run_aws(
         aws + ["get-secret-value", "--region", REGION, "--secret-id", SOURCE_SECRET, "--query", "SecretString", "--output", "text"],
