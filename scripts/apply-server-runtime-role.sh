@@ -90,7 +90,7 @@ revision="$(docker image inspect --format '{{index .Config.Labels "org.openconta
 if ! docker run --rm --interactive --network "$SERVER_NETWORK" --env-file "$MIGRATION_ENV_FILE" \
   "$ref" db execute --stdin --schema prisma/schema.prisma \
   < "${ROLE_SQL_DIR}/server-runtime-role.sql" >"$output" 2>&1; then
-  sqlstate="$(python3 - "$output" <<'PY'
+  safe_codes="$(python3 - "$output" <<'PY'
 import re
 import sys
 
@@ -100,17 +100,22 @@ try:
 except OSError:
     diagnostic = ""
 
-match = re.search(
+prisma_code = re.search(r"\bP[0-9]{4}\b", diagnostic, re.IGNORECASE)
+sqlstate = re.search(
     r"\b(?:SQLSTATE|Code)\b\s*[:=]?\s*[\x60'\"]?([0-9]{2}[0-9A-Z]{3})\b",
     diagnostic,
     re.IGNORECASE,
 )
-if match:
-    print(match.group(1).upper())
+safe_codes = []
+if prisma_code:
+    safe_codes.append("Prisma " + prisma_code.group(0).upper())
+if sqlstate:
+    safe_codes.append("SQLSTATE " + sqlstate.group(1).upper())
+print("; ".join(safe_codes))
 PY
 )"
-  if [[ "$sqlstate" =~ ^[0-9A-Z]{5}$ ]]; then
-    echo "Reviewed server runtime database grants failed (SQLSTATE ${sqlstate})" >&2
+  if [ -n "$safe_codes" ]; then
+    echo "Reviewed server runtime database grants failed (${safe_codes})" >&2
   else
     echo "Reviewed server runtime database grants failed" >&2
   fi
