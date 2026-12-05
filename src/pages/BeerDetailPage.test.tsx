@@ -1,4 +1,6 @@
 import React from "react";
+// Pin action button placement to the container whose styles caused the regression.
+/* eslint-disable testing-library/no-node-access */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import BeerDetailPage from "./BeerDetailPage";
@@ -56,7 +58,7 @@ const renderDetail = () =>
       <Routes>
         <Route path="/admin/catalog/beers/:id" element={<BeerDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -75,10 +77,7 @@ test("renders the presigned image when the images endpoint returns a URL", async
   });
   renderDetail();
   const img = await screen.findByAltText("Secret Stout");
-  expect(img).toHaveAttribute(
-    "src",
-    "https://signed.example.com/presigned-object"
-  );
+  expect(img).toHaveAttribute("src", "https://signed.example.com/presigned-object");
   expect(mockApiGet).toHaveBeenCalledWith("/images/7");
 });
 
@@ -93,7 +92,10 @@ test("Save changes is present, enabled, and posts a routine edit (invisible-butt
   mockApiGet.mockImplementation((path: string) => {
     if (path === "/catalog/beers/7") return Promise.resolve(privateBeerDetail);
     if (path === "/images/7")
-      return Promise.resolve({ url: "https://signed.example.com/x", expires_at: "2026-01-01T00:15:00.000Z" });
+      return Promise.resolve({
+        url: "https://signed.example.com/x",
+        expires_at: "2026-01-01T00:15:00.000Z",
+      });
     if (path === "/catalog/change-options/beers/7")
       return Promise.resolve({
         entity: "beers",
@@ -128,16 +130,14 @@ test("Save changes is present, enabled, and posts a routine edit (invisible-butt
       version: "fixture-v1",
       changes: { descript: "A very secret stout." },
       reason: "Fix description typo",
-    })
+    }),
   );
   // After the save the page reloads its data and the editor comes
   // back enabled with the same primary button (the editor's transient
   // "Change saved" message does not survive the page-level reload:
   // BeerDetailPage swaps to its Loading state, unmounting the
   // editor - pre-existing behavior, noted in PR_NOTES_FIXES.md).
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled()
-  );
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
 });
 
 test("falls back to initials when the images endpoint fails", async () => {
@@ -146,9 +146,7 @@ test("falls back to initials when the images endpoint fails", async () => {
     return Promise.reject(new Error("no signed url"));
   });
   renderDetail();
-  expect(
-    await screen.findByText("No approved image exists for this beer.")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("No approved image exists for this beer.")).toBeInTheDocument();
   expect(screen.getByText("SS")).toBeInTheDocument();
   expect(screen.queryByAltText("Secret Stout")).not.toBeInTheDocument();
 });

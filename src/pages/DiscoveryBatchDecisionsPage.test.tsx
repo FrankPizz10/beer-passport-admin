@@ -56,7 +56,7 @@ const renderPage = () =>
           element={<DiscoveryBatchDecisionsPage />}
         />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -66,19 +66,18 @@ beforeEach(() => {
 test("renders the batch audit with decider names, decisions, and links", async () => {
   mockApiGet.mockResolvedValue(decisions);
   renderPage();
-  expect(
-    await screen.findByRole("heading", { name: "Batch Decision Audit" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Batch Decision Audit" })).toBeInTheDocument();
   expect(screen.getByText("hold")).toBeInTheDocument();
   expect(screen.getByText("mark duplicate")).toBeInTheDocument();
   expect(screen.getAllByText("Admin One")).toHaveLength(2);
   expect(screen.getByText("origin uncertain")).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: "Candidate 9" })
-  ).toHaveAttribute("href", "/admin/discovery/candidates/9");
+  expect(screen.getByRole("link", { name: "Candidate 9" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/candidates/9",
+  );
   expect(screen.getByRole("link", { name: "Pair 4" })).toHaveAttribute(
     "href",
-    "/admin/discovery/pairs/4"
+    "/admin/discovery/pairs/4",
   );
 });
 
@@ -88,7 +87,5 @@ test("renders the empty state when no decisions exist", async () => {
     pagination: { page: 1, page_size: 100, total_results: 0, total_pages: 0 },
   });
   renderPage();
-  expect(
-    await screen.findByText("No decisions recorded for this batch yet.")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("No decisions recorded for this batch yet.")).toBeInTheDocument();
 });

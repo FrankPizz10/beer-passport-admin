@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import {
@@ -20,10 +14,7 @@ import {
   validateFieldValue,
   REVIEW_FIELDS,
 } from "../api/discoveryReview";
-import {
-  DiscoveryCandidateDetail,
-  DiscoveryDecision,
-} from "../api/types";
+import { DiscoveryCandidateDetail, DiscoveryDecision } from "../api/types";
 import HelpTip from "../components/HelpTip";
 import StatusChip from "../components/StatusChip";
 import { ErrorState, Loading } from "../components/States";
@@ -35,14 +26,8 @@ import GuidedIntentEditor, {
   GuidedTarget,
 } from "../components/reviewQueue/GuidedIntentEditor";
 import MatchSuggestionsPanel from "../components/reviewQueue/MatchSuggestionsPanel";
-import {
-  ApproveChecklist,
-  useApproveForImport,
-} from "../components/reviewQueue/ApproveForImport";
-import {
-  prefetchCandidate,
-  takePrefetched,
-} from "../components/reviewQueue/prefetchCache";
+import { ApproveChecklist, useApproveForImport } from "../components/reviewQueue/ApproveForImport";
+import { prefetchCandidate, takePrefetched } from "../components/reviewQueue/prefetchCache";
 import {
   QUEUE_WORKED_KEY,
   queueFilterDef,
@@ -77,7 +62,7 @@ const HOLD_REASONS = [
 ];
 
 const stagedProposed = (
-  candidate: DiscoveryCandidateDetail
+  candidate: DiscoveryCandidateDetail,
 ): Partial<Record<CandidateEditableField, string>> => {
   const values: Partial<Record<CandidateEditableField, string>> = {};
   for (const def of REVIEW_FIELDS) {
@@ -96,7 +81,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
 
   const batchId = searchParams.get("batch")
     ? Number(searchParams.get("batch"))
-    : readStoredQueueState()?.batchId ?? null;
+    : (readStoredQueueState()?.batchId ?? null);
   const filter = queueFilterDef(searchParams.get("filter"));
   const sub = searchParams.get("sub") ?? filter.subs?.[0]?.value;
   const query = searchParams.get("q") ?? "";
@@ -105,32 +90,25 @@ const DiscoveryGuidedReviewPage: React.FC<{
   const category = searchParams.get("category") ?? "";
   const queuePage = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
 
-  const [candidate, setCandidate] =
-    useState<DiscoveryCandidateDetail | null>(null);
-  const [savedRecord, setSavedRecord] = useState<ReviewIntentRecord | null>(
-    null
+  const [candidate, setCandidate] = useState<DiscoveryCandidateDetail | null>(null);
+  const [savedRecord, setSavedRecord] = useState<ReviewIntentRecord | null>(null);
+  const [initialFetches, setInitialFetches] =
+    useState<Parameters<typeof GuidedImagePanel>[0]["initialFetches"]>(undefined);
+  const [initialDecisions, setInitialDecisions] =
+    useState<Parameters<typeof GuidedImagePanel>[0]["initialDecisions"]>(undefined);
+  const [initialSuggestions, setInitialSuggestions] = useState<MatchSuggestions | null | undefined>(
+    undefined,
   );
-  const [initialFetches, setInitialFetches] = useState<
-    Parameters<typeof GuidedImagePanel>[0]["initialFetches"]
-  >(undefined);
-  const [initialDecisions, setInitialDecisions] = useState<
-    Parameters<typeof GuidedImagePanel>[0]["initialDecisions"]
-  >(undefined);
-  const [initialSuggestions, setInitialSuggestions] =
-    useState<MatchSuggestions | null | undefined>(undefined);
   const [history, setHistory] = useState<DiscoveryDecision[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [imageTick, setImageTick] = useState(0);
   // The exact stored preview currently displayed in the image
   // panel (reported by the panel only after a successful load).
   // Approve for import binds to this snapshot and nothing else.
-  const [reviewedImage, setReviewedImage] =
-    useState<ReviewedImageSnapshot | null>(null);
+  const [reviewedImage, setReviewedImage] = useState<ReviewedImageSnapshot | null>(null);
 
   const [mode, setMode] = useState<GuidedIntentMode | null>(null);
-  const [proposed, setProposed] = useState<
-    Partial<Record<CandidateEditableField, string>>
-  >({});
+  const [proposed, setProposed] = useState<Partial<Record<CandidateEditableField, string>>>({});
   const [target, setTarget] = useState<GuidedTarget | null>(null);
   const [targetConfirmed, setTargetConfirmed] = useState(false);
   const seededForRef = useRef<string | null>(null);
@@ -142,9 +120,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
 
-  const [queueIds, setQueueIds] = useState<number[]>(() =>
-    readStoredQueueIds()
-  );
+  const [queueIds, setQueueIds] = useState<number[]>(() => readStoredQueueIds());
   const [queueTotal, setQueueTotal] = useState<number | null>(null);
 
   const queueUrl = useMemo(() => {
@@ -173,7 +149,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
       q.set("page", String(page));
       return `/admin/discovery/review-queue/${id}?${q.toString()}`;
     },
-    [batchId, filter.id, sub, query, brewery, style, category]
+    [batchId, filter.id, sub, query, brewery, style, category],
   );
 
   // --- Load the candidate bundle (prefetch-aware) -------------------------
@@ -181,9 +157,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
     setLoadError(null);
     try {
       const prefetched = takePrefetched(candidateId);
-      const bundle = prefetched
-        ? await prefetched.catch(() => null)
-        : null;
+      const bundle = prefetched ? await prefetched.catch(() => null) : null;
       if (bundle) {
         setCandidate(bundle.candidate);
         setSavedRecord(bundle.intent);
@@ -201,14 +175,10 @@ const DiscoveryGuidedReviewPage: React.FC<{
         setInitialDecisions(undefined);
         setInitialSuggestions(undefined);
       }
-      const decisions = await client
-        .getCandidateDecisions(candidateId)
-        .catch(() => null);
+      const decisions = await client.getCandidateDecisions(candidateId).catch(() => null);
       setHistory(decisions?.results ?? []);
     } catch (e) {
-      setLoadError(
-        e instanceof Error ? e.message : "The candidate could not be loaded."
-      );
+      setLoadError(e instanceof Error ? e.message : "The candidate could not be loaded.");
     }
   }, [candidateId, client]);
 
@@ -301,17 +271,14 @@ const DiscoveryGuidedReviewPage: React.FC<{
         total: resp?.pagination.total_results ?? null,
       };
     },
-    [batchId, client, filter, sub, query, brewery, style, category]
+    [batchId, client, filter, sub, query, brewery, style, category],
   );
 
-  const applyPage = useCallback(
-    (ids: number[], total: number | null) => {
-      storeQueueIds(ids);
-      setQueueIds(ids);
-      if (total !== null) setQueueTotal(total);
-    },
-    []
-  );
+  const applyPage = useCallback((ids: number[], total: number | null) => {
+    storeQueueIds(ids);
+    setQueueIds(ids);
+    if (total !== null) setQueueTotal(total);
+  }, []);
 
   useEffect(() => {
     if (queueIds.length === 0 && batchId !== null) {
@@ -329,12 +296,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
       if (batchId === null) return;
       const size = readStoredQueueState()?.pageSize ?? 50;
       const recordedIndex = queueIds.indexOf(candidateId);
-      const land = (
-        id: number,
-        page: number,
-        ids: number[],
-        total: number | null
-      ) => {
+      const land = (id: number, page: number, ids: number[], total: number | null) => {
         applyPage(ids, total);
         navigate(guidedUrl(id, page));
       };
@@ -342,13 +304,10 @@ const DiscoveryGuidedReviewPage: React.FC<{
       // Anchor: find the current candidate in fresh data, starting
       // with its last-known page, then the adjacent pages (a shift
       // smaller than a page can move it across a boundary).
-      const anchorPages = [queuePage, queuePage - 1, queuePage + 1].filter(
-        (p) => p >= 1
-      );
+      const anchorPages = [queuePage, queuePage - 1, queuePage + 1].filter((p) => p >= 1);
       let anchor: { page: number; ids: number[]; total: number | null; index: number } | null =
         null;
-      let currentPageData: { ids: number[]; total: number | null } | null =
-        null;
+      let currentPageData: { ids: number[]; total: number | null } | null = null;
       for (const p of anchorPages) {
         const data = await fetchPageIds(p).catch(() => null);
         if (!data) continue;
@@ -370,10 +329,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
         if (neighborPage < 1) return;
         const neighbor = await fetchPageIds(neighborPage).catch(() => null);
         if (!neighbor || neighbor.ids.length === 0) return;
-        const targetId =
-          direction === 1
-            ? neighbor.ids[0]
-            : neighbor.ids[neighbor.ids.length - 1];
+        const targetId = direction === 1 ? neighbor.ids[0] : neighbor.ids[neighbor.ids.length - 1];
         land(targetId, neighborPage, neighbor.ids, neighbor.total);
         return;
       }
@@ -383,8 +339,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
       // successor now sits; the predecessor is one slot earlier.
       if (recordedIndex < 0) return;
       const recordedGlobal = (queuePage - 1) * size + recordedIndex;
-      const targetGlobal =
-        direction === 1 ? recordedGlobal : recordedGlobal - 1;
+      const targetGlobal = direction === 1 ? recordedGlobal : recordedGlobal - 1;
       if (targetGlobal < 0) return;
       const targetPage = Math.floor(targetGlobal / size) + 1;
       const targetIndex = targetGlobal % size;
@@ -393,22 +348,16 @@ const DiscoveryGuidedReviewPage: React.FC<{
           ? currentPageData
           : await fetchPageIds(targetPage).catch(() => null);
       if (!targetData || targetIndex >= targetData.ids.length) return;
-      land(
-        targetData.ids[targetIndex],
-        targetPage,
-        targetData.ids,
-        targetData.total
-      );
+      land(targetData.ids[targetIndex], targetPage, targetData.ids, targetData.total);
     },
-    [batchId, queueIds, candidateId, queuePage, fetchPageIds, applyPage, guidedUrl, navigate]
+    [batchId, queueIds, candidateId, queuePage, fetchPageIds, applyPage, guidedUrl, navigate],
   );
 
   // Prefetch the next candidate's reads (never writes).
   useEffect(() => {
     if (!candidate) return;
     const idx = queueIds.indexOf(candidateId);
-    const nextId =
-      idx >= 0 && idx + 1 < queueIds.length ? queueIds[idx + 1] : undefined;
+    const nextId = idx >= 0 && idx + 1 < queueIds.length ? queueIds[idx + 1] : undefined;
     if (nextId !== undefined) prefetchCandidate(client, nextId);
   }, [candidate, queueIds, candidateId, client]);
 
@@ -420,7 +369,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
       if (!def.editable) continue;
       const issue = validateFieldValue(
         def.field,
-        proposed[def.field] ?? originalFieldValue(candidate, def.field)
+        proposed[def.field] ?? originalFieldValue(candidate, def.field),
       );
       if (issue && issue.level === "error") count += 1;
     }
@@ -433,9 +382,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
       return hardErrorCount === 0 ? buildNewBeerIntent(proposed) : null;
     }
     if (mode === "image_only") {
-      return target && targetConfirmed
-        ? { mode: "image_only", target_beer_id: target.id }
-        : null;
+      return target && targetConfirmed ? { mode: "image_only", target_beer_id: target.id } : null;
     }
     return null;
   }, [candidate, mode, proposed, target, targetConfirmed, hardErrorCount]);
@@ -468,9 +415,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
     setCandidate(cand);
     setSavedRecord(intent);
     setImageTick((t) => t + 1);
-    const decisions = await client
-      .getCandidateDecisions(candidateId)
-      .catch(() => null);
+    const decisions = await client.getCandidateDecisions(candidateId).catch(() => null);
     setHistory(decisions?.results ?? []);
     try {
       sessionStorage.setItem(QUEUE_WORKED_KEY, String(candidateId));
@@ -484,9 +429,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
     client,
     desiredIntent,
     reviewedImage,
-    baselineIntent: savedRecord
-      ? { id: savedRecord.id, intent: savedRecord.intent }
-      : null,
+    baselineIntent: savedRecord ? { id: savedRecord.id, intent: savedRecord.intent } : null,
     onCompleted: refreshAfterWrite,
     onResult: (result) => {
       // The preview the flow was bound to drifted or never loaded:
@@ -505,9 +448,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
   // --- Hold / Reject ---------------------------------------------------------
   const decide = async (decision: "hold" | "reject" | "unhold") => {
     if (decision !== "unhold" && !holdReason) {
-      setDecisionError(
-        `Choose a reason before recording a ${decision} decision.`
-      );
+      setDecisionError(`Choose a reason before recording a ${decision} decision.`);
       return;
     }
     setDecisionBusy(true);
@@ -523,16 +464,12 @@ const DiscoveryGuidedReviewPage: React.FC<{
         decision === "unhold"
           ? "Candidate returned to pending. You can change its review choice."
           : decision === "hold"
-          ? "Candidate held. It stays in the batch with this reason on record."
-          : "Candidate rejected. That state is final."
+            ? "Candidate held. It stays in the batch with this reason on record."
+            : "Candidate rejected. That state is final.",
       );
       await refreshAfterWrite();
     } catch (e) {
-      setDecisionError(
-        e instanceof ApiError
-          ? e.message
-          : "The decision could not be recorded."
-      );
+      setDecisionError(e instanceof ApiError ? e.message : "The decision could not be recorded.");
     } finally {
       setDecisionBusy(false);
     }
@@ -566,9 +503,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
         e.preventDefault();
         goTo(1);
       } else if (["1", "2", "3", "4"].includes(e.key)) {
-        const control = document.querySelector<HTMLElement>(
-          `[data-choice="${e.key}"]`
-        );
+        const control = document.querySelector<HTMLElement>(`[data-choice="${e.key}"]`);
         if (control) {
           e.preventDefault();
           control.focus();
@@ -603,17 +538,13 @@ const DiscoveryGuidedReviewPage: React.FC<{
         <h1>{candidate.name}</h1>
         <StatusChip status={status} />
         {candidate.hold_reason && (
-          <span className="status-chip status-chip--neutral">
-            {candidate.hold_reason}
-          </span>
+          <span className="status-chip status-chip--neutral">{candidate.hold_reason}</span>
         )}
       </div>
       <p className="page-lede">
-        Guided review: check the staged beer and the likely matches,
-        look at the stored image, choose what should be imported,
-        then Approve for import. Approving records the intent, the
-        image decision, and the selection - it publishes and imports
-        nothing.
+        Guided review: check the staged beer and the likely matches, look at the stored image,
+        choose what should be imported, then Approve for import. Approving records the intent, the
+        image decision, and the selection - it publishes and imports nothing.
       </p>
       <p className="rq-position" role="status">
         {position >= 0
@@ -626,20 +557,50 @@ const DiscoveryGuidedReviewPage: React.FC<{
       <section className="review-section" aria-labelledby="guided-staged">
         <h2 id="guided-staged">Staged beer</h2>
         <div className="detail-grid">
-          <div><span className="field-label">Name</span>{candidate.name}</div>
-          <div><span className="field-label">Brewery</span>{fmtVal(candidate.brewery_name)}</div>
-          <div><span className="field-label">Style</span>{fmtVal(candidate.style)}</div>
-          <div><span className="field-label">ABV</span>{fmtVal(candidate.abv)}</div>
-          <div><span className="field-label">IBU</span>{fmtVal(candidate.ibu)}</div>
-          <div><span className="field-label">Barcode</span>{fmtVal(candidate.barcode)}</div>
-          <div><span className="field-label">Description</span>{fmtVal(candidate.description)}</div>
-          <div><span className="field-label">Dedupe Outcome</span>{candidate.dedupe_outcome}</div>
+          <div>
+            <span className="field-label">Name</span>
+            {candidate.name}
+          </div>
+          <div>
+            <span className="field-label">Brewery</span>
+            {fmtVal(candidate.brewery_name)}
+          </div>
+          <div>
+            <span className="field-label">Style</span>
+            {fmtVal(candidate.style)}
+          </div>
+          <div>
+            <span className="field-label">ABV</span>
+            {fmtVal(candidate.abv)}
+          </div>
+          <div>
+            <span className="field-label">IBU</span>
+            {fmtVal(candidate.ibu)}
+          </div>
+          <div>
+            <span className="field-label">Barcode</span>
+            {fmtVal(candidate.barcode)}
+          </div>
+          <div>
+            <span className="field-label">Description</span>
+            {fmtVal(candidate.description)}
+          </div>
+          <div>
+            <span className="field-label">Dedupe Outcome</span>
+            {candidate.dedupe_outcome}
+          </div>
         </div>
         <details className="technical-details">
           <summary>Technical history and provenance</summary>
           <div className="detail-grid">
-            <div><span className="field-label">Source</span>{candidate.source}</div>
-            <div><span className="field-label">Source Record ID</span>{candidate.source_record_id}</div>
+            <div>
+              <span className="field-label">Source</span>
+              {candidate.source}
+            </div>
+            <div>
+              <span className="field-label">Source Record ID</span>
+              {candidate.source_record_id}
+            </div>
             <div>
               <span className="field-label">Source URL</span>
               {candidate.source_url ? (
@@ -648,13 +609,34 @@ const DiscoveryGuidedReviewPage: React.FC<{
                 "None"
               )}
             </div>
-            <div><span className="field-label">Retrieved</span>{fmtDate(candidate.retrieved_at)}</div>
-            <div><span className="field-label">Tier</span>{fmtVal(candidate.tier)}</div>
-            <div><span className="field-label">Candidate Key</span>{candidate.candidate_key}</div>
-            <div><span className="field-label">Origin Bucket</span>{fmtVal(candidate.origin_bucket)}</div>
-            <div><span className="field-label">Image Status</span>{fmtVal(candidate.image_status)}</div>
-            <div><span className="field-label">Hold Note</span>{fmtVal(candidate.hold_note)}</div>
-            <div><span className="field-label">Matched Beer ID</span>{fmtVal(candidate.matched_beer_id)}</div>
+            <div>
+              <span className="field-label">Retrieved</span>
+              {fmtDate(candidate.retrieved_at)}
+            </div>
+            <div>
+              <span className="field-label">Tier</span>
+              {fmtVal(candidate.tier)}
+            </div>
+            <div>
+              <span className="field-label">Candidate Key</span>
+              {candidate.candidate_key}
+            </div>
+            <div>
+              <span className="field-label">Origin Bucket</span>
+              {fmtVal(candidate.origin_bucket)}
+            </div>
+            <div>
+              <span className="field-label">Image Status</span>
+              {fmtVal(candidate.image_status)}
+            </div>
+            <div>
+              <span className="field-label">Hold Note</span>
+              {fmtVal(candidate.hold_note)}
+            </div>
+            <div>
+              <span className="field-label">Matched Beer ID</span>
+              {fmtVal(candidate.matched_beer_id)}
+            </div>
           </div>
           {candidate.origin_evidence && candidate.origin_evidence.length > 0 && (
             <>
@@ -675,8 +657,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
                 <li key={d.id}>
                   {d.decision}
                   {d.reason ? ` | Reason: ${d.reason}` : ""} | By{" "}
-                  {d.decided_by ? d.decided_by.user_name : "unknown"} |{" "}
-                  {fmtDate(d.created_at)}
+                  {d.decided_by ? d.decided_by.user_name : "unknown"} | {fmtDate(d.created_at)}
                   {d.note ? ` | Note: ${d.note}` : ""}
                 </li>
               ))}
@@ -691,9 +672,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
                 {candidate.pairs.map((pair) => (
                   <li key={pair.id}>
                     {fmtVal(pair.comparison)} | Status: {pair.status} |{" "}
-                    <Link to={`/admin/discovery/pairs/${pair.id}`}>
-                      Review pair {pair.id}
-                    </Link>
+                    <Link to={`/admin/discovery/pairs/${pair.id}`}>Review pair {pair.id}</Link>
                   </li>
                 ))}
               </ul>
@@ -720,9 +699,8 @@ const DiscoveryGuidedReviewPage: React.FC<{
         <h2 id="guided-image">
           Image
           <HelpTip topic="image decision">
-            An image decision judges one server-fetched copy of the
-            staged image and binds to its SHA-256. Approving it never
-            publishes or imports the image by itself.
+            An image decision judges one server-fetched copy of the staged image and binds to its
+            SHA-256. Approving it never publishes or imports the image by itself.
           </HelpTip>
         </h2>
         <GuidedImagePanel
@@ -738,11 +716,10 @@ const DiscoveryGuidedReviewPage: React.FC<{
       <section className="review-section" aria-labelledby="guided-choices">
         <h2 id="guided-choices">Your choice</h2>
         <p className="section-intro">
-          Pick what should be imported for this candidate. Choices 1
-          and 2 record a review intent; choices 3 and 4 are candidate
-          decisions and end the review of this item. Existing-beer
-          field updates are not supported anywhere here: Add new
-          creates a beer, Add image changes no beer.
+          Pick what should be imported for this candidate. Choices 1 and 2 record a review intent;
+          choices 3 and 4 are candidate decisions and end the review of this item. Existing-beer
+          field updates are not supported anywhere here: Add new creates a beer, Add image changes
+          no beer.
         </p>
         <GuidedIntentEditor
           candidate={candidate}
@@ -762,9 +739,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
         <div className="guided-hold-reject">
           <h3>Or close this candidate</h3>
           <div>
-            <label htmlFor="guided-decision-reason">
-              Reason (required for hold and reject)
-            </label>
+            <label htmlFor="guided-decision-reason">Reason (required for hold and reject)</label>
             <select
               id="guided-decision-reason"
               value={holdReason}
@@ -789,7 +764,12 @@ const DiscoveryGuidedReviewPage: React.FC<{
           </div>
           <div className="decision-actions">
             {status === "held" && (
-              <button type="button" className="btn" disabled={decisionBusy} onClick={() => decide("unhold")}>
+              <button
+                type="button"
+                className="btn"
+                disabled={decisionBusy}
+                onClick={() => decide("unhold")}
+              >
                 Return to pending
               </button>
             )}
@@ -828,8 +808,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
           <h3>Approve for import</h3>
           {alreadySavedIdentical && (
             <p role="note">
-              Your current choice matches the saved intent; Approve
-              will skip re-saving it.
+              Your current choice matches the saved intent; Approve will skip re-saving it.
             </p>
           )}
           <div className="approve-flow-header">
@@ -837,11 +816,7 @@ const DiscoveryGuidedReviewPage: React.FC<{
               type="button"
               className="btn btn-primary approve-button"
               data-approve-button="true"
-              disabled={
-                runner.running ||
-                desiredIntent === null ||
-                status !== "pending"
-              }
+              disabled={runner.running || desiredIntent === null || status !== "pending"}
               onClick={runner.run}
             >
               {runner.running
@@ -851,15 +826,11 @@ const DiscoveryGuidedReviewPage: React.FC<{
                   : "Approve for import"}
             </button>
             <HelpTip topic="approve for import">
-              Approve for import records, in order: your review
-              intent, the image approval bound to the exact stored
-              preview you viewed above (when your choice uses the
-              image), and the candidate selection. If the preview
-              changes or was rejected, the run stops instead of
-              approving different bytes. It does not publish or
-              import anything: a manifest still has to be built,
-              approved by its exact hash, and imported by the
-              operator.
+              Approve for import records, in order: your review intent, the image approval bound to
+              the exact stored preview you viewed above (when your choice uses the image), and the
+              candidate selection. If the preview changes or was rejected, the run stops instead of
+              approving different bytes. It does not publish or import anything: a manifest still
+              has to be built, approved by its exact hash, and imported by the operator.
             </HelpTip>
           </div>
           {desiredIntent === null && approveDisabledReason && (
@@ -887,11 +858,22 @@ const DiscoveryGuidedReviewPage: React.FC<{
         <div className="callout callout-info" role="dialog" aria-label="Keyboard shortcuts">
           <h3>Keyboard shortcuts</h3>
           <ul>
-            <li><kbd>[</kbd> or <kbd>←</kbd> - previous candidate in the queue</li>
-            <li><kbd>]</kbd> or <kbd>→</kbd> - next candidate in the queue</li>
-            <li><kbd>1</kbd> - Add new · <kbd>2</kbd> - Add image to existing beer · <kbd>3</kbd> - Hold · <kbd>4</kbd> - Reject</li>
-            <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> - Approve for import (when enabled)</li>
-            <li><kbd>?</kbd> - show or hide this list</li>
+            <li>
+              <kbd>[</kbd> or <kbd>←</kbd> - previous candidate in the queue
+            </li>
+            <li>
+              <kbd>]</kbd> or <kbd>→</kbd> - next candidate in the queue
+            </li>
+            <li>
+              <kbd>1</kbd> - Add new · <kbd>2</kbd> - Add image to existing beer · <kbd>3</kbd> -
+              Hold · <kbd>4</kbd> - Reject
+            </li>
+            <li>
+              <kbd>Ctrl</kbd>+<kbd>Enter</kbd> - Approve for import (when enabled)
+            </li>
+            <li>
+              <kbd>?</kbd> - show or hide this list
+            </li>
           </ul>
           <p>Shortcuts never fire while you are typing in a field.</p>
           <button type="button" className="btn" onClick={() => setShowShortcuts(false)}>
@@ -910,28 +892,18 @@ const DiscoveryGuidedReviewPage: React.FC<{
           ← Previous
         </button>
         <span className="guided-action-position">
-          {position >= 0
-            ? `${position + 1} / ${queueIds.length}`
-            : candidate.name}
+          {position >= 0 ? `${position + 1} / ${queueIds.length}` : candidate.name}
         </span>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => goTo(1)}
-        >
+        <button type="button" className="btn" onClick={() => goTo(1)}>
           Next →
         </button>
         <button
           type="button"
           className="btn btn-primary"
-          disabled={
-            runner.running || desiredIntent === null || status !== "pending"
-          }
+          disabled={runner.running || desiredIntent === null || status !== "pending"}
           onClick={runner.run}
         >
-          {runner.hasFailure || runner.hasBlock
-            ? "Resume"
-            : "Approve for import"}
+          {runner.hasFailure || runner.hasBlock ? "Resume" : "Approve for import"}
         </button>
       </div>
     </div>

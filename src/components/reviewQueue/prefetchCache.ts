@@ -1,7 +1,4 @@
-import {
-  DiscoveryReviewClient,
-  MatchSuggestions,
-} from "../../api/discoveryReview";
+import { DiscoveryReviewClient, MatchSuggestions } from "../../api/discoveryReview";
 import {
   DiscoveryCandidateDetail,
   DiscoveryImageDecision,
@@ -30,16 +27,15 @@ const cache = new Map<number, Promise<CandidateBundle>>();
 
 const loadBundle = async (
   client: DiscoveryReviewClient,
-  candidateId: number
+  candidateId: number,
 ): Promise<CandidateBundle> => {
-  const [candidate, intent, fetchResp, decisionResp, suggestions] =
-    await Promise.all([
-      client.getCandidate(candidateId),
-      client.getReviewIntent(candidateId),
-      client.listImageFetches(candidateId),
-      client.listImageDecisions(candidateId),
-      client.getMatchSuggestions(candidateId).catch(() => null),
-    ]);
+  const [candidate, intent, fetchResp, decisionResp, suggestions] = await Promise.all([
+    client.getCandidate(candidateId),
+    client.getReviewIntent(candidateId),
+    client.listImageFetches(candidateId),
+    client.listImageDecisions(candidateId),
+    client.getMatchSuggestions(candidateId).catch(() => null),
+  ]);
   return {
     candidate,
     intent,
@@ -49,10 +45,7 @@ const loadBundle = async (
   };
 };
 
-export const prefetchCandidate = (
-  client: DiscoveryReviewClient,
-  candidateId: number
-): void => {
+export const prefetchCandidate = (client: DiscoveryReviewClient, candidateId: number): void => {
   if (cache.has(candidateId)) return;
   const promise = loadBundle(client, candidateId);
   // A failed prefetch must not surface as an unhandled rejection;
@@ -63,9 +56,7 @@ export const prefetchCandidate = (
 
 // Returns and consumes the prefetched bundle promise for a
 // candidate, if one was started.
-export const takePrefetched = (
-  candidateId: number
-): Promise<CandidateBundle> | undefined => {
+export const takePrefetched = (candidateId: number): Promise<CandidateBundle> | undefined => {
   const promise = cache.get(candidateId);
   if (promise) cache.delete(candidateId);
   return promise;

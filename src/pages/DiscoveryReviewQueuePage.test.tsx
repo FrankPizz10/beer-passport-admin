@@ -2,6 +2,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import DiscoveryReviewQueuePage from "./DiscoveryReviewQueuePage";
+import { DiscoveryReviewClient } from "../api/discoveryReview";
+import { DiscoveryBatch, DiscoveryCandidate, ListResponse } from "../api/types";
 
 jest.mock("../api/client", () => ({
   ApiError: class ApiError extends Error {
@@ -18,12 +20,6 @@ jest.mock("../api/client", () => ({
   apiPost: jest.fn(),
   apiGetBlobUrl: jest.fn(),
 }));
-import { DiscoveryReviewClient } from "../api/discoveryReview";
-import {
-  DiscoveryBatch,
-  DiscoveryCandidate,
-  ListResponse,
-} from "../api/types";
 
 // Queue page tests: the client is a fake at the DiscoveryReviewClient
 // interface level; list responses are keyed by the request params so
@@ -48,9 +44,7 @@ const batch: DiscoveryBatch = {
   review_progress: { total: 6817, decided: 0, pending: 6817, percent_reviewed: 0 },
 };
 
-const row = (
-  overrides: Partial<DiscoveryCandidate> = {}
-): DiscoveryCandidate => ({
+const row = (overrides: Partial<DiscoveryCandidate> = {}): DiscoveryCandidate => ({
   id: 61,
   batch_id: 7,
   candidate_key: "bud-light",
@@ -73,7 +67,7 @@ const row = (
 
 const listOf = (
   results: DiscoveryCandidate[],
-  total = results.length
+  total = results.length,
 ): ListResponse<DiscoveryCandidate> => ({
   results,
   pagination: {
@@ -114,11 +108,9 @@ const makeFake = (rows: DiscoveryCandidate[]): FakeQueue => {
 
 const renderQueue = (client: DiscoveryReviewClient) =>
   render(
-    <MemoryRouter
-      initialEntries={["/admin/discovery/review-queue?batch=7"]}
-    >
+    <MemoryRouter initialEntries={["/admin/discovery/review-queue?batch=7"]}>
       <DiscoveryReviewQueuePage client={client} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -142,9 +134,7 @@ test("renders the full filtered total and rows with image and status info", asyn
   expect(fake.listCalls[0]).toMatchObject({ review_status: "pending" });
   // The Review link carries the queue context into the guided view.
   const links = screen.getAllByRole("link", { name: "Review" });
-  expect(links[0].getAttribute("href")).toContain(
-    "/admin/discovery/review-queue/61?"
-  );
+  expect(links[0].getAttribute("href")).toContain("/admin/discovery/review-queue/61?");
   expect(links[0].getAttribute("href")).toContain("batch=7");
 });
 
@@ -157,28 +147,18 @@ test("filter composition maps to the endpoint's own parameters", async () => {
     target: { value: "attention" },
   });
   await waitFor(() =>
-    expect(
-      fake.listCalls.some((p) => p.hold_reason === "missing_brewery")
-    ).toBe(true)
+    expect(fake.listCalls.some((p) => p.hold_reason === "missing_brewery")).toBe(true),
   );
 
   fireEvent.change(screen.getByLabelText("Filter"), {
     target: { value: "no_image" },
   });
-  await waitFor(() =>
-    expect(
-      fake.listCalls.some((p) => p.image_status === "none")
-    ).toBe(true)
-  );
+  await waitFor(() => expect(fake.listCalls.some((p) => p.image_status === "none")).toBe(true));
 
   fireEvent.change(screen.getByLabelText("Filter"), {
     target: { value: "with_image" },
   });
-  await waitFor(() =>
-    expect(
-      fake.listCalls.some((p) => p.image_status === "verified")
-    ).toBe(true)
-  );
+  await waitFor(() => expect(fake.listCalls.some((p) => p.image_status === "verified")).toBe(true));
 });
 
 test("brewery, style, and category filters are sent to the server and carried to review", async () => {
@@ -188,7 +168,13 @@ test("brewery, style, and category filters are sent to the server and carried to
   fireEvent.change(screen.getByLabelText("Brewery"), { target: { value: "Coors" } });
   fireEvent.change(screen.getByLabelText("Style"), { target: { value: "Lager" } });
   fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Lager" } });
-  await waitFor(() => expect(fake.listCalls.some((p) => p.brewery === "Coors" && p.style === "Lager" && p.category === "Lager")).toBe(true));
+  await waitFor(() =>
+    expect(
+      fake.listCalls.some(
+        (p) => p.brewery === "Coors" && p.style === "Lager" && p.category === "Lager",
+      ),
+    ).toBe(true),
+  );
   const href = (await screen.findAllByRole("link", { name: "Review" }))[0].getAttribute("href");
   expect(href).toContain("brewery=Coors");
   expect(href).toContain("style=Lager");
@@ -205,18 +191,12 @@ test("bulk hold runs sequentially with per-item outcomes and retries only the fa
   renderQueue(fake.client);
   await screen.findByText("Bud Light");
 
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: "Select Bud Light for bulk action" })
-  );
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: "Select Coors Light for bulk action" })
-  );
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: "Select Miller Lite for bulk action" })
-  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Bud Light for bulk action" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Coors Light for bulk action" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Miller Lite for bulk action" }));
   // Bulk copy states the limits before anything runs.
   expect(
-    screen.getByText(/no bulk Approve, no bulk image decision, and no bulk intent/)
+    screen.getByText(/no bulk Approve, no bulk image decision, and no bulk intent/),
   ).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText(/Reason \(required/), {
@@ -224,18 +204,14 @@ test("bulk hold runs sequentially with per-item outcomes and retries only the fa
   });
   fireEvent.click(screen.getByRole("button", { name: "Hold checked" }));
   // Confirmation summary lists every checked name before executing.
-  expect(
-    await screen.findByText(/Confirm bulk hold: 3 candidates/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Confirm bulk hold: 3 candidates/)).toBeInTheDocument();
   expect(screen.getByText(/Coors Light \(#62\)/)).toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Confirm hold for 3 candidates" })
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Confirm hold for 3 candidates" }));
 
   expect(await screen.findByText("Bulk results")).toBeInTheDocument();
   expect(screen.getByText(/Bud Light \(#61\) - done/)).toBeInTheDocument();
   expect(
-    screen.getByText(/Coors Light \(#62\) - failed: server refused candidate 62/)
+    screen.getByText(/Coors Light \(#62\) - failed: server refused candidate 62/),
   ).toBeInTheDocument();
   expect(fake.decideCalls.map((c) => c.id)).toEqual([61, 62, 63]);
   expect(fake.decideCalls.every((c) => c.decision === "hold")).toBe(true);
@@ -243,11 +219,7 @@ test("bulk hold runs sequentially with per-item outcomes and retries only the fa
   // Retry failed only: exactly one more call, for #62.
   fake.failIds.delete(62);
   fireEvent.click(screen.getByRole("button", { name: "Retry failed only" }));
-  await waitFor(() =>
-    expect(
-      screen.getByText(/Coors Light \(#62\) - done/)
-    ).toBeInTheDocument()
-  );
+  await screen.findByText(/Coors Light \(#62\) - done/);
   expect(fake.decideCalls.map((c) => c.id)).toEqual([61, 62, 63, 62]);
 });
 
@@ -265,7 +237,7 @@ test("bulk retry uses the originally confirmed reason and only the failed ids, e
     fireEvent.click(
       screen.getByRole("checkbox", {
         name: `Select ${name} for bulk action`,
-      })
+      }),
     );
   }
   fireEvent.change(screen.getByLabelText(/Reason \(required/), {
@@ -275,7 +247,7 @@ test("bulk retry uses the originally confirmed reason and only the failed ids, e
   fireEvent.click(
     await screen.findByRole("button", {
       name: "Confirm hold for 3 candidates",
-    })
+    }),
   );
   expect(await screen.findByText("Bulk results")).toBeInTheDocument();
   expect(fake.decideCalls.map((c) => c.id)).toEqual([61, 62, 63]);
@@ -291,12 +263,8 @@ test("bulk retry uses the originally confirmed reason and only the failed ids, e
   // findByRole, not getByRole: the post-confirm list reload briefly
   // unmounts the outcomes block, so the button can need a moment
   // to reappear.
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Retry failed only" })
-  );
-  await waitFor(() =>
-    expect(screen.getByText(/Coors Light \(#62\) - done/)).toBeInTheDocument()
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "Retry failed only" }));
+  await screen.findByText(/Coors Light \(#62\) - done/);
   expect(fake.decideCalls.map((c) => c.id)).toEqual([61, 62, 63, 62]);
   expect(fake.decideCalls[3].reason).toBe("other");
   expect(fake.decideCalls[3].decision).toBe("hold");

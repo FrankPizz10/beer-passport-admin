@@ -119,36 +119,30 @@ test("existing-beer image review: explicit target beer, stored-bytes preview, de
   render(
     <MemoryRouter>
       <DiscoveryImageReviewPanel candidate={candidate} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
   // The target beer is named explicitly before any decision.
   expect(await screen.findByText(/#7 - Bud Light/)).toBeInTheDocument();
   expect(
-    screen.getByText(/records an image decision for catalog beer #7 only/)
+    screen.getByText(/records an image decision for catalog beer #7 only/),
   ).toBeInTheDocument();
 
   // The preview image renders the API's stored bytes (blob URL from
   // the preview endpoint), never the origin URL.
   const img = (await screen.findByAltText(
-    "Fetched preview for Bud Light (staged)"
+    "Fetched preview for Bud Light (staged)",
   )) as HTMLImageElement;
   expect(img.src).toContain("blob:preview-url");
   expect(img.src).not.toContain("bud-origin.png");
-  expect(mockApiGetBlobUrl).toHaveBeenCalledWith(
-    "/discovery/image-fetches/51/preview"
-  );
+  expect(mockApiGetBlobUrl).toHaveBeenCalledWith("/discovery/image-fetches/51/preview");
 
   // The origin URL appears as provenance text only.
   expect(screen.getAllByText(ORIGIN_URL).length).toBeGreaterThan(0);
 
   // The decision-vs-import distinction is stated next to the actions.
-  expect(
-    screen.getByText(/records an image decision only/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/Nothing is published or imported by this decision/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/records an image decision only/)).toBeInTheDocument();
+  expect(screen.getByText(/Nothing is published or imported by this decision/)).toBeInTheDocument();
 });
 
 test("no saved intent: the existing-beer panel stays absent despite the detector match", async () => {
@@ -156,23 +150,19 @@ test("no saved intent: the existing-beer panel stays absent despite the detector
   render(
     <MemoryRouter>
       <DiscoveryImageReviewPanel candidate={candidate} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
   // The preview still loads and the intent was actually consulted.
   const img = (await screen.findByAltText(
-    "Fetched preview for Bud Light (staged)"
+    "Fetched preview for Bud Light (staged)",
   )) as HTMLImageElement;
   expect(img.src).toContain("blob:preview-url");
   await waitFor(() =>
-    expect(mockApiGet).toHaveBeenCalledWith(
-      "/discovery/candidates/42/review-intent"
-    )
+    expect(mockApiGet).toHaveBeenCalledWith("/discovery/candidates/42/review-intent"),
   );
   // matched_beer_id = 7 on the candidate, but with no saved
   // image-only intent there is no target panel and no gate copy.
   expect(screen.queryByText("Existing catalog beer")).toBeNull();
-  expect(
-    screen.queryByText(/records an image decision for catalog beer/)
-  ).toBeNull();
+  expect(screen.queryByText(/records an image decision for catalog beer/)).toBeNull();
 });

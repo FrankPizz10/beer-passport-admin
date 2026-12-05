@@ -49,7 +49,7 @@ test("renders a batch with counts and review progress", async () => {
   render(
     <MemoryRouter>
       <DiscoveryBatchesPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Wikidata Harvest")).toBeInTheDocument();
   expect(screen.getByText("wikidata")).toBeInTheDocument();
@@ -60,10 +60,7 @@ test("renders a batch with counts and review progress", async () => {
   const links = screen.getAllByRole("link", { name: /wikidata harvest|view candidates/i });
   expect(links.length).toBeGreaterThan(0);
   links.forEach((link) =>
-    expect(link).toHaveAttribute(
-      "href",
-      "/admin/discovery/batches/3/candidates"
-    )
+    expect(link).toHaveAttribute("href", "/admin/discovery/batches/3/candidates"),
   );
 });
 
@@ -72,11 +69,9 @@ test("renders the empty state when there are no batches", async () => {
   render(
     <MemoryRouter>
       <DiscoveryBatchesPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
-  expect(
-    await screen.findByText(/No discovery batches found/i)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/No discovery batches found/i)).toBeInTheDocument();
 });
 
 test("renders the error state when apiGet rejects", async () => {
@@ -84,7 +79,7 @@ test("renders the error state when apiGet rejects", async () => {
   render(
     <MemoryRouter>
       <DiscoveryBatchesPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Server exploded")).toBeInTheDocument();
 });
@@ -96,22 +91,16 @@ test("builds a manifest from the batch and navigates to its detail", async () =>
     <MemoryRouter initialEntries={["/admin/discovery/batches"]}>
       <Routes>
         <Route path="/admin/discovery/batches" element={<DiscoveryBatchesPage />} />
-        <Route
-          path="/admin/discovery/manifests/:id"
-          element={<div>Manifest detail stub</div>}
-        />
+        <Route path="/admin/discovery/manifests/:id" element={<div>Manifest detail stub</div>} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   const button = await screen.findByRole("button", {
     name: "Build import manifest",
   });
   fireEvent.click(button);
   await waitFor(() =>
-    expect(mockApiPost).toHaveBeenCalledWith(
-      "/discovery/batches/3/manifests",
-      {}
-    )
+    expect(mockApiPost).toHaveBeenCalledWith("/discovery/batches/3/manifests", {}),
   );
   expect(await screen.findByText("Manifest detail stub")).toBeInTheDocument();
 });
@@ -121,23 +110,19 @@ test("surfaces manifest build eligibility blockers readably on a 422", async () 
   mockApiPost.mockRejectedValue(
     new ApiError(422, "1 selected candidate(s) are not import-eligible; no manifest was built.", {
       error: { message: "blocked" },
-      blockers: [
-        { candidate_id: 12, candidate_key: "off:2", reasons: ["image_unverified"] },
-      ],
-    })
+      blockers: [{ candidate_id: 12, candidate_key: "off:2", reasons: ["image_unverified"] }],
+    }),
   );
   render(
     <MemoryRouter>
       <DiscoveryBatchesPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   const button = await screen.findByRole("button", {
     name: "Build import manifest",
   });
   fireEvent.click(button);
-  expect(
-    await screen.findByText(/off:2 \(candidate 12\): image_unverified/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/off:2 \(candidate 12\): image_unverified/)).toBeInTheDocument();
 });
 
 test("review progress renders as a progress bar with status chips at the API's real totals", async () => {
@@ -145,7 +130,7 @@ test("review progress renders as a progress bar with status chips at the API's r
   render(
     <MemoryRouter>
       <DiscoveryBatchesPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Wikidata Harvest")).toBeInTheDocument();
   const bar = screen.getByRole("progressbar", {

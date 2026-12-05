@@ -8,10 +8,7 @@ import { initialsFor } from "./helpers";
 // Asks the API for a short-lived presigned URL and renders it; on any
 // failure it keeps the plain initials fallback, exactly like a beverage
 // with no image at all.
-const PrivateBeerImage: React.FC<{ beverageId: number; name: string }> = ({
-  beverageId,
-  name,
-}) => {
+const PrivateBeerImage: React.FC<{ beverageId: number; name: string }> = ({ beverageId, name }) => {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 

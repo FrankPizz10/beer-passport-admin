@@ -51,15 +51,27 @@ function AppRoutes() {
           <Route path="catalog/collections/:id" element={<CollectionDetailPage />} />
           <Route path="catalog/beverage-images" element={<BeverageImagesPage />} />
           <Route path="catalog/changes" element={<CatalogChangesPage />} />
-          <Route path="catalog/image-queue" element={<Navigate to="/admin/discovery/review-queue" replace />} />
+          <Route
+            path="catalog/image-queue"
+            element={<Navigate to="/admin/discovery/review-queue" replace />}
+          />
           <Route path="discovery/batches" element={<DiscoveryBatchesPage />} />
           <Route path="discovery/manifests" element={<DiscoveryManifestsPage />} />
           <Route path="discovery/manifests/:id" element={<DiscoveryManifestDetailPage />} />
-          <Route path="discovery/batches/:batchId/candidates" element={<DiscoveryCandidatesPage />} />
-          <Route path="discovery/batches/:batchId/decisions" element={<DiscoveryBatchDecisionsPage />} />
+          <Route
+            path="discovery/batches/:batchId/candidates"
+            element={<DiscoveryCandidatesPage />}
+          />
+          <Route
+            path="discovery/batches/:batchId/decisions"
+            element={<DiscoveryBatchDecisionsPage />}
+          />
           <Route path="discovery/candidates/:id" element={<DiscoveryCandidateDetailPage />} />
           <Route path="discovery/review-queue" element={<DiscoveryReviewQueuePage />} />
-          <Route path="discovery/review-queue/:candidateId" element={<DiscoveryGuidedReviewPage />} />
+          <Route
+            path="discovery/review-queue/:candidateId"
+            element={<DiscoveryGuidedReviewPage />}
+          />
           <Route path="discovery/pairs/:pairId" element={<DiscoveryPairPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />

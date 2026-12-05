@@ -28,13 +28,13 @@ test("renders the fallback card when a child throws", () => {
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   expect(screen.getByText(/kaboom/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Back to overview" })).toHaveAttribute(
     "href",
-    "/admin/catalog/overview"
+    "/admin/catalog/overview",
   );
 });
 
@@ -44,7 +44,7 @@ test("Reload clears the error and remounts the children", () => {
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   shouldThrow = false;
@@ -59,7 +59,7 @@ test("a resetKey change clears a caught error", () => {
       <ErrorBoundary resetKey="/admin/catalog/beers">
         <Bomb />
       </ErrorBoundary>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   shouldThrow = false;
@@ -68,7 +68,7 @@ test("a resetKey change clears a caught error", () => {
       <ErrorBoundary resetKey="/admin/catalog/breweries">
         <Bomb />
       </ErrorBoundary>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(screen.getByText("Recovered content")).toBeInTheDocument();
 });

@@ -57,10 +57,11 @@ const beersEnvelope = {
 };
 
 test("renders the category link and beers from the filtered list", async () => {
+  const beerRequest = jest.fn();
   mockApiGet.mockImplementation((path: string, params?: any) => {
     if (path === "/catalog/styles/5") return Promise.resolve(styleDetail);
     if (path === "/catalog/beers") {
-      expect(params).toEqual(expect.objectContaining({ style_id: "5" }));
+      beerRequest(params);
       return Promise.resolve(beersEnvelope);
     }
     return Promise.reject(new Error(`unexpected path ${path}`));
@@ -70,12 +71,13 @@ test("renders the category link and beers from the filtered list", async () => {
       <Routes>
         <Route path="/admin/catalog/styles/:id" element={<StyleDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByRole("link", { name: "Ale" })).toHaveAttribute(
     "href",
-    "/admin/catalog/categories/3"
+    "/admin/catalog/categories/3",
   );
+  expect(beerRequest).toHaveBeenCalledWith(expect.objectContaining({ style_id: "5" }));
   const beerLink = await screen.findByRole("link", { name: "#9" });
   expect(beerLink).toHaveAttribute("href", "/admin/catalog/beers/101");
   expect(screen.getByText(/Page 1 of 1/)).toBeInTheDocument();

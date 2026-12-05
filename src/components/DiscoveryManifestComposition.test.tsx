@@ -1,6 +1,8 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+
+import DiscoveryManifestComposition from "./DiscoveryManifestComposition";
 // Break the real client -> Firebase import chain (the composition
 // component itself is synchronous over the manifest prop).
 jest.mock("../api/client", () => ({
@@ -11,8 +13,6 @@ jest.mock("../api/client", () => ({
     status = 0;
   },
 }));
-
-import DiscoveryManifestComposition from "./DiscoveryManifestComposition";
 
 const SHA = "ab".repeat(32);
 
@@ -29,7 +29,7 @@ const renderComposition = (manifest: any) =>
   render(
     <MemoryRouter>
       <DiscoveryManifestComposition manifest={manifest} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 test("composition derives from the manifest records' kinds (mixed version 2)", () => {
@@ -50,27 +50,19 @@ test("composition derives from the manifest records' kinds (mixed version 2)", (
           sha256: "a".repeat(64),
         },
       },
-    ])
+    ]),
   );
-  expect(
-    screen.getByText(/New beers: 2 records/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/Image-only records: 1/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/image for existing catalog beer #7/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/New beers: 2 records/)).toBeInTheDocument();
+  expect(screen.getByText(/Image-only records: 1/)).toBeInTheDocument();
+  expect(screen.getByText(/image for existing catalog beer #7/)).toBeInTheDocument();
   expect(screen.getByText("Image only")).toBeInTheDocument();
   // The section names the exact manifest ID and full SHA-256 it
   // covers, and image-only entries are described as part of the
   // manifest (the shipped behavior), never as pending support.
   expect(
-    screen.getByText(new RegExp(`manifest mf-candidates-us-full-20261124-01, sha256 ${SHA}`))
+    screen.getByText(new RegExp(`manifest mf-candidates-us-full-20261124-01, sha256 ${SHA}`)),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText(/are part of this manifest/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/are part of this manifest/)).toBeInTheDocument();
   expect(screen.queryByText(/pending backend/i)).toBeNull();
   expect(screen.queryByText(/not yet deployed/i)).toBeNull();
 });
@@ -80,18 +72,14 @@ test("a version 1 manifest (no kind anywhere) renders as all new beers", () => {
     manifestWith([
       { candidate_id: 11, candidate_key: "off:1", image: null },
       { candidate_id: 12, candidate_key: "off:2", image: null },
-    ])
+    ]),
   );
   expect(screen.getByText(/New beers: 2 records/)).toBeInTheDocument();
   expect(screen.getByText(/Image-only records: 0/)).toBeInTheDocument();
-  expect(
-    screen.getByText(/No image-only records in this manifest/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/No image-only records in this manifest/)).toBeInTheDocument();
 });
 
 test("empty state when the manifest has no records", () => {
   renderComposition(manifestWith([]));
-  expect(
-    screen.getByText(/This manifest contains no records/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/This manifest contains no records/)).toBeInTheDocument();
 });

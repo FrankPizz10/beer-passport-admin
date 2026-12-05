@@ -53,7 +53,7 @@ test("renders beer rows with pagination totals", async () => {
   render(
     <MemoryRouter>
       <BeersPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Alpha Ale")).toBeInTheDocument();
   expect(await screen.findByText("Beta Lager")).toBeInTheDocument();
@@ -65,7 +65,7 @@ test("renders the empty state when results is empty", async () => {
   render(
     <MemoryRouter>
       <BeersPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText(/beers table is empty in this database/i)).toBeInTheDocument();
 });
@@ -75,7 +75,7 @@ test("renders the error state when apiGet rejects", async () => {
   render(
     <MemoryRouter>
       <BeersPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Server exploded")).toBeInTheDocument();
 });

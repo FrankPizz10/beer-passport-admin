@@ -1,4 +1,6 @@
 import React from "react";
+// Pin action button placement to the container whose styles caused the regression.
+/* eslint-disable testing-library/no-node-access */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import DiscoveryCandidateDetailPage from "./DiscoveryCandidateDetailPage";
@@ -98,12 +100,9 @@ const renderDetail = () =>
   render(
     <MemoryRouter initialEntries={["/admin/discovery/candidates/9"]}>
       <Routes>
-        <Route
-          path="/admin/discovery/candidates/:id"
-          element={<DiscoveryCandidateDetailPage />}
-        />
+        <Route path="/admin/discovery/candidates/:id" element={<DiscoveryCandidateDetailPage />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
@@ -114,18 +113,18 @@ beforeEach(() => {
 test("renders provenance, origin evidence, and pairs", async () => {
   mockGets(detail);
   renderDetail();
-  expect(
-    await screen.findByRole("heading", { name: "Alpha Ale" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Alpha Ale" })).toBeInTheDocument();
   // Provenance
   expect(screen.getByText("Q123")).toBeInTheDocument();
   expect(screen.getByText("wikidata:Q123")).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: "https://www.wikidata.org/wiki/Q123" })
-  ).toHaveAttribute("href", "https://www.wikidata.org/wiki/Q123");
-  expect(
-    screen.getByRole("link", { name: "Wikidata Harvest" })
-  ).toHaveAttribute("href", "/admin/discovery/batches/3/candidates");
+  expect(screen.getByRole("link", { name: "https://www.wikidata.org/wiki/Q123" })).toHaveAttribute(
+    "href",
+    "https://www.wikidata.org/wiki/Q123",
+  );
+  expect(screen.getByRole("link", { name: "Wikidata Harvest" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/batches/3/candidates",
+  );
   // Origin evidence
   expect(screen.getByText(/country: United States/)).toBeInTheDocument();
   expect(screen.getByText(/brewery_country: US/)).toBeInTheDocument();
@@ -134,12 +133,14 @@ test("renders provenance, origin evidence, and pairs", async () => {
   expect(screen.getAllByText("verified-by-review")).toHaveLength(2);
   // Pairs, with a link into the side-by-side pair review
   expect(screen.getByText(/same_name_brewery/)).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: /Alpha Ale Clone/ })
-  ).toHaveAttribute("href", "/admin/discovery/candidates/10");
-  expect(
-    screen.getByRole("link", { name: "Review pair" })
-  ).toHaveAttribute("href", "/admin/discovery/pairs/1");
+  expect(screen.getByRole("link", { name: /Alpha Ale Clone/ })).toHaveAttribute(
+    "href",
+    "/admin/discovery/candidates/10",
+  );
+  expect(screen.getByRole("link", { name: "Review pair" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/pairs/1",
+  );
 });
 
 test("renders empty origin evidence and pairs messages", async () => {
@@ -149,12 +150,8 @@ test("renders empty origin evidence and pairs messages", async () => {
     pairs: [],
   });
   renderDetail();
-  expect(
-    await screen.findByText("No origin evidence recorded")
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText("No duplicate pairs recorded")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("No origin evidence recorded")).toBeInTheDocument();
+  expect(screen.getByText("No duplicate pairs recorded")).toBeInTheDocument();
   expect(screen.getByText("No decisions recorded yet")).toBeInTheDocument();
 });
 
@@ -166,11 +163,12 @@ test("select is disabled with an explanation while a duplicate pair is unresolve
   });
   expect(selectButton).toBeDisabled();
   expect(
-    screen.getByText(/Selection is blocked until the unresolved duplicate pair/)
+    screen.getByText(/Selection is blocked until the unresolved duplicate pair/),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: "review pair 1" })
-  ).toHaveAttribute("href", "/admin/discovery/pairs/1");
+  expect(screen.getByRole("link", { name: "review pair 1" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/pairs/1",
+  );
 });
 
 test("select is enabled with no pairs and posts the decision", async () => {
@@ -184,7 +182,7 @@ test("select is enabled with no pairs and posts the decision", async () => {
   await waitFor(() =>
     expect(mockApiPost).toHaveBeenCalledWith("/discovery/candidates/9/decide", {
       decision: "select",
-    })
+    }),
   );
 });
 
@@ -196,7 +194,7 @@ test("hold requires a reason, then posts decision, reason, and note", async () =
   });
   fireEvent.click(holdButton);
   expect(
-    await screen.findByText(/Choose a reason before recording a hold decision/)
+    await screen.findByText(/Choose a reason before recording a hold decision/),
   ).toBeInTheDocument();
   expect(mockApiPost).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText(/Reason \(required for hold and reject\)/), {
@@ -211,7 +209,7 @@ test("hold requires a reason, then posts decision, reason, and note", async () =
       decision: "hold",
       reason: "origin_uncertain",
       note: "No production evidence yet.",
-    })
+    }),
   );
 });
 
@@ -223,9 +221,7 @@ test("a held candidate explains that select is unavailable and offers unhold", a
     hold_reason: "origin_uncertain",
   });
   renderDetail();
-  expect(
-    await screen.findByText(/a held candidate cannot be selected/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/a held candidate cannot be selected/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Select candidate" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Unhold candidate" })).toBeEnabled();
 });
@@ -234,19 +230,15 @@ test("a final candidate shows no decision controls", async () => {
   mockGets({ ...detail, pairs: [], review_status: "rejected" });
   renderDetail();
   expect(
-    await screen.findByText(/That state is final and it cannot be decided again/)
+    await screen.findByText(/That state is final and it cannot be decided again/),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /candidate$/ })
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /candidate$/ })).not.toBeInTheDocument();
 });
 
 test("the review flow is five numbered sections with separate decisions, help tips, and no stale deployment copy", async () => {
   mockGets(detail);
   renderDetail();
-  expect(
-    await screen.findByRole("heading", { name: "Alpha Ale" })
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Alpha Ale" })).toBeInTheDocument();
   // The five-step structure, in order, as section headings.
   for (const title of [
     "Staged beer and source evidence",
@@ -255,18 +247,12 @@ test("the review flow is five numbered sections with separate decisions, help ti
     "Candidate decision",
     "What happens next",
   ]) {
-    expect(
-      screen.getByRole("heading", { name: title })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
   }
   // Decision separation is stated on the page: intent is not
   // selection, and nothing here publishes or imports.
-  expect(
-    screen.getByText(/None of them implies another/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/publishes nothing on its own/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/None of them implies another/)).toBeInTheDocument();
+  expect(screen.getByText(/publishes nothing on its own/)).toBeInTheDocument();
   // Contextual help is present for the key terms, with accessible
   // names.
   for (const topic of [
@@ -277,9 +263,7 @@ test("the review flow is five numbered sections with separate decisions, help ti
     "manifest hash",
     "import",
   ]) {
-    expect(
-      screen.getByRole("button", { name: `Help: ${topic}` })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Help: ${topic}` })).toBeInTheDocument();
   }
   // Stale deployment-status copy is gone from the rendered page.
   const pageText = document.body.textContent ?? "";

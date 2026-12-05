@@ -60,11 +60,9 @@ test("renders manifests with status, short hash, and approval state", async () =
   render(
     <MemoryRouter>
       <DiscoveryManifestsPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
-  expect(
-    await screen.findByText("mf-seed-batch-20261123-01")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("mf-seed-batch-20261123-01")).toBeInTheDocument();
   expect(screen.getByText("draft")).toBeInTheDocument();
   expect(screen.getByText("imported")).toBeInTheDocument();
   expect(screen.getByText(`${"a".repeat(12)}…`)).toBeInTheDocument();
@@ -73,10 +71,7 @@ test("renders manifests with status, short hash, and approval state", async () =
   const link = screen.getByRole("link", {
     name: "mf-seed-batch-20261123-01",
   });
-  expect(link).toHaveAttribute(
-    "href",
-    "/admin/discovery/manifests/mf-seed-batch-20261123-01"
-  );
+  expect(link).toHaveAttribute("href", "/admin/discovery/manifests/mf-seed-batch-20261123-01");
 });
 
 test("renders the empty state when there are no manifests", async () => {
@@ -87,11 +82,9 @@ test("renders the empty state when there are no manifests", async () => {
   render(
     <MemoryRouter>
       <DiscoveryManifestsPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
-  expect(
-    await screen.findByText(/No discovery import manifests found/i)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/No discovery import manifests found/i)).toBeInTheDocument();
 });
 
 test("renders the error state when apiGet rejects", async () => {
@@ -99,7 +92,7 @@ test("renders the error state when apiGet rejects", async () => {
   render(
     <MemoryRouter>
       <DiscoveryManifestsPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   expect(await screen.findByText("Server exploded")).toBeInTheDocument();
 });

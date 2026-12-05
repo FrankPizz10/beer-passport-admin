@@ -17,16 +17,13 @@ const VARIANT_BY_STATUS: Record<string, string> = {
   active: "selected",
 };
 
-export const statusChipVariant = (status: string): string =>
-  VARIANT_BY_STATUS[status] ?? "neutral";
+export const statusChipVariant = (status: string): string => VARIANT_BY_STATUS[status] ?? "neutral";
 
 const StatusChip: React.FC<{
   status: string;
   label?: string;
 }> = ({ status, label }) => (
-  <span className={`status-chip status-chip--${statusChipVariant(status)}`}>
-    {label ?? status}
-  </span>
+  <span className={`status-chip status-chip--${statusChipVariant(status)}`}>{label ?? status}</span>
 );
 
 export default StatusChip;

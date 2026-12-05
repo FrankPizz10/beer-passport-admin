@@ -1,6 +1,8 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+
+import DiscoveryExistingBeerPanel from "./DiscoveryExistingBeerPanel";
 // Break the real client -> Firebase import chain; these tests drive
 // the components through stub DiscoveryReviewClient props only.
 jest.mock("../api/client", () => ({
@@ -11,8 +13,6 @@ jest.mock("../api/client", () => ({
     status = 0;
   },
 }));
-
-import DiscoveryExistingBeerPanel from "./DiscoveryExistingBeerPanel";
 
 // Load headroom for the small shared VM (see the field review suite).
 jest.setTimeout(30000);
@@ -42,7 +42,7 @@ const renderPanel = (candidate: any, client: any) =>
   render(
     <MemoryRouter>
       <DiscoveryExistingBeerPanel candidate={candidate} client={client} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 test("renders nothing when no intent is saved, even though the detector matched a beer", async () => {
@@ -96,24 +96,20 @@ test("names the intent's target beer explicitly and separates the image decision
   renderPanel(baseCandidate, client);
   expect(await screen.findByText(/#7 - Bud Light/)).toBeInTheDocument();
   expect(screen.getByText("Existing catalog beer")).toBeInTheDocument();
+  expect(screen.getByText(/saved review intent targets existing catalog beer/)).toBeInTheDocument();
   expect(
-    screen.getByText(/saved review intent targets existing catalog beer/)
+    screen.getByText(/records an image decision for catalog beer #7 only/),
   ).toBeInTheDocument();
+  expect(screen.getByText(/does not create or change a beer/)).toBeInTheDocument();
   expect(
-    screen.getByText(/records an image decision for catalog beer #7 only/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/does not create or change a beer/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/image reaches the catalog only when a manifest containing this image-only entry/)
+    screen.getByText(
+      /image reaches the catalog only when a manifest containing this image-only entry/,
+    ),
   ).toBeInTheDocument();
   expect(screen.queryByText(/pending backend/i)).toBeNull();
   // Provenance: the origin URL is text, and this panel renders no
   // image element at all.
-  expect(
-    screen.getByText("https://images.example.com/bud-origin.png")
-  ).toBeInTheDocument();
+  expect(screen.getByText("https://images.example.com/bud-origin.png")).toBeInTheDocument();
   expect(screen.queryByRole("img")).toBeNull();
   expect(client.getCatalogBeer).toHaveBeenCalledWith(7);
 });
@@ -126,9 +122,7 @@ test("shows an error state when the saved intent cannot be loaded", async () => 
     getCatalogBeer: jest.fn(),
   } as any;
   renderPanel(baseCandidate, client);
-  expect(
-    await screen.findByText(/saved review intent could not be loaded/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/saved review intent could not be loaded/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
 });
 
@@ -140,8 +134,6 @@ test("shows an error state when the target catalog beer cannot be loaded", async
     }),
   } as any;
   renderPanel(baseCandidate, client);
-  expect(
-    await screen.findByText(/target catalog beer could not be loaded/)
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/target catalog beer could not be loaded/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
 });

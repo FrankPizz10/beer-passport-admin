@@ -59,9 +59,7 @@ export function useApproveForImport(input: {
   // The last intent THIS flow saved in this session: it becomes the
   // baseline for the next run, so a resume after the reviewer edits
   // their choice is not mistaken for another reviewer's change.
-  const flowSavedRef = useRef<{ id: number; intent: ReviewIntent } | null>(
-    null
-  );
+  const flowSavedRef = useRef<{ id: number; intent: ReviewIntent } | null>(null);
   useEffect(() => {
     flowSavedRef.current = null;
   }, [input.candidateId]);
@@ -81,8 +79,7 @@ export function useApproveForImport(input: {
         candidateId: input.candidateId,
         desiredIntent: input.desiredIntent,
         reviewedImage: input.reviewedImage ?? null,
-        baselineIntent:
-          flowSavedRef.current ?? input.baselineIntent,
+        baselineIntent: flowSavedRef.current ?? input.baselineIntent,
         onSteps: setSteps,
       });
       setSteps(result.steps);
@@ -121,25 +118,14 @@ const STEP_ICON: Record<ApproveStep["status"], string> = {
 export const ApproveChecklist: React.FC<{
   runner: ApproveRunner;
 }> = ({ runner }) => {
-  const {
-    steps,
-    ready,
-    attempted,
-    hasFailure,
-    hasBlock,
-    notReadyReasons,
-    conflictStep,
-  } = runner;
+  const { steps, ready, attempted, hasFailure, hasBlock, notReadyReasons, conflictStep } = runner;
   if (!steps && !ready) return null;
   return (
     <div className="approve-checklist">
       {steps && (
         <ol className="approve-steps" aria-live="polite">
           {steps.map((step) => (
-            <li
-              key={step.id}
-              className={`approve-step approve-step--${step.status}`}
-            >
+            <li key={step.id} className={`approve-step approve-step--${step.status}`}>
               <span className="approve-step-icon" aria-hidden="true">
                 {STEP_ICON[step.status]}
               </span>
@@ -163,26 +149,22 @@ export const ApproveChecklist: React.FC<{
       )}
       {conflictStep && (
         <div className="queue-preview-failed" role="alert">
-          The saved intent changed since this page loaded (revision
-          conflict, 409). Reload the page to see the latest intent
-          before resuming; no blind overwrite was attempted.
+          The saved intent changed since this page loaded (revision conflict, 409). Reload the page
+          to see the latest intent before resuming; no blind overwrite was attempted.
         </div>
       )}
       {attempted && hasFailure && !conflictStep && (
         <p role="note">
-          Some steps completed and are marked above; they will not be
-          repeated. Fix the problem named on the failed step, then
-          use Resume - it re-checks the current state first and runs
+          Some steps completed and are marked above; they will not be repeated. Fix the problem
+          named on the failed step, then use Resume - it re-checks the current state first and runs
           only what is missing.
         </p>
       )}
       {attempted && hasBlock && (
         <p role="note">
-          A step above is blocked: it names exactly what must happen
-          before this candidate can be approved (for an image block,
-          view the current stored preview, or fetch a new image if
-          the reviewed one was rejected). Nothing further was
-          recorded after the blocked step.
+          A step above is blocked: it names exactly what must happen before this candidate can be
+          approved (for an image block, view the current stored preview, or fetch a new image if the
+          reviewed one was rejected). Nothing further was recorded after the blocked step.
         </p>
       )}
       {attempted && !ready && notReadyReasons.length > 0 && (
@@ -197,11 +179,10 @@ export const ApproveChecklist: React.FC<{
       )}
       {ready && (
         <div className="callout callout-info" role="status">
-          <strong>Ready for import.</strong> The intent, image
-          decision, and selection this candidate needs are recorded.
-          Nothing has been published or imported: a manifest must
-          still be built from the batch, approved by its exact
-          manifest ID and SHA-256, and imported by the operator.
+          <strong>Ready for import.</strong> The intent, image decision, and selection this
+          candidate needs are recorded. Nothing has been published or imported: a manifest must
+          still be built from the batch, approved by its exact manifest ID and SHA-256, and imported
+          by the operator.
         </div>
       )}
     </div>
@@ -252,12 +233,10 @@ const ApproveForImport: React.FC<{
               : "Approve for import"}
         </button>
         <HelpTip topic="approve for import">
-          Approve for import records, in order: your review intent,
-          the image approval bound to the exact stored preview you
-          viewed (when your choice uses the image), and the candidate
-          selection. It does not publish or import anything: a
-          manifest still has to be built, approved by its exact hash,
-          and imported by the operator.
+          Approve for import records, in order: your review intent, the image approval bound to the
+          exact stored preview you viewed (when your choice uses the image), and the candidate
+          selection. It does not publish or import anything: a manifest still has to be built,
+          approved by its exact hash, and imported by the operator.
         </HelpTip>
       </div>
       {desiredIntent === null && disabledReason && (

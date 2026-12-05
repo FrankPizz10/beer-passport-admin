@@ -107,8 +107,8 @@ const QueueCard: React.FC<{
           )}
           {previewState === "failed" && (
             <div className="queue-preview-failed" role="alert">
-              Image failed to load. You cannot approve an image you cannot see;
-              reject it, or have the candidate reloaded with a working source.
+              Image failed to load. You cannot approve an image you cannot see; reject it, or have
+              the candidate reloaded with a working source.
             </div>
           )}
         </div>
@@ -141,7 +141,9 @@ const QueueCard: React.FC<{
               </a>
             </div>
           ) : null}
-          <div>Loaded as candidate #{item.id} on {fmtDate(item.created_at)}</div>
+          <div>
+            Loaded as candidate #{item.id} on {fmtDate(item.created_at)}
+          </div>
           <div className="queue-actions">
             <input
               aria-label={`Decision note for image ${item.id}`}
@@ -177,11 +179,11 @@ const QueueCard: React.FC<{
 const ImageQueuePage: React.FC = () => {
   const queue = useApiData(
     () => apiGet<ListResponse<ImageQueueItem>>("/images/queue", { page_size: 100 }),
-    []
+    [],
   );
   const decisions = useApiData(
     () => apiGet<ListResponse<ImageReviewDecision>>("/images/decisions", { page_size: 25 }),
-    []
+    [],
   );
   const [items, setItems] = useState<ImageQueueItem[]>([]);
 
@@ -202,21 +204,19 @@ const ImageQueuePage: React.FC = () => {
     <div>
       <h1>Catalog Image Approvals</h1>
       <p className="note">
-        Image approvals for beverages already in the catalog (the
-        candidate-loader path). This is separate from Discovery
-        review, where staged candidates get image decisions before
-        any import. Approving here makes the image appear in the
-        catalog for that beverage; every decision is recorded with
-        who made it and when. Check that the preview shows the
-        correct product at usable quality before approving: the
-        Approve button unlocks only after the image has loaded here.
+        Image approvals for beverages already in the catalog (the candidate-loader path). This is
+        separate from Discovery review, where staged candidates get image decisions before any
+        import. Approving here makes the image appear in the catalog for that beverage; every
+        decision is recorded with who made it and when. Check that the preview shows the correct
+        product at usable quality before approving: the Approve button unlocks only after the image
+        has loaded here.
       </p>
       {queue.loading && !queue.data ? (
         <Loading />
       ) : items.length === 0 ? (
         <div className="state-box">
-          No pending image candidates. New candidates arrive through the candidate
-          loader and appear here for review.
+          No pending image candidates. New candidates arrive through the candidate loader and appear
+          here for review.
         </div>
       ) : (
         <div className="queue-list">
@@ -255,7 +255,9 @@ const ImageQueuePage: React.FC = () => {
                   <td>
                     <Link to={`/admin/catalog/beers/${d.beverage_id}`}>{d.beverage_id}</Link>
                   </td>
-                  <td>{d.admin_user_name || (d.admin_user_id ? `User ${d.admin_user_id}` : "Unknown")}</td>
+                  <td>
+                    {d.admin_user_name || (d.admin_user_id ? `User ${d.admin_user_id}` : "Unknown")}
+                  </td>
                   <td>{fmtVal(d.note)}</td>
                 </tr>
               ))}

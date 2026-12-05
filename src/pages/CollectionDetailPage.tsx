@@ -24,11 +24,15 @@ const CollectionDetailPage: React.FC = () => {
   const [mutationMessage, setMutationMessage] = useState("");
   const { data, loading, error, reload } = useApiData(
     () => apiGet<CollectionDetail>(`/catalog/collections/${id}`, controls.params),
-    [id, JSON.stringify(controls.params)]
+    [id, JSON.stringify(controls.params)],
   );
   const history = useApiData<CollectionHistoryResponse>(
-    () => apiGet<CollectionHistoryResponse>(`/catalog/collections/${id}/history`, historyControls.params),
-    [id, JSON.stringify(historyControls.params)]
+    () =>
+      apiGet<CollectionHistoryResponse>(
+        `/catalog/collections/${id}/history`,
+        historyControls.params,
+      ),
+    [id, JSON.stringify(historyControls.params)],
   );
 
   useEffect(() => {
@@ -60,12 +64,13 @@ const CollectionDetailPage: React.FC = () => {
     event.preventDefault();
     if (!id) return;
     await runMutation(
-      () => apiPut(`/catalog/collections/${id}`, {
-        name: form.name,
-        description: form.description,
-        difficulty: Number(form.difficulty),
-      }),
-      "Collection updated."
+      () =>
+        apiPut(`/catalog/collections/${id}`, {
+          name: form.name,
+          description: form.description,
+          difficulty: Number(form.difficulty),
+        }),
+      "Collection updated.",
     );
   };
 
@@ -74,7 +79,7 @@ const CollectionDetailPage: React.FC = () => {
     if (!id || !Number.isSafeInteger(Number(beerId)) || Number(beerId) < 1) return;
     await runMutation(
       () => apiPost(`/catalog/collections/${id}/members`, { beer_id: Number(beerId) }),
-      "Beer added to collection."
+      "Beer added to collection.",
     );
     setBeerId("");
   };
@@ -97,10 +102,16 @@ const CollectionDetailPage: React.FC = () => {
   };
 
   const retireCollection = async () => {
-    if (!id || !window.confirm("Retire this collection? Its member list and earned badges will be preserved.")) return;
+    if (
+      !id ||
+      !window.confirm(
+        "Retire this collection? Its member list and earned badges will be preserved.",
+      )
+    )
+      return;
     await runMutation(
       () => apiPost(`/catalog/collections/${id}/retire`),
-      "Collection retired. Its history and earned badges remain preserved."
+      "Collection retired. Its history and earned badges remain preserved.",
     );
   };
 
@@ -119,15 +130,42 @@ const CollectionDetailPage: React.FC = () => {
     <div>
       <h1>{data.name}</h1>
       <div className="detail-grid">
-        <div><span className="field-label">ID</span>{data.id}</div>
-        <div><span className="field-label">Status</span>{data.retired_at ? "Retired" : "Active"}</div>
-        <div><span className="field-label">Difficulty</span>{fmtVal(data.difficulty)}</div>
-        <div><span className="field-label">Description</span>{fmtVal(data.description)}</div>
-        {data.badge_holder_count != null && <div><span className="field-label">Badge holders</span>{data.badge_holder_count}</div>}
+        <div>
+          <span className="field-label">ID</span>
+          {data.id}
+        </div>
+        <div>
+          <span className="field-label">Status</span>
+          {data.retired_at ? "Retired" : "Active"}
+        </div>
+        <div>
+          <span className="field-label">Difficulty</span>
+          {fmtVal(data.difficulty)}
+        </div>
+        <div>
+          <span className="field-label">Description</span>
+          {fmtVal(data.description)}
+        </div>
+        {data.badge_holder_count != null && (
+          <div>
+            <span className="field-label">Badge holders</span>
+            {data.badge_holder_count}
+          </div>
+        )}
       </div>
-      {!data.writes_enabled && <p role="status">Collection changes are disabled because the dedicated writer connection is not configured.</p>}
-      {data.writes_enabled && !data.can_manage && <p role="status">Collection changes require the configured owner account.</p>}
-      {data.retired_at && <p role="status">Retired collections are read-only and no longer contribute to new progress.</p>}
+      {!data.writes_enabled && (
+        <p role="status">
+          Collection changes are disabled because the dedicated writer connection is not configured.
+        </p>
+      )}
+      {data.writes_enabled && !data.can_manage && (
+        <p role="status">Collection changes require the configured owner account.</p>
+      )}
+      {data.retired_at && (
+        <p role="status">
+          Retired collections are read-only and no longer contribute to new progress.
+        </p>
+      )}
       {mutationError && <p role="alert">{mutationError}</p>}
       {mutationMessage && <p role="status">{mutationMessage}</p>}
 
@@ -137,17 +175,37 @@ const CollectionDetailPage: React.FC = () => {
           <form className="filters" onSubmit={saveCollection}>
             <label>
               Name
-              <input required maxLength={255} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+              <input
+                required
+                maxLength={255}
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+              />
             </label>
             <label>
               Description
-              <input required maxLength={255} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+              <input
+                required
+                maxLength={255}
+                value={form.description}
+                onChange={(event) => setForm({ ...form, description: event.target.value })}
+              />
             </label>
             <label>
               Difficulty
-              <input required type="number" min={1} step={1} value={form.difficulty} onChange={(event) => setForm({ ...form, difficulty: event.target.value })} />
+              <input
+                required
+                type="number"
+                min={1}
+                step={1}
+                value={form.difficulty}
+                onChange={(event) => setForm({ ...form, difficulty: event.target.value })}
+              />
             </label>
-            <button type="submit" disabled={saving || !form.name.trim() || !form.description.trim()}>
+            <button
+              type="submit"
+              disabled={saving || !form.name.trim() || !form.description.trim()}
+            >
               {saving ? "Saving…" : "Save collection"}
             </button>
           </form>
@@ -159,9 +217,18 @@ const CollectionDetailPage: React.FC = () => {
         <form className="filters" onSubmit={addBeer}>
           <label>
             Beer ID
-            <input required type="number" min={1} step={1} value={beerId} onChange={(event) => setBeerId(event.target.value)} />
+            <input
+              required
+              type="number"
+              min={1}
+              step={1}
+              value={beerId}
+              onChange={(event) => setBeerId(event.target.value)}
+            />
           </label>
-          <button type="submit" disabled={saving || !beerId}>Add beer</button>
+          <button type="submit" disabled={saving || !beerId}>
+            Add beer
+          </button>
         </form>
       )}
       <DataTable<MemberTableRow>
@@ -169,41 +236,72 @@ const CollectionDetailPage: React.FC = () => {
         emptyMessage="This collection has no member beers."
         columns={[
           { key: "id", label: "Membership row" },
-          { key: "name", label: "Beer", render: (row) => row.beer_id ? <Link to={`/admin/catalog/beers/${row.beer_id}`}>{row.name}</Link> : row.name },
-          ...(canEdit ? [{
-            key: "actions",
-            label: "Actions",
-            render: (row: MemberTableRow) => (
-              <button
-                type="button"
-                disabled={removingBeerId === row.beer_id || row.beer_id == null}
-                onClick={() => row.beer_id && removeBeer(row.beer_id)}
-                aria-label={`Remove ${row.name} from collection`}
-              >
-                {removingBeerId === row.beer_id ? "Removing…" : "Remove"}
-              </button>
-            ),
-          }] : []),
+          {
+            key: "name",
+            label: "Beer",
+            render: (row) =>
+              row.beer_id ? (
+                <Link to={`/admin/catalog/beers/${row.beer_id}`}>{row.name}</Link>
+              ) : (
+                row.name
+              ),
+          },
+          ...(canEdit
+            ? [
+                {
+                  key: "actions",
+                  label: "Actions",
+                  render: (row: MemberTableRow) => (
+                    <button
+                      type="button"
+                      disabled={removingBeerId === row.beer_id || row.beer_id == null}
+                      onClick={() => row.beer_id && removeBeer(row.beer_id)}
+                      aria-label={`Remove ${row.name} from collection`}
+                    >
+                      {removingBeerId === row.beer_id ? "Removing…" : "Remove"}
+                    </button>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
-      {data.pagination && <Pagination page={data.pagination.page} totalPages={data.pagination.total_pages} totalResults={data.pagination.total_results} pageSize={controls.pageSize} onPageChange={controls.setPage} onPageSizeChange={controls.onPageSizeChange} />}
+      {data.pagination && (
+        <Pagination
+          page={data.pagination.page}
+          totalPages={data.pagination.total_pages}
+          totalResults={data.pagination.total_results}
+          pageSize={controls.pageSize}
+          onPageChange={controls.setPage}
+          onPageSizeChange={controls.onPageSizeChange}
+        />
+      )}
 
       {canEdit && (
         <section aria-labelledby="retire-collection-heading">
           <h2 id="retire-collection-heading">Retire collection</h2>
-          <p>Retirement hides this collection from new progress. The collection record, members, history, and earned badges remain.</p>
-          <button type="button" disabled={saving} onClick={retireCollection}>Retire collection</button>
+          <p>
+            Retirement hides this collection from new progress. The collection record, members,
+            history, and earned badges remain.
+          </p>
+          <button type="button" disabled={saving} onClick={retireCollection}>
+            Retire collection
+          </button>
         </section>
       )}
 
       <section aria-labelledby="collection-history-heading">
         <h2 id="collection-history-heading">Change history</h2>
-        {history.error && !history.loading && <ErrorState message={history.error.message} onRetry={history.reload} />}
+        {history.error && !history.loading && (
+          <ErrorState message={history.error.message} onRetry={history.reload} />
+        )}
         {history.data?.results?.length === 0 && <p>No changes have been recorded.</p>}
         {history.data?.results?.map((event) => (
           <article key={event.id}>
             <h3>{event.action.replace(/_/g, " ")}</h3>
-            <p>{new Date(event.created_at).toLocaleString()} · {event.actor_name}</p>
+            <p>
+              {new Date(event.created_at).toLocaleString()} · {event.actor_name}
+            </p>
             <details>
               <summary>Before and after</summary>
               <strong>Before</strong>
@@ -213,7 +311,16 @@ const CollectionDetailPage: React.FC = () => {
             </details>
           </article>
         ))}
-        {history.data && <Pagination page={history.data.pagination.page} totalPages={history.data.pagination.total_pages} totalResults={history.data.pagination.total_results} pageSize={historyControls.pageSize} onPageChange={historyControls.setPage} onPageSizeChange={historyControls.onPageSizeChange} />}
+        {history.data && (
+          <Pagination
+            page={history.data.pagination.page}
+            totalPages={history.data.pagination.total_pages}
+            totalResults={history.data.pagination.total_results}
+            pageSize={historyControls.pageSize}
+            onPageChange={historyControls.setPage}
+            onPageSizeChange={historyControls.onPageSizeChange}
+          />
+        )}
       </section>
     </div>
   );

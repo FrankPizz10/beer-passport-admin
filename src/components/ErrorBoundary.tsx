@@ -16,10 +16,7 @@ interface ErrorBoundaryState {
 // rendering shows this fallback card instead of unmounting the whole
 // app to a blank page. Reload clears the error and remounts the
 // children; the overview link offers a known-good destination.
-export class ErrorBoundary extends React.Component<
-  ErrorBoundaryProps,
-  ErrorBoundaryState
-> {
+export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
@@ -47,9 +44,7 @@ export class ErrorBoundary extends React.Component<
           <h2>Something went wrong</h2>
           <p>
             This page failed to render
-            {this.state.error.message
-              ? `: ${this.state.error.message}`
-              : "."}
+            {this.state.error.message ? `: ${this.state.error.message}` : "."}
           </p>
           <div className="error-boundary-actions">
             <button type="button" onClick={this.handleReload}>

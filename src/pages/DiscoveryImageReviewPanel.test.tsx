@@ -91,21 +91,22 @@ test("no fetch yet: shows provenance as text, the fetch button, and no image ele
   // The staged URL is provenance text, never an img source or a link.
   expect(screen.getByText("https://images.example.com/alpha.png")).toBeInTheDocument();
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Fetch image for review" })
-  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Fetch image for review" })).toBeEnabled();
 });
 
 test("fetch button posts to the fetch endpoint and surfaces a rate-limit error", async () => {
   mockGets([]);
   const { ApiError } = jest.requireMock("../api/client");
   mockApiPost.mockRejectedValueOnce(
-    new ApiError(429, "Image fetch rate limit reached (30 per reviewer per hour). Try again later.")
+    new ApiError(
+      429,
+      "Image fetch rate limit reached (30 per reviewer per hour). Try again later.",
+    ),
   );
   render(<DiscoveryImageReviewPanel candidate={candidate} />);
   fireEvent.click(await screen.findByRole("button", { name: "Fetch image for review" }));
   await waitFor(() =>
-    expect(mockApiPost).toHaveBeenCalledWith("/discovery/candidates/9/image-fetches", {})
+    expect(mockApiPost).toHaveBeenCalledWith("/discovery/candidates/9/image-fetches", {}),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(/rate limit reached/);
 });
@@ -114,26 +115,20 @@ test("image store unset: the fetch refusal renders the actionable unavailable st
   mockGets([]);
   const { ApiError } = jest.requireMock("../api/client");
   mockApiPost.mockRejectedValueOnce(
-    new ApiError(503, "DISCOVERY_IMAGE_STORE is unset: the server cannot store fetched images.")
+    new ApiError(503, "DISCOVERY_IMAGE_STORE is unset: the server cannot store fetched images."),
   );
   render(<DiscoveryImageReviewPanel candidate={candidate} />);
   fireEvent.click(await screen.findByRole("button", { name: "Fetch image for review" }));
   // The dedicated unavailable state names the configuration
   // problem, says who fixes it, and shows the server's own words.
+  expect(await screen.findByText(/server image store is not configured/)).toBeInTheDocument();
   expect(
-    await screen.findByText(/server image store is not configured/)
+    screen.getByText(/administrator must configure the store on the server/),
   ).toBeInTheDocument();
+  expect(screen.getByText(/DISCOVERY_IMAGE_STORE is unset/)).toBeInTheDocument();
+  expect(screen.getByText(/not fetch or upload the origin URL yourself/)).toBeInTheDocument();
   expect(
-    screen.getByText(/administrator must configure the store on the server/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/DISCOVERY_IMAGE_STORE is unset/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/not fetch or upload the origin URL yourself/)
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(/Image approve\/reject stays disabled until a stored preview exists/)
+    screen.getByText(/Image approve\/reject stays disabled until a stored preview exists/),
   ).toBeInTheDocument();
   // Provenance remains visible as text; no preview is faked and no
   // decision controls are offered.
@@ -179,7 +174,7 @@ test("preview ready: preview comes only from the preview endpoint, hash shown, a
       fetch_id: 51,
       decision: "approved",
       image_sha256: SHA,
-    })
+    }),
   );
 });
 
@@ -224,7 +219,7 @@ test("an older fetch can be previewed but not decided when a newer fetch exists"
   const previewButtons = screen.getAllByRole("button", { name: "Preview" });
   fireEvent.click(previewButtons[0]);
   await waitFor(() =>
-    expect(mockApiGetBlobUrl).toHaveBeenCalledWith("/discovery/image-fetches/51/preview")
+    expect(mockApiGetBlobUrl).toHaveBeenCalledWith("/discovery/image-fetches/51/preview"),
   );
   const img = await screen.findByRole("img");
   fireEvent.load(img);

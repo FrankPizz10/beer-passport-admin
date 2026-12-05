@@ -15,13 +15,9 @@ export class ApiError extends Error {
   }
 }
 
-export const API_BASE_URL =
-  process.env.REACT_APP_ADMIN_API_URL || "http://localhost:4100";
+export const API_BASE_URL = process.env.REACT_APP_ADMIN_API_URL || "http://localhost:4100";
 
-export type QueryParams = Record<
-  string,
-  string | number | boolean | undefined | null
->;
+export type QueryParams = Record<string, string | number | boolean | undefined | null>;
 
 export async function apiGet<T>(path: string, params?: QueryParams): Promise<T> {
   const token = await auth.currentUser?.getIdToken();
@@ -111,7 +107,6 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   }
   return parsed as T;
 }
-
 
 // Authenticated mutation helpers for the owner-managed collection workflow.
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {

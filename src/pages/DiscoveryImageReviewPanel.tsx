@@ -23,8 +23,7 @@ import DiscoveryExistingBeerPanel from "../components/DiscoveryExistingBeerPanel
 // re-hashes the stored bytes and refuses any decision whose bytes no
 // longer match the fetch's recorded SHA-256.
 
-const shortSha = (sha: string | null): string =>
-  sha ? `${sha.slice(0, 12)}…` : "none";
+const shortSha = (sha: string | null): string => (sha ? `${sha.slice(0, 12)}…` : "none");
 
 // The server refuses image fetches when its image store is not
 // configured; the refusal names the setting (DISCOVERY_IMAGE_STORE
@@ -47,17 +46,17 @@ const DiscoveryImageReviewPanel: React.FC<{
     () =>
       apiGet<ListResponse<DiscoveryImageFetch>>(
         `/discovery/candidates/${candidateId}/image-fetches`,
-        { page_size: 100 }
+        { page_size: 100 },
       ),
-    [candidateId, tick]
+    [candidateId, tick],
   );
   const { data: decisionData } = useApiData(
     () =>
       apiGet<ListResponse<DiscoveryImageDecision>>(
         `/discovery/candidates/${candidateId}/image-decisions`,
-        { page_size: 100 }
+        { page_size: 100 },
       ),
-    [candidateId, tick]
+    [candidateId, tick],
   );
   const fetches: DiscoveryImageFetch[] = fetchData?.results ?? [];
   const imageDecisions: DiscoveryImageDecision[] = decisionData?.results ?? [];
@@ -101,10 +100,7 @@ const DiscoveryImageReviewPanel: React.FC<{
         })
         .catch((e) => {
           if (!revoked) {
-            const message =
-              e instanceof ApiError
-                ? e.message
-                : "The preview could not be loaded.";
+            const message = e instanceof ApiError ? e.message : "The preview could not be loaded.";
             if (isImageStoreUnsetError(message)) {
               setStoreUnsetError(message);
             } else {
@@ -128,16 +124,13 @@ const DiscoveryImageReviewPanel: React.FC<{
     try {
       const created = await apiPost<DiscoveryImageFetch>(
         `/discovery/candidates/${candidateId}/image-fetches`,
-        {}
+        {},
       );
       setStoreUnsetError(null);
       setSelectedFetchId(created.id);
       setTick((t) => t + 1);
     } catch (e) {
-      const message =
-        e instanceof ApiError
-          ? e.message
-          : "The image fetch could not be completed.";
+      const message = e instanceof ApiError ? e.message : "The image fetch could not be completed.";
       if (isImageStoreUnsetError(message)) {
         setStoreUnsetError(message);
       } else {
@@ -165,7 +158,7 @@ const DiscoveryImageReviewPanel: React.FC<{
       if (onDecisionRecorded) onDecisionRecorded();
     } catch (e) {
       setActionError(
-        e instanceof ApiError ? e.message : "The image decision could not be recorded."
+        e instanceof ApiError ? e.message : "The image decision could not be recorded.",
       );
     } finally {
       setBusy(false);
@@ -173,8 +166,8 @@ const DiscoveryImageReviewPanel: React.FC<{
   };
 
   const alreadyDecided = selectedFetch?.decision != null;
-  const isLatest = selectedFetch != null && latestSuccessful != null
-    && selectedFetch.id === latestSuccessful.id;
+  const isLatest =
+    selectedFetch != null && latestSuccessful != null && selectedFetch.id === latestSuccessful.id;
   const decideDisabledReason = !selectedFetch
     ? "Fetch the image first; a decision binds to a specific fetch."
     : selectedFetch.outcome !== "success"
@@ -198,9 +191,18 @@ const DiscoveryImageReviewPanel: React.FC<{
             "None"
           )}
         </div>
-        <div><span className="field-label">Staged Status</span>{fmtVal(candidate.image_status)}</div>
-        <div><span className="field-label">Image Source</span>{fmtVal(candidate.image_source)}</div>
-        <div><span className="field-label">License</span>{fmtVal(candidate.image_license)}</div>
+        <div>
+          <span className="field-label">Staged Status</span>
+          {fmtVal(candidate.image_status)}
+        </div>
+        <div>
+          <span className="field-label">Image Source</span>
+          {fmtVal(candidate.image_source)}
+        </div>
+        <div>
+          <span className="field-label">License</span>
+          {fmtVal(candidate.image_license)}
+        </div>
         <div>
           <span className="field-label">Current Image Decision</span>
           {candidate.image_decision
@@ -209,18 +211,15 @@ const DiscoveryImageReviewPanel: React.FC<{
         </div>
       </div>
 
-      <DiscoveryExistingBeerPanel
-        candidate={candidate}
-        intentRefreshKey={intentRefreshKey}
-      />
+      <DiscoveryExistingBeerPanel candidate={candidate} intentRefreshKey={intentRefreshKey} />
 
       <div className="decision-actions">
         <button type="button" disabled={busy || !candidate.image_url} onClick={doFetch}>
           Fetch image for review
         </button>
         <span>
-          The API fetches the image server-side and stores the exact bytes;
-          fetches are rate-limited per reviewer (30 per hour).
+          The API fetches the image server-side and stores the exact bytes; fetches are rate-limited
+          per reviewer (30 per hour).
         </span>
       </div>
       {!candidate.image_url && (
@@ -234,19 +233,16 @@ const DiscoveryImageReviewPanel: React.FC<{
             The server refused the fetch: <code>{storeUnsetError}</code>
           </p>
           <p>
-            Fetching stores the image bytes on the server so the
-            preview shows exactly the bytes a decision would bind to.
-            The server-side image store (the{" "}
-            <code>DISCOVERY_IMAGE_STORE</code> setting) is not
-            configured, so no preview can be fetched right now. An
-            administrator must configure the store on the server;
-            there is nothing a reviewer can fix here, and you should
-            not fetch or upload the origin URL yourself.
+            Fetching stores the image bytes on the server so the preview shows exactly the bytes a
+            decision would bind to. The server-side image store (the{" "}
+            <code>DISCOVERY_IMAGE_STORE</code> setting) is not configured, so no preview can be
+            fetched right now. An administrator must configure the store on the server; there is
+            nothing a reviewer can fix here, and you should not fetch or upload the origin URL
+            yourself.
           </p>
           <p>
-            The staged provenance above and any saved review intent
-            are unchanged. Image approve/reject stays disabled until
-            a stored preview exists.
+            The staged provenance above and any saved review intent are unchanged. Image
+            approve/reject stays disabled until a stored preview exists.
           </p>
         </div>
       )}
@@ -258,16 +254,11 @@ const DiscoveryImageReviewPanel: React.FC<{
             {fetches.map((f) => (
               <li key={f.id}>
                 Fetch {f.id} | Outcome: {f.outcome}
-                {f.outcome_detail ? ` (${f.outcome_detail})` : ""} | SHA-256:{" "}
-                {shortSha(f.sha256)} | Type: {fmtVal(f.content_type)} |{" "}
-                {f.width !== null && f.height !== null
-                  ? `${f.width} x ${f.height} | `
-                  : ""}
-                By {f.fetched_by ? f.fetched_by.user_name : "unknown"} |{" "}
-                {fmtDate(f.fetched_at)}
-                {f.decision
-                  ? ` | Decided: ${f.decision.decision}`
-                  : ""}
+                {f.outcome_detail ? ` (${f.outcome_detail})` : ""} | SHA-256: {shortSha(f.sha256)} |
+                Type: {fmtVal(f.content_type)} |{" "}
+                {f.width !== null && f.height !== null ? `${f.width} x ${f.height} | ` : ""}
+                By {f.fetched_by ? f.fetched_by.user_name : "unknown"} | {fmtDate(f.fetched_at)}
+                {f.decision ? ` | Decided: ${f.decision.decision}` : ""}
                 {f.outcome === "success" && (
                   <>
                     {" "}
@@ -317,14 +308,20 @@ const DiscoveryImageReviewPanel: React.FC<{
                 {shortSha(selectedFetch.sha256)}
               </span>
             </div>
-            <div><span className="field-label">Verified Type</span>{fmtVal(selectedFetch.content_type)}</div>
+            <div>
+              <span className="field-label">Verified Type</span>
+              {fmtVal(selectedFetch.content_type)}
+            </div>
             <div>
               <span className="field-label">Dimensions</span>
               {selectedFetch.width !== null && selectedFetch.height !== null
                 ? `${selectedFetch.width} x ${selectedFetch.height}`
                 : "Not recorded"}
             </div>
-            <div><span className="field-label">Fetched</span>{fmtDate(selectedFetch.fetched_at)}</div>
+            <div>
+              <span className="field-label">Fetched</span>
+              {fmtDate(selectedFetch.fetched_at)}
+            </div>
           </div>
 
           <div>
@@ -354,9 +351,8 @@ const DiscoveryImageReviewPanel: React.FC<{
           </div>
           {decideDisabledReason && <p>{decideDisabledReason}</p>}
           <p className="gate-note">
-            Approving or rejecting here records an image decision only.
-            Nothing is published or imported by this decision; import
-            is a separate step gated on the exact manifest ID and
+            Approving or rejecting here records an image decision only. Nothing is published or
+            imported by this decision; import is a separate step gated on the exact manifest ID and
             SHA-256.
           </p>
         </div>
@@ -373,9 +369,8 @@ const DiscoveryImageReviewPanel: React.FC<{
         <ul>
           {imageDecisions.map((d) => (
             <li key={d.id}>
-              {d.decision} | Fetch {d.fetch_id} | SHA-256: {shortSha(d.image_sha256)} |{" "}
-              By {d.decided_by ? d.decided_by.user_name : "unknown"} |{" "}
-              {fmtDate(d.decided_at)}
+              {d.decision} | Fetch {d.fetch_id} | SHA-256: {shortSha(d.image_sha256)} | By{" "}
+              {d.decided_by ? d.decided_by.user_name : "unknown"} | {fmtDate(d.decided_at)}
               {d.note ? ` | Note: ${d.note}` : ""}
             </li>
           ))}

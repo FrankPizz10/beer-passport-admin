@@ -9,12 +9,7 @@ import { DiscoveryCandidate } from "../../api/types";
 // each list request stays a single honest server-side query. The
 // client never fetches a whole batch to filter locally.
 
-export type QueueFilterId =
-  | "actionable"
-  | "attention"
-  | "no_image"
-  | "with_image"
-  | "reviewed";
+export type QueueFilterId = "actionable" | "attention" | "no_image" | "with_image" | "reviewed";
 
 export interface QueueFilterSub {
   value: string;
@@ -45,8 +40,7 @@ export const QUEUE_FILTERS: QueueFilterDef[] = [
   {
     id: "attention",
     label: "Needs attention",
-    description:
-      "Candidates the staging pipeline flagged: pick the flag to work through.",
+    description: "Candidates the staging pipeline flagged: pick the flag to work through.",
     subs: ATTENTION_REASONS,
     params: (sub) => ({ hold_reason: sub ?? ATTENTION_REASONS[0].value }),
   },
@@ -169,9 +163,7 @@ export const readStoredQueueIds = (): number[] => {
     const raw = sessionStorage.getItem(QUEUE_IDS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((n) => typeof n === "number")
-      : [];
+    return Array.isArray(parsed) ? parsed.filter((n) => typeof n === "number") : [];
   } catch {
     return [];
   }

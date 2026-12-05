@@ -33,10 +33,7 @@ const asIntentRecord = (data: unknown): ReviewIntentRecord | null => {
   if (!data || typeof data !== "object") return null;
   const record = data as ReviewIntentRecord;
   if (typeof record.id !== "number" || !record.intent) return null;
-  if (
-    record.intent.mode !== "new_beer" &&
-    record.intent.mode !== "image_only"
-  ) {
+  if (record.intent.mode !== "new_beer" && record.intent.mode !== "image_only") {
     return null;
   }
   return record;
@@ -54,20 +51,18 @@ const DiscoveryExistingBeerPanel: React.FC<{
     loading: intentLoading,
     error: intentError,
     reload: reloadIntent,
-  } = useApiData(
-    () => client.getReviewIntent(candidate.id),
-    [candidate.id, intentRefreshKey]
-  );
+  } = useApiData(() => client.getReviewIntent(candidate.id), [candidate.id, intentRefreshKey]);
   const record = asIntentRecord(intentData);
-  const targetBeerId =
-    record?.intent.mode === "image_only" ? record.intent.target_beer_id : null;
+  const targetBeerId = record?.intent.mode === "image_only" ? record.intent.target_beer_id : null;
 
-  const { data: beer, loading, error, reload } = useApiData(
-    () =>
-      targetBeerId !== null
-        ? client.getCatalogBeer(targetBeerId)
-        : Promise.resolve(null),
-    [targetBeerId]
+  const {
+    data: beer,
+    loading,
+    error,
+    reload,
+  } = useApiData(
+    () => (targetBeerId !== null ? client.getCatalogBeer(targetBeerId) : Promise.resolve(null)),
+    [targetBeerId],
   );
 
   // While the intent loads, and whenever there is no saved
@@ -129,13 +124,11 @@ const DiscoveryExistingBeerPanel: React.FC<{
             </div>
           </div>
           <p className="gate-note">
-            Approving the image below records an image decision for
-            catalog beer #{targetBeerId} only. It does not create or
-            change a beer, and it does not publish anything: the
-            image reaches the catalog only when a manifest containing
-            this image-only entry (version 2 manifest entries,
-            contract section B2) is approved by its exact ID and
-            SHA-256 and then imported by the operator.
+            Approving the image below records an image decision for catalog beer #{targetBeerId}{" "}
+            only. It does not create or change a beer, and it does not publish anything: the image
+            reaches the catalog only when a manifest containing this image-only entry (version 2
+            manifest entries, contract section B2) is approved by its exact ID and SHA-256 and then
+            imported by the operator.
           </p>
         </>
       )}

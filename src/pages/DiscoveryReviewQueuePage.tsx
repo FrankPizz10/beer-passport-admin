@@ -1,14 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  DiscoveryReviewClient,
-  httpDiscoveryReviewClient,
-} from "../api/discoveryReview";
-import {
-  DiscoveryBatch,
-  DiscoveryCandidate,
-  ListResponse,
-} from "../api/types";
+import { DiscoveryReviewClient, httpDiscoveryReviewClient } from "../api/discoveryReview";
+import { DiscoveryBatch, DiscoveryCandidate, ListResponse } from "../api/types";
 import HelpTip from "../components/HelpTip";
 import StatusChip from "../components/StatusChip";
 import { ErrorState, Loading } from "../components/States";
@@ -64,21 +57,15 @@ const DiscoveryReviewQueuePage: React.FC<{
   const [searchParams, setSearchParams] = useSearchParams();
   const [batches, setBatches] = useState<DiscoveryBatch[] | null>(null);
   const [batchError, setBatchError] = useState<string | null>(null);
-  const [data, setData] = useState<ListResponse<DiscoveryCandidate> | null>(
-    null
-  );
+  const [data, setData] = useState<ListResponse<DiscoveryCandidate> | null>(null);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [bulkReason, setBulkReason] = useState("");
-  const [bulkConfirm, setBulkConfirm] = useState<
-    "hold" | "reject" | null
-  >(null);
+  const [bulkConfirm, setBulkConfirm] = useState<"hold" | "reject" | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [bulkOutcomes, setBulkOutcomes] = useState<BulkOutcome[] | null>(
-    null
-  );
+  const [bulkOutcomes, setBulkOutcomes] = useState<BulkOutcome[] | null>(null);
   // The confirmed bulk run, snapshotted at confirmation time: the
   // exact decision, reason, and item set the reviewer confirmed.
   // Retry uses ONLY this snapshot, so editing the reason input,
@@ -140,9 +127,7 @@ const DiscoveryReviewQueuePage: React.FC<{
       })
       .catch((e) => {
         if (!cancelled) {
-          setBatchError(
-            e instanceof Error ? e.message : "Batches could not be loaded."
-          );
+          setBatchError(e instanceof Error ? e.message : "Batches could not be loaded.");
         }
       });
     return () => {
@@ -201,9 +186,7 @@ const DiscoveryReviewQueuePage: React.FC<{
       })
       .catch((e) => {
         if (!cancelled) {
-          setListError(
-            e instanceof Error ? e.message : "Candidates could not be loaded."
-          );
+          setListError(e instanceof Error ? e.message : "Candidates could not be loaded.");
           setLoading(false);
         }
       });
@@ -211,7 +194,19 @@ const DiscoveryReviewQueuePage: React.FC<{
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, batchId, filter.id, sub, page, pageSize, query, brewery, style, category, reloadTick]);
+  }, [
+    client,
+    batchId,
+    filter.id,
+    sub,
+    page,
+    pageSize,
+    query,
+    brewery,
+    style,
+    category,
+    reloadTick,
+  ]);
 
   // Selection and bulk state belong to one page view only.
   useEffect(() => {
@@ -224,9 +219,7 @@ const DiscoveryReviewQueuePage: React.FC<{
   // Scroll the returned-to item into view.
   useEffect(() => {
     if (workedId !== null && data) {
-      const el = document.querySelector(
-        `[data-queue-row="${workedId}"]`
-      );
+      const el = document.querySelector(`[data-queue-row="${workedId}"]`);
       if (el && typeof el.scrollIntoView === "function") {
         el.scrollIntoView({ block: "center" });
       }
@@ -250,7 +243,7 @@ const DiscoveryReviewQueuePage: React.FC<{
   const runBulk = async (
     decision: "hold" | "reject",
     reason: string,
-    items: { id: number; name: string }[]
+    items: { id: number; name: string }[],
   ): Promise<BulkOutcome[]> => {
     const outcomes: BulkOutcome[] = [];
     for (const item of items) {
@@ -277,18 +270,12 @@ const DiscoveryReviewQueuePage: React.FC<{
     const snapshot = {
       decision: bulkConfirm,
       reason: bulkReason,
-      items: rows
-        .filter((r) => checked.has(r.id))
-        .map((r) => ({ id: r.id, name: r.name })),
+      items: rows.filter((r) => checked.has(r.id)).map((r) => ({ id: r.id, name: r.name })),
     };
     if (snapshot.items.length === 0) return;
     setBulkSnapshot(snapshot);
     setBulkBusy(true);
-    const outcomes = await runBulk(
-      snapshot.decision,
-      snapshot.reason,
-      snapshot.items
-    );
+    const outcomes = await runBulk(snapshot.decision, snapshot.reason, snapshot.items);
     setBulkOutcomes(outcomes);
     setBulkBusy(false);
     setBulkConfirm(null);
@@ -302,24 +289,14 @@ const DiscoveryReviewQueuePage: React.FC<{
   // since. Successful items are never re-decided.
   const retryFailed = async () => {
     if (!bulkOutcomes || !bulkSnapshot) return;
-    const failedIds = new Set(
-      bulkOutcomes.filter((o) => !o.ok).map((o) => o.id)
-    );
+    const failedIds = new Set(bulkOutcomes.filter((o) => !o.ok).map((o) => o.id));
     if (failedIds.size === 0) return;
     const items = bulkSnapshot.items.filter((i) => failedIds.has(i.id));
     setBulkBusy(true);
-    const retried = await runBulk(
-      bulkSnapshot.decision,
-      bulkSnapshot.reason,
-      items
-    );
+    const retried = await runBulk(bulkSnapshot.decision, bulkSnapshot.reason, items);
     const byId = new Map(retried.map((o) => [o.id, o]));
-    setBulkOutcomes(
-      bulkOutcomes.map((o) => (byId.has(o.id) ? byId.get(o.id)! : o))
-    );
-    setChecked(
-      new Set(retried.filter((o) => !o.ok).map((o) => o.id))
-    );
+    setBulkOutcomes(bulkOutcomes.map((o) => (byId.has(o.id) ? byId.get(o.id)! : o)));
+    setChecked(new Set(retried.filter((o) => !o.ok).map((o) => o.id)));
     setBulkBusy(false);
     setReloadTick((t) => t + 1);
   };
@@ -350,35 +327,55 @@ const DiscoveryReviewQueuePage: React.FC<{
     <div className="review-queue-page">
       <h1>Review Queue</h1>
       <p className="page-lede">
-        Work through a batch's staged candidates one at a time with
-        the guided review: staged values, likely catalog matches, the
-        stored image, and one Approve for import action per candidate.
-        The queue is the full filtered set reported by the API (never
-        a sample); reviewing here records intents and decisions, and
-        imports nothing - import stays a later manifest step gated on
-        the exact manifest hash, run by the operator.
+        Work through a batch's staged candidates one at a time with the guided review: staged
+        values, likely catalog matches, the stored image, and one Approve for import action per
+        candidate. The queue is the full filtered set reported by the API (never a sample);
+        reviewing here records intents and decisions, and imports nothing - import stays a later
+        manifest step gated on the exact manifest hash, run by the operator.
       </p>
 
-      {batchError && (
-        <ErrorState message={batchError} onRetry={() => window.location.reload()} />
-      )}
+      {batchError && <ErrorState message={batchError} onRetry={() => window.location.reload()} />}
 
       <div className="filters rq-filters">
-        <div><label htmlFor="rq-brewery">Brewery</label><input id="rq-brewery" value={brewery} onChange={(e) => updateParams({ brewery: e.target.value || null, page: "1" })} /></div>
-        <div><label htmlFor="rq-style">Style</label><input id="rq-style" value={style} onChange={(e) => updateParams({ style: e.target.value || null, page: "1" })} /></div>
-        <div><label htmlFor="rq-category">Category</label><input id="rq-category" value={category} onChange={(e) => updateParams({ category: e.target.value || null, page: "1" })} /><small>Matches candidates whose style is linked to a catalog category.</small></div>
+        <div>
+          <label htmlFor="rq-brewery">Brewery</label>
+          <input
+            id="rq-brewery"
+            value={brewery}
+            onChange={(e) => updateParams({ brewery: e.target.value || null, page: "1" })}
+          />
+        </div>
+        <div>
+          <label htmlFor="rq-style">Style</label>
+          <input
+            id="rq-style"
+            value={style}
+            onChange={(e) => updateParams({ style: e.target.value || null, page: "1" })}
+          />
+        </div>
+        <div>
+          <label htmlFor="rq-category">Category</label>
+          <input
+            id="rq-category"
+            value={category}
+            onChange={(e) => updateParams({ category: e.target.value || null, page: "1" })}
+          />
+          <small>Matches candidates whose style is linked to a catalog category.</small>
+        </div>
         <div>
           <label htmlFor="rq-search">Search beer or brewery</label>
-          <input id="rq-search" value={query} onChange={(e) => updateParams({ q: e.target.value || null, page: "1" })} />
+          <input
+            id="rq-search"
+            value={query}
+            onChange={(e) => updateParams({ q: e.target.value || null, page: "1" })}
+          />
         </div>
         <div>
           <label htmlFor="rq-batch">Batch</label>
           <select
             id="rq-batch"
             value={batchId ?? ""}
-            onChange={(e) =>
-              updateParams({ batch: e.target.value, page: "1" })
-            }
+            onChange={(e) => updateParams({ batch: e.target.value, page: "1" })}
           >
             {batches === null && <option value="">Loading batches...</option>}
             {(batches ?? []).map((b) => (
@@ -393,9 +390,7 @@ const DiscoveryReviewQueuePage: React.FC<{
           <select
             id="rq-filter"
             value={filter.id}
-            onChange={(e) =>
-              updateParams({ filter: e.target.value, sub: null, page: "1" })
-            }
+            onChange={(e) => updateParams({ filter: e.target.value, sub: null, page: "1" })}
           >
             {QUEUE_FILTERS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -425,9 +420,7 @@ const DiscoveryReviewQueuePage: React.FC<{
           <select
             id="rq-page-size"
             value={pageSize}
-            onChange={(e) =>
-              updateParams({ page_size: e.target.value, page: "1" })
-            }
+            onChange={(e) => updateParams({ page_size: e.target.value, page: "1" })}
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
@@ -441,28 +434,24 @@ const DiscoveryReviewQueuePage: React.FC<{
         {filter.description}{" "}
         {batch && (
           <>
-            Batch progress: {batch.review_progress.decided}/
-            {batch.review_progress.total} reviewed (
+            Batch progress: {batch.review_progress.decided}/{batch.review_progress.total} reviewed (
             {batch.review_progress.percent_reviewed}%).
           </>
         )}
       </p>
 
       {loading && <Loading />}
-      {listError && (
-        <ErrorState message={listError} onRetry={() => setReloadTick((t) => t + 1)} />
-      )}
+      {listError && <ErrorState message={listError} onRetry={() => setReloadTick((t) => t + 1)} />}
 
       {!loading && !listError && (
         <>
           <p role="status">
-            {totalResults} candidates in this view · Page {page} of{" "}
-            {totalPages}
+            {totalResults} candidates in this view · Page {page} of {totalPages}
           </p>
           {rows.length === 0 ? (
             <div className="state-box">
-              No candidates match this filter. Try another filter, or
-              check the batch's full candidate list.
+              No candidates match this filter. Try another filter, or check the batch's full
+              candidate list.
             </div>
           ) : (
             <ul className="rq-list">
@@ -470,11 +459,7 @@ const DiscoveryReviewQueuePage: React.FC<{
                 <li
                   key={row.id}
                   data-queue-row={row.id}
-                  className={
-                    workedId === row.id
-                      ? "rq-row rq-row--worked"
-                      : "rq-row"
-                  }
+                  className={workedId === row.id ? "rq-row rq-row--worked" : "rq-row"}
                 >
                   <label className="rq-check">
                     <input
@@ -485,15 +470,11 @@ const DiscoveryReviewQueuePage: React.FC<{
                     />
                   </label>
                   <div className="rq-row-main">
-                    <Link
-                      to={guidedLink(row.id)}
-                      onClick={() => markWorked(row.id)}
-                    >
+                    <Link to={guidedLink(row.id)} onClick={() => markWorked(row.id)}>
                       <strong>{row.name}</strong>
                     </Link>{" "}
                     <span className="rq-row-sub">
-                      {fmtVal(row.brewery_name)} · ABV {fmtVal(row.abv)} ·{" "}
-                      {imageIndicator(row)}
+                      {fmtVal(row.brewery_name)} · ABV {fmtVal(row.abv)} · {imageIndicator(row)}
                     </span>
                     <span className="chip-row">
                       <StatusChip status={row.review_status} />
@@ -502,12 +483,11 @@ const DiscoveryReviewQueuePage: React.FC<{
                           {row.hold_reason.replace(/_/g, " ")}
                         </span>
                       )}
-                      {row.matched_beer_id !== null &&
-                        row.matched_beer_id !== undefined && (
-                          <span className="status-chip status-chip--neutral">
-                            Detector match #{row.matched_beer_id}
-                          </span>
-                        )}
+                      {row.matched_beer_id !== null && row.matched_beer_id !== undefined && (
+                        <span className="status-chip status-chip--neutral">
+                          Detector match #{row.matched_beer_id}
+                        </span>
+                      )}
                     </span>
                   </div>
                   <Link
@@ -545,9 +525,7 @@ const DiscoveryReviewQueuePage: React.FC<{
           {checked.size > 0 && (
             <div className="rq-bulk-bar">
               <strong>{checked.size} checked</strong>
-              <label htmlFor="rq-bulk-reason">
-                Reason (required for hold and reject)
-              </label>
+              <label htmlFor="rq-bulk-reason">Reason (required for hold and reject)</label>
               <select
                 id="rq-bulk-reason"
                 value={bulkReason}
@@ -577,28 +555,29 @@ const DiscoveryReviewQueuePage: React.FC<{
                 Reject checked
               </button>
               <span className="rq-bulk-note">
-                Bulk covers Hold and Reject only. There is no bulk
-                Approve, no bulk image decision, and no bulk intent:
-                those judgments are per-candidate in the guided
-                review.
+                Bulk covers Hold and Reject only. There is no bulk Approve, no bulk image decision,
+                and no bulk intent: those judgments are per-candidate in the guided review.
                 <HelpTip topic="bulk actions">
-                  Bulk hold/reject applies one decision, with the
-                  reason you chose, to exactly the items checked on
-                  this page. Each item reports its own outcome, and
-                  failures stay checked so you can retry just them.
+                  Bulk hold/reject applies one decision, with the reason you chose, to exactly the
+                  items checked on this page. Each item reports its own outcome, and failures stay
+                  checked so you can retry just them.
                 </HelpTip>
               </span>
             </div>
           )}
 
           {bulkConfirm && (
-            <div className="callout callout-warning" role="alertdialog" aria-label={`Confirm bulk ${bulkConfirm}`}>
+            <div
+              className="callout callout-warning"
+              role="alertdialog"
+              aria-label={`Confirm bulk ${bulkConfirm}`}
+            >
               <h3>
                 Confirm bulk {bulkConfirm}: {checked.size} candidates
               </h3>
               <p>
-                Reason: {bulkReason}. This records a {bulkConfirm}{" "}
-                decision for each of these candidates:
+                Reason: {bulkReason}. This records a {bulkConfirm} decision for each of these
+                candidates:
               </p>
               <ul>
                 {rows
@@ -646,18 +625,11 @@ const DiscoveryReviewQueuePage: React.FC<{
               {bulkOutcomes.some((o) => !o.ok) && (
                 <p>
                   The failed items are still checked above.{" "}
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={bulkBusy}
-                    onClick={retryFailed}
-                  >
+                  <button type="button" className="btn" disabled={bulkBusy} onClick={retryFailed}>
                     Retry failed only
                   </button>{" "}
-                  retries just those items with the decision and the
-                  originally confirmed reason, even if the reason
-                  input has changed since; succeeded items are not
-                  decided again.
+                  retries just those items with the decision and the originally confirmed reason,
+                  even if the reason input has changed since; succeeded items are not decided again.
                 </p>
               )}
             </div>

@@ -17,11 +17,11 @@ const DiscoveryBatchDecisionsPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(25);
   const { data, loading, error, reload } = useApiData(
     () =>
-      apiGet<ListResponse<DiscoveryDecision>>(
-        `/discovery/batches/${batchId}/decisions`,
-        { page, page_size: pageSize }
-      ),
-    [batchId, page, pageSize]
+      apiGet<ListResponse<DiscoveryDecision>>(`/discovery/batches/${batchId}/decisions`, {
+        page,
+        page_size: pageSize,
+      }),
+    [batchId, page, pageSize],
   );
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -41,7 +41,8 @@ const DiscoveryBatchDecisionsPage: React.FC = () => {
       render: (d) =>
         d.candidate_id !== null ? (
           <Link to={`/admin/discovery/candidates/${d.candidate_id}`}>
-            {d.candidate?.name || `Candidate ${d.candidate_id}`}{d.candidate?.brewery_name ? ` · ${d.candidate.brewery_name}` : ""}
+            {d.candidate?.name || `Candidate ${d.candidate_id}`}
+            {d.candidate?.brewery_name ? ` · ${d.candidate.brewery_name}` : ""}
           </Link>
         ) : (
           "None"
@@ -62,7 +63,11 @@ const DiscoveryBatchDecisionsPage: React.FC = () => {
       label: "Change",
       render: (d) => `${fmtVal(d.from_status)} -> ${fmtVal(d.to_status)}`,
     },
-    { key: "reason", label: "Reason", render: (d) => d.reason ? d.reason.replace(/_/g, " ") : "None" },
+    {
+      key: "reason",
+      label: "Reason",
+      render: (d) => (d.reason ? d.reason.replace(/_/g, " ") : "None"),
+    },
     { key: "note", label: "Note", render: (d) => fmtVal(d.note) },
     {
       key: "decided_by",
@@ -88,7 +93,17 @@ const DiscoveryBatchDecisionsPage: React.FC = () => {
         <DataTable columns={columns} rows={rows} rowKey={(d) => d.id} />
       )}
       {data && data.pagination.total_results > 0 && (
-        <Pagination page={page} totalPages={data.pagination.total_pages} totalResults={data.pagination.total_results} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
+        <Pagination
+          page={page}
+          totalPages={data.pagination.total_pages}
+          totalResults={data.pagination.total_results}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       )}
     </div>
   );

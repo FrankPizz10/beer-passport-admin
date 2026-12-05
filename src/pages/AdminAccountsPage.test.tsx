@@ -17,11 +17,23 @@ jest.mock("firebase/auth", () => ({
 
 const mockLink = linkWithPopup as jest.Mock;
 const makeOwner = () => ({ uid: "owner", providerData: [{ providerId: "password" }] });
-const accounts = { owner: { uid: "owner", email: "owner@example.com", user_name: "Owner" }, writes_enabled: true,
-  results: [{ uid: "reviewer", email: "reviewer@example.com", user_name: "Reviewer", granted_at: "2026-11-25T00:00:00Z" }] };
+const accounts = {
+  owner: { uid: "owner", email: "owner@example.com", user_name: "Owner" },
+  writes_enabled: true,
+  results: [
+    {
+      uid: "reviewer",
+      email: "reviewer@example.com",
+      user_name: "Reviewer",
+      granted_at: "2026-11-25T00:00:00Z",
+    },
+  ],
+};
 beforeEach(() => {
   jest.resetAllMocks();
-  (apiGet as jest.Mock).mockImplementation((path: string) => Promise.resolve(path === "/admin/accounts" ? accounts : { results: [] }));
+  (apiGet as jest.Mock).mockImplementation((path: string) =>
+    Promise.resolve(path === "/admin/accounts" ? accounts : { results: [] }),
+  );
   (apiPost as jest.Mock).mockResolvedValue({});
   Object.assign(auth, { currentUser: makeOwner() });
   jest.spyOn(window, "confirm").mockReturnValue(true);
@@ -31,10 +43,14 @@ afterEach(() => jest.restoreAllMocks());
 test("grants an existing account only after confirming the email", async () => {
   render(<AdminAccountsPage />);
   await screen.findByText(/owner@example.com/);
-  fireEvent.change(screen.getByLabelText("Account email"), { target: { value: "new@example.com" } });
+  fireEvent.change(screen.getByLabelText("Account email"), {
+    target: { value: "new@example.com" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Grant admin access" }));
   expect(await screen.findByText("Admin access granted.")).toBeInTheDocument();
-  await waitFor(() => expect(apiPost).toHaveBeenCalledWith("/admin/accounts", { email: "new@example.com" }));
+  await waitFor(() =>
+    expect(apiPost).toHaveBeenCalledWith("/admin/accounts", { email: "new@example.com" }),
+  );
 });
 
 test("does not revoke when confirmation is canceled", async () => {
@@ -45,7 +61,11 @@ test("does not revoke when confirmation is canceled", async () => {
 });
 
 test("reports when the owner write connection is disabled", async () => {
-  (apiGet as jest.Mock).mockImplementation((path: string) => Promise.resolve(path === "/admin/accounts" ? { ...accounts, writes_enabled: false } : { results: [] }));
+  (apiGet as jest.Mock).mockImplementation((path: string) =>
+    Promise.resolve(
+      path === "/admin/accounts" ? { ...accounts, writes_enabled: false } : { results: [] },
+    ),
+  );
   render(<AdminAccountsPage />);
   expect(await screen.findByRole("alert")).toHaveTextContent("not configured");
   expect(screen.getByRole("button", { name: "Grant admin access" })).toBeDisabled();
@@ -59,10 +79,14 @@ test("links a Google identity through the chooser on the existing owner UID", as
   });
   render(<AdminAccountsPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Link Google account" }));
-  expect(await screen.findByRole("status")).toHaveTextContent("Google is linked to the owner account.");
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Google is linked to the owner account.",
+  );
   expect(mockLink).toHaveBeenCalledTimes(1);
   expect(mockLink).toHaveBeenCalledWith(owner, expect.any(GoogleAuthProvider));
-  expect(mockLink.mock.calls[0][1].setCustomParameters).toHaveBeenCalledWith({ prompt: "select_account" });
+  expect(mockLink.mock.calls[0][1].setCustomParameters).toHaveBeenCalledWith({
+    prompt: "select_account",
+  });
   expect(screen.queryByRole("button", { name: "Link Google account" })).not.toBeInTheDocument();
   expect(apiPost).not.toHaveBeenCalled();
 });
@@ -78,7 +102,9 @@ test("shows linked status if Google is already on the owner record", async () =>
 });
 
 test("rejects owner linking if the Firebase session UID differs, even with the same email", async () => {
-  Object.assign(auth, { currentUser: { ...makeOwner(), uid: "other-user", email: accounts.owner.email } });
+  Object.assign(auth, {
+    currentUser: { ...makeOwner(), uid: "other-user", email: accounts.owner.email },
+  });
   render(<AdminAccountsPage />);
   await screen.findByText(/owner@example.com/);
   expect(screen.queryByRole("button", { name: "Link Google account" })).not.toBeInTheDocument();

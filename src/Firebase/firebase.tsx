@@ -34,12 +34,10 @@ const app = initializeApp(firebaseConfig);
 // Initalize Firebase Auth
 export const auth = getAuth(app);
 
-if (process.env.REACT_APP_USE_AUTH_EMULATOR === 'true') {
-  connectAuthEmulator(
-    auth,
-    process.env.REACT_APP_AUTH_EMULATOR_URL || 'http://localhost:9099',
-    { disableWarnings: true }
-  );
+if (process.env.REACT_APP_USE_AUTH_EMULATOR === "true") {
+  connectAuthEmulator(auth, process.env.REACT_APP_AUTH_EMULATOR_URL || "http://localhost:9099", {
+    disableWarnings: true,
+  });
 }
 
 // Initalize Firebase Firestore

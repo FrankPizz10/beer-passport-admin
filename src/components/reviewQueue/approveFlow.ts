@@ -1,9 +1,5 @@
 import { ApiError } from "../../api/client";
-import {
-  DiscoveryReviewClient,
-  ReviewIntent,
-  intentsEqual,
-} from "../../api/discoveryReview";
+import { DiscoveryReviewClient, ReviewIntent, intentsEqual } from "../../api/discoveryReview";
 import {
   DiscoveryCandidateDetail,
   DiscoveryImageDecision,
@@ -53,13 +49,7 @@ import {
 // never record a duplicate decision.
 
 export type ApproveStepId = "intent" | "image" | "select";
-export type ApproveStepStatus =
-  | "pending"
-  | "running"
-  | "done"
-  | "skipped"
-  | "failed"
-  | "blocked";
+export type ApproveStepStatus = "pending" | "running" | "done" | "skipped" | "failed" | "blocked";
 
 export interface ApproveStep {
   id: ApproveStepId;
@@ -133,7 +123,7 @@ const initialSteps = (): ApproveStep[] =>
 // id). Used for display state only - the approve flow NEVER picks
 // the fetch to approve from this; it approves the reviewed snapshot.
 export const latestSuccessfulFetch = (
-  fetches: DiscoveryImageFetch[]
+  fetches: DiscoveryImageFetch[],
 ): DiscoveryImageFetch | null => {
   let best: DiscoveryImageFetch | null = null;
   for (const f of fetches) {
@@ -177,9 +167,7 @@ export const imageEligibility = (input: {
 }): ImageEligibility => {
   const { candidate } = input;
   const blockers: string[] = [];
-  const hasImage =
-    typeof candidate.image_url === "string" &&
-    candidate.image_url.trim() !== "";
+  const hasImage = typeof candidate.image_url === "string" && candidate.image_url.trim() !== "";
   let hasApprovedImage = false;
   if (hasImage) {
     if (candidate.image_decision === "rejected") {
@@ -188,21 +176,21 @@ export const imageEligibility = (input: {
           `${candidate.image_decision_fetch_id ?? "?"}), so a manifest ` +
           `build would refuse this candidate (image_rejected). Fetch a ` +
           `new image above and approve the new preview: the new ` +
-          `decision replaces the rejected one as the current decision.`
+          `decision replaces the rejected one as the current decision.`,
       );
     } else if (candidate.image_decision !== "approved") {
       blockers.push(
         "The staged image has no approved decision, so a manifest " +
           "build would refuse this candidate (image_unverified) " +
-          "until the exact stored preview is approved."
+          "until the exact stored preview is approved.",
       );
     } else {
       const fetchId = candidate.image_decision_fetch_id;
       const fromList = input.imageDecisions.some(
-        (d) => d.fetch_id === fetchId && d.decision === "approved"
+        (d) => d.fetch_id === fetchId && d.decision === "approved",
       );
       const fromFetch = input.fetches.some(
-        (f) => f.id === fetchId && f.decision?.decision === "approved"
+        (f) => f.id === fetchId && f.decision?.decision === "approved",
       );
       if (fetchId !== null && fetchId !== undefined && (fromList || fromFetch)) {
         hasApprovedImage = true;
@@ -211,7 +199,7 @@ export const imageEligibility = (input: {
           "The candidate is marked image-approved but no binding " +
             "approved decision row can be verified for fetch " +
             `${fetchId ?? "?"}, so a manifest build would refuse ` +
-            "this candidate (image_unverified)."
+            "this candidate (image_unverified).",
         );
       }
     }
@@ -221,12 +209,12 @@ export const imageEligibility = (input: {
       blockers.push(
         "An image-only import requires an approved image decision " +
           "(approved_image_required), but this candidate has no " +
-          "staged image to fetch and approve."
+          "staged image to fetch and approve.",
       );
     } else if (candidate.image_decision !== "rejected") {
       blockers.push(
         "An image-only import requires an approved image decision " +
-          "(approved_image_required); none is recorded yet."
+          "(approved_image_required); none is recorded yet.",
       );
     }
   }
@@ -239,7 +227,7 @@ export const imageEligibility = (input: {
 // the audit list, the hash the decision bound to.
 const decisionForFetch = (
   fetch: DiscoveryImageFetch,
-  decisions: DiscoveryImageDecision[]
+  decisions: DiscoveryImageDecision[],
 ): { decision: string; imageSha256: string | null } | null => {
   const listed = decisions.find((d) => d.fetch_id === fetch.id);
   if (listed) {
@@ -260,7 +248,7 @@ interface LoadedState {
 
 const loadState = async (
   client: DiscoveryReviewClient,
-  candidateId: number
+  candidateId: number,
 ): Promise<LoadedState> => {
   const [candidate, intent, fetchResp, decisionResp] = await Promise.all([
     client.getCandidate(candidateId),
@@ -276,9 +264,7 @@ const loadState = async (
   };
 };
 
-export async function runApproveFlow(
-  input: ApproveFlowInput
-): Promise<ApproveFlowResult> {
+export async function runApproveFlow(input: ApproveFlowInput): Promise<ApproveFlowResult> {
   const { client, candidateId, desiredIntent } = input;
   const steps = initialSteps();
   const emit = () => {
@@ -293,7 +279,7 @@ export async function runApproveFlow(
 
   const finish = (
     state: LoadedState | null,
-    extra?: Partial<ApproveFlowResult>
+    extra?: Partial<ApproveFlowResult>,
   ): ApproveFlowResult => ({
     steps,
     ready: false,
@@ -315,10 +301,7 @@ export async function runApproveFlow(
 
   // --- (a) review intent -------------------------------------------------
   let baseline = input.baselineIntent;
-  if (
-    state.savedIntent &&
-    intentsEqual(state.savedIntent.intent, desiredIntent)
-  ) {
+  if (state.savedIntent && intentsEqual(state.savedIntent.intent, desiredIntent)) {
     baseline = state.savedIntent;
     setStep("intent", {
       status: "skipped",
@@ -353,7 +336,7 @@ export async function runApproveFlow(
       const record = await client.saveReviewIntent(
         candidateId,
         state.savedIntent ? state.savedIntent.id : null,
-        desiredIntent
+        desiredIntent,
       );
       state.savedIntent = { id: record.id, intent: record.intent };
       baseline = state.savedIntent;
@@ -373,8 +356,7 @@ export async function runApproveFlow(
 
   // --- (b) hash-bound image decision, bound to the reviewed preview ------
   const hasImage =
-    typeof state.candidate.image_url === "string" &&
-    state.candidate.image_url.trim() !== "";
+    typeof state.candidate.image_url === "string" && state.candidate.image_url.trim() !== "";
   const modeUsesImage = desiredIntent.mode === "image_only" || hasImage;
   const eligibilityNow = () =>
     imageEligibility({
@@ -435,11 +417,7 @@ export async function runApproveFlow(
       }
     } else {
       const reviewed = state.fetches.find((f) => f.id === snapshot.fetchId);
-      if (
-        !reviewed ||
-        reviewed.outcome !== "success" ||
-        reviewed.sha256 !== snapshot.sha256
-      ) {
+      if (!reviewed || reviewed.outcome !== "success" || reviewed.sha256 !== snapshot.sha256) {
         setStep("image", {
           status: "blocked",
           error:
@@ -466,10 +444,7 @@ export async function runApproveFlow(
         return finish(state, { imageBlock: "rejected" });
       }
       if (recorded?.decision === "approved") {
-        if (
-          recorded.imageSha256 !== null &&
-          recorded.imageSha256 !== snapshot.sha256
-        ) {
+        if (recorded.imageSha256 !== null && recorded.imageSha256 !== snapshot.sha256) {
           setStep("image", {
             status: "blocked",
             error:
@@ -502,9 +477,7 @@ export async function runApproveFlow(
           // uses post-decision state.
           state.imageDecisions = [
             decision,
-            ...state.imageDecisions.filter(
-              (d) => d.fetch_id !== reviewed.id
-            ),
+            ...state.imageDecisions.filter((d) => d.fetch_id !== reviewed.id),
           ];
           state.candidate = {
             ...state.candidate,
@@ -530,11 +503,7 @@ export async function runApproveFlow(
               const list = again?.results ?? [];
               state.imageDecisions = list;
               const now = list.find((d) => d.fetch_id === reviewed.id);
-              if (
-                now &&
-                now.decision === "approved" &&
-                now.image_sha256 === snapshot.sha256
-              ) {
+              if (now && now.decision === "approved" && now.image_sha256 === snapshot.sha256) {
                 verified = "approved";
                 state.candidate = {
                   ...state.candidate,
@@ -597,10 +566,7 @@ export async function runApproveFlow(
           error: verdict.blockers.join(" "),
         });
         return finish(state, {
-          imageBlock:
-            state.candidate.image_decision === "rejected"
-              ? "rejected"
-              : "drift",
+          imageBlock: state.candidate.image_decision === "rejected" ? "rejected" : "drift",
           notReadyReasons: verdict.blockers,
         });
       }
@@ -642,9 +608,7 @@ export async function runApproveFlow(
     }
   }
 
-  const stepsComplete = steps.every(
-    (s) => s.status === "done" || s.status === "skipped"
-  );
+  const stepsComplete = steps.every((s) => s.status === "done" || s.status === "skipped");
   const verdict = eligibilityNow();
   const ready = stepsComplete && verdict.ok;
   return {

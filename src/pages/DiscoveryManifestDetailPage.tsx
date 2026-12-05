@@ -24,7 +24,7 @@ const DiscoveryManifestDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { data, loading, error, reload } = useApiData(
     () => apiGet<DiscoveryManifestDetail>(`/discovery/manifests/${id}`),
-    [id]
+    [id],
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -53,9 +53,7 @@ const DiscoveryManifestDetailPage: React.FC = () => {
       reload();
     } catch (e) {
       setActionError(
-        e instanceof ApiError || e instanceof Error
-          ? e.message
-          : "The action failed."
+        e instanceof ApiError || e instanceof Error ? e.message : "The action failed.",
       );
     } finally {
       setBusy(null);
@@ -66,19 +64,15 @@ const DiscoveryManifestDetailPage: React.FC = () => {
     runAction("approve", () =>
       apiPost(`/discovery/manifests/${manifest.id}/approve`, {
         sha256: manifest.sha256,
-      })
+      }),
     );
 
   const voidManifest = () =>
-    runAction("void", () =>
-      apiPost(`/discovery/manifests/${manifest.id}/void`, {})
-    );
+    runAction("void", () => apiPost(`/discovery/manifests/${manifest.id}/void`, {}));
 
   const exportManifest = () =>
     runAction("export", async () => {
-      const url = await apiGetBlobUrl(
-        `/discovery/manifests/${manifest.id}/export`
-      );
+      const url = await apiGetBlobUrl(`/discovery/manifests/${manifest.id}/export`);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = `${manifest.id}.json`;
@@ -102,9 +96,7 @@ const DiscoveryManifestDetailPage: React.FC = () => {
         {manifest.batch_slug ? (
           <>
             {" | "}
-            <Link
-              to={`/admin/discovery/batches/${manifest.batch_id}/candidates`}
-            >
+            <Link to={`/admin/discovery/batches/${manifest.batch_id}/candidates`}>
               Batch {manifest.batch_slug}
             </Link>
           </>
@@ -130,9 +122,7 @@ const DiscoveryManifestDetailPage: React.FC = () => {
             <span className="field-label">Approval</span>
             {manifest.approved_at
               ? `Approved ${fmtDate(manifest.approved_at)}${
-                  manifest.approved_by
-                    ? ` by ${manifest.approved_by.user_name}`
-                    : ""
+                  manifest.approved_by ? ` by ${manifest.approved_by.user_name}` : ""
                 }`
               : "Not approved"}
           </div>
@@ -145,11 +135,10 @@ const DiscoveryManifestDetailPage: React.FC = () => {
           <span className="field-label">
             SHA-256 (full)
             <HelpTip topic="manifest hash">
-              The SHA-256 of this manifest's exact canonical bytes.
-              Approval binds to this hash: verify it out of band
-              (Export downloads the exact bytes, so sha256sum must
-              reproduce it) before approving. Any change to the
-              manifest or the catalog makes the approval stale.
+              The SHA-256 of this manifest's exact canonical bytes. Approval binds to this hash:
+              verify it out of band (Export downloads the exact bytes, so sha256sum must reproduce
+              it) before approving. Any change to the manifest or the catalog makes the approval
+              stale.
             </HelpTip>
           </span>
           <div className="hash-block">
@@ -173,14 +162,23 @@ const DiscoveryManifestDetailPage: React.FC = () => {
               <code>{manifest.catalog_fingerprint.beers.md5}</code>
             </li>
             <li>
-              breweries: {manifest.catalog_fingerprint.breweries.count} rows,
-              md5 <code>{manifest.catalog_fingerprint.breweries.md5}</code>
+              breweries: {manifest.catalog_fingerprint.breweries.count} rows, md5{" "}
+              <code>{manifest.catalog_fingerprint.breweries.md5}</code>
             </li>
-            {manifest.catalog_fingerprint.categories && <li>categories: {manifest.catalog_fingerprint.categories.count} rows, md5 <code>{manifest.catalog_fingerprint.categories.md5}</code></li>}
-            {manifest.catalog_fingerprint.styles && <li>styles: {manifest.catalog_fingerprint.styles.count} rows, md5 <code>{manifest.catalog_fingerprint.styles.md5}</code></li>}
+            {manifest.catalog_fingerprint.categories && (
+              <li>
+                categories: {manifest.catalog_fingerprint.categories.count} rows, md5{" "}
+                <code>{manifest.catalog_fingerprint.categories.md5}</code>
+              </li>
+            )}
+            {manifest.catalog_fingerprint.styles && (
+              <li>
+                styles: {manifest.catalog_fingerprint.styles.count} rows, md5{" "}
+                <code>{manifest.catalog_fingerprint.styles.md5}</code>
+              </li>
+            )}
             <li>
-              beverage_images: {manifest.catalog_fingerprint.beverage_images.count}{" "}
-              rows, md5{" "}
+              beverage_images: {manifest.catalog_fingerprint.beverage_images.count} rows, md5{" "}
               <code>{manifest.catalog_fingerprint.beverage_images.md5}</code>
             </li>
           </ul>
@@ -191,52 +189,34 @@ const DiscoveryManifestDetailPage: React.FC = () => {
           </div>
         ) : null}
         <p>
-          <button
-            type="button"
-            onClick={exportManifest}
-            disabled={busy !== null}
-          >
+          <button type="button" onClick={exportManifest} disabled={busy !== null}>
             Export manifest JSON
           </button>{" "}
           {showApprove ? (
-            <button
-              type="button"
-              onClick={approve}
-              disabled={busy !== null}
-            >
-              {busy === "approve"
-                ? "Approving..."
-                : "Approve this manifest hash"}
+            <button type="button" onClick={approve} disabled={busy !== null}>
+              {busy === "approve" ? "Approving..." : "Approve this manifest hash"}
             </button>
           ) : null}{" "}
           {canVoid ? (
-            <button
-              type="button"
-              onClick={voidManifest}
-              disabled={busy !== null}
-            >
+            <button type="button" onClick={voidManifest} disabled={busy !== null}>
               {busy === "void" ? "Voiding..." : "Void manifest"}
             </button>
           ) : null}
         </p>
         {manifest.status === "draft" && !manifest.can_approve ? (
           <p>
-            This manifest is a draft. Only the manifest approver account
-            can approve its hash; approval here is separate from
-            candidate selection and image approval.
+            This manifest is a draft. Only the manifest approver account can approve its hash;
+            approval here is separate from candidate selection and image approval.
           </p>
         ) : null}
         {manifest.status === "approved" ? (
           <p>
-            Approved. The operator executor can import this manifest
-            while the catalog fingerprint and candidate decisions are
-            unchanged; any change makes it stale and the import aborts.
+            Approved. The operator executor can import this manifest while the catalog fingerprint
+            and candidate decisions are unchanged; any change makes it stale and the import aborts.
             <HelpTip topic="import">
-              Importing runs outside this UI, through the operator
-              executor, only against a manifest whose exact hash was
-              approved. The executor re-validates every record at
-              import time and aborts if the catalog has drifted.
-              Nothing in this UI imports by itself.
+              Importing runs outside this UI, through the operator executor, only against a manifest
+              whose exact hash was approved. The executor re-validates every record at import time
+              and aborts if the catalog has drifted. Nothing in this UI imports by itself.
             </HelpTip>
           </p>
         ) : null}
@@ -262,9 +242,7 @@ const DiscoveryManifestDetailPage: React.FC = () => {
                   : record.brewery?.mode === "existing"
                     ? ` - brewery #${record.brewery.brewery_id}`
                     : ""}
-                {record.style?.mode === "existing"
-                  ? ` - style #${record.style.style_id}`
-                  : ""}
+                {record.style?.mode === "existing" ? ` - style #${record.style.style_id}` : ""}
                 {record.image
                   ? ` - image approved (decision ${record.image.decision_id}, sha256 ${record.image.sha256.slice(0, 12)}…)`
                   : " - no image"}
