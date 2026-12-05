@@ -8,9 +8,14 @@ const safeMessage = (message: string) =>
   message
     .replace(/\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^\s"'`]+/gi, '$1://[REDACTED]')
     .replace(/([?&](?:password|token|secret|access_token|refresh_token)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/(\bauthorization\b\s*[:=]\s*)(?:(?:bearer|basic)\s+)?[^\s,;]+/gi, '$1[REDACTED]')
+    .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
     .replace(/\b(password|token|secret|private[_-]?key|authorization)(\s*[:=]\s*)[^\s,;]+/gi, '$1$2[REDACTED]')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]')
-    .replace(/\b(?:SELECT|INSERT|UPDATE|DELETE)\b[\s\S]*/i, '[REDACTED_SQL]');
+    .replace(
+      /\b(?:SELECT|INSERT|UPDATE|DELETE|MERGE|UPSERT|CREATE|ALTER|DROP|TRUNCATE|GRANT|REVOKE|COMMENT|EXPLAIN|ANALYZE|BEGIN|START|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE|SET|RESET|SHOW|CALL|DO|COPY|LOCK|UNLOCK|VACUUM|REFRESH|REINDEX|CLUSTER|PREPARE|EXECUTE|DECLARE|FETCH|WITH)\b[\s\S]*/i,
+      '[REDACTED_SQL]',
+    );
 
 const emit = (level: Level, event: string, fields: Record<string, unknown> = {}) => {
   const line = JSON.stringify({

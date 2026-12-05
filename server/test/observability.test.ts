@@ -58,6 +58,23 @@ describe('production observability records', () => {
     expect(record.error.message).not.toContain('SELECT * FROM users');
   });
 
+  it('redacts the full bearer credential and SQL blocks outside DML statements', () => {
+    const lines: string[] = [];
+    jest.spyOn(console, 'error').mockImplementation((...args: any[]) => { lines.push(String(args[0])); });
+
+    logCaughtError(
+      new Error('authorization: Bearer eyJhbGciOiJub25lIn0.secret-signature; WITH private_rows AS (SELECT * FROM users) CREATE TABLE leaked'),
+      'request-456',
+    );
+
+    const record = JSON.parse(lines[0]);
+    expect(record.error.message).toContain('authorization: [REDACTED]');
+    expect(record.error.message).not.toContain('eyJhbGciOiJub25lIn0');
+    expect(record.error.message).not.toContain('secret-signature');
+    expect(record.error.message).not.toContain('private_rows');
+    expect(record.error.message).not.toContain('CREATE TABLE leaked');
+  });
+
   it('captures server-side ApiError instances while keeping the public response unchanged', () => {
     const lines: string[] = [];
     jest.spyOn(console, 'error').mockImplementation((...args: any[]) => { lines.push(String(args[0])); });
