@@ -18,7 +18,7 @@
       "inputs": {
         "timeoutSeconds": "600",
         "runCommand": [
-          "exec /bin/bash /opt/beerpassport-admin/apply-server-runtime-role.sh 149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-migrations@{{ Digest }} {{ SourceCommit }}"
+          "exec /bin/bash /opt/beerpassport-admin/apply-server-runtime-role.sh {{ Digest }} {{ SourceCommit }}"
         ]
       }
     }
