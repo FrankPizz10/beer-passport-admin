@@ -4,6 +4,7 @@
 // Auth failures (401 and 403 with a plain { message } body) are produced by
 // the decodeAdminToken middleware, not by this helper.
 import { Response } from 'express';
+import { logCaughtError } from './observability';
 
 export type ApiErrorCode =
   | 'invalid_parameter'
@@ -44,12 +45,15 @@ export const tooManyRequests = (message: string, details?: Record<string, unknow
 
 export const sendError = (res: Response, err: unknown) => {
   if (err instanceof ApiError) {
+    if (err.status >= 500) {
+      logCaughtError(err, String(res.locals.requestId || 'unknown'));
+    }
     const error: Record<string, unknown> = { code: err.code, message: err.message, ...(err.details ?? {}) };
     if (typeof error.retry_after_seconds === 'number') {
       res.setHeader('Retry-After', String(error.retry_after_seconds));
     }
     return res.status(err.status).json({ error });
   }
-  console.error('Admin handler error', err);
+  logCaughtError(err, String(res.locals.requestId || 'unknown'));
   return res.status(500).json({ error: { code: 'internal_error', message: 'Internal server error.' } });
 };

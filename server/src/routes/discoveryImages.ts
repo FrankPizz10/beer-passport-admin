@@ -62,6 +62,7 @@
 // reviewer as users id + user_name and NEVER the Firebase UID (it
 // exists only in the audit columns fetched_by_uid / decided_by_uid).
 import { Router, Request, Response } from 'express';
+import { logCaughtError, logImageFetchRateLimit } from '../observability';
 import {
   sendError, notFound, conflict, unprocessable, invalidParameter,
   serviceUnavailable, tooManyRequests,
@@ -124,17 +125,11 @@ export const parseImageFetchRateLimit = (
 
 export const IMAGE_FETCH_RATE_LIMIT_CONFIG = parseImageFetchRateLimit();
 if (IMAGE_FETCH_RATE_LIMIT_CONFIG.clamped) {
-  console.warn(
-    `[discovery-images] ${IMAGE_FETCH_RATE_LIMIT_ENV}=${IMAGE_FETCH_RATE_LIMIT_CONFIG.raw} exceeds the maximum of ${IMAGE_FETCH_RATE_LIMIT_MAX}; clamped to ${IMAGE_FETCH_RATE_LIMIT_CONFIG.limit} fetches per reviewer per hour.`,
-  );
+  logImageFetchRateLimit(IMAGE_FETCH_RATE_LIMIT_CONFIG);
 } else if (IMAGE_FETCH_RATE_LIMIT_CONFIG.invalid) {
-  console.warn(
-    `[discovery-images] ${IMAGE_FETCH_RATE_LIMIT_ENV}=${JSON.stringify(IMAGE_FETCH_RATE_LIMIT_CONFIG.raw)} is not a positive integer; using the default of ${IMAGE_FETCH_RATE_LIMIT_CONFIG.limit} fetches per reviewer per hour.`,
-  );
+  logImageFetchRateLimit(IMAGE_FETCH_RATE_LIMIT_CONFIG);
 } else if (IMAGE_FETCH_RATE_LIMIT_CONFIG.source === 'env') {
-  console.log(
-    `[discovery-images] Image fetch rate limit configured to ${IMAGE_FETCH_RATE_LIMIT_CONFIG.limit} per reviewer per hour via ${IMAGE_FETCH_RATE_LIMIT_ENV}.`,
-  );
+  logImageFetchRateLimit(IMAGE_FETCH_RATE_LIMIT_CONFIG);
 }
 export const IMAGE_FETCH_RATE_LIMIT = IMAGE_FETCH_RATE_LIMIT_CONFIG.limit;
 
@@ -270,7 +265,7 @@ export const createDiscoveryImagesRouter = (
         const storedSha = await services.store.put(result.image.bytes);
         if (storedSha !== result.image.sha256) throw new Error('Stored image hash mismatch.');
       } catch (error) {
-        console.error('Discovery image store failed', error);
+        logCaughtError(error, String(res.locals.requestId || 'unknown'));
         const failed = await writePrisma.discovery_image_fetches.create({
           data: {
             candidate_id: id, image_ref: imageRef, sha256: null, content_type: null,

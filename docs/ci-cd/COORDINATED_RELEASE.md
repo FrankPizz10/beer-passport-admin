@@ -2,6 +2,8 @@
 
 The coordinated workflow now targets the user-facing BeerPassport app server in a dedicated Docker container. It does **not** redeploy the separate `beerpassport-admin-api` container. It remains opt-in and must stay disabled until the reviewed code, AWS setup, production prerequisites, and non-production rehearsal below are complete. Do not set `BP_COORDINATED_RELEASE_ENABLED=true` yet.
 
+The release workflow sends SSM stdout/stderr to `/beerpassport/production/ssm-command-output`. Container and CloudTrail delivery setup, retention, least-privilege IAM, and Logs Insights queries are documented in the [CloudWatch monitoring runbook](CLOUDWATCH_MONITORING.md). This PR does not provision or change AWS resources.
+
 ## Verified design
 
 - Server source: `FrankPizz10/beer-passport-server`, `release/2.0` was at `5b8f2cd` (PR #72) when these release notes were refreshed on 2026-12-05. This commit and its published app image are evidence that the current server supports host-provided runtime configuration; the workflow must still verify the exact branch head and image provenance at each release.

@@ -44,6 +44,7 @@ case "$1 ${2:-}" in
     [[ " $* " == *" --network beerpassport-backend "* ]] || exit 2
     [[ " $* " == *" --env-file $BP_SERVER_ENV_FILE "* ]] || exit 2
     [[ " $* " == *" -p 127.0.0.1:3000:3000 "* ]] || exit 2
+    printf '%s\n' "$*" >> "$MOCK_STATE/run-args"
     touch "$MOCK_STATE/active" "$MOCK_STATE/new" ;;
   *) echo "unexpected mocked Docker command: $1 ${2:-}" >&2; exit 2 ;;
 esac
@@ -119,6 +120,10 @@ PATH="$tmp/bin:$PATH" BP_SERVER_HOME="$state/home" BP_SERVER_ENV_FILE="$state/se
   bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$state/output" 2>&1 || { cat "$state/output" >&2; exit 1; }
 test -f "$state/active" && test ! -f "$state/rollback"
 cmp -s "$state/Caddyfile" "$config"
+grep -q -- '--log-driver awslogs' "$state/run-args" || { echo "FAIL: server awslogs driver is missing" >&2; exit 1; }
+grep -q -- '--log-opt awslogs-group=/beerpassport/production/server' "$state/run-args" || { echo "FAIL: server CloudWatch group is incorrect" >&2; exit 1; }
+grep -q -- '--log-opt awslogs-create-group=false' "$state/run-args" || { echo "FAIL: Docker must not create CloudWatch groups" >&2; exit 1; }
+grep -q -- '--log-opt mode=non-blocking' "$state/run-args" || { echo "FAIL: Docker awslogs must use non-blocking delivery" >&2; exit 1; }
 printf 'PASS: first deployment preserved admin route and added reviewed app route\n'
 
 # A DB-backed health failure restores the previous container and Caddy config.

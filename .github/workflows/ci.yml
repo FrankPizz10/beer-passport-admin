@@ -137,6 +137,7 @@ jobs:
           bash -n scripts/deploy-server.sh
           bash -n scripts/verify-public-routes.sh
           bash -n scripts/test-verify-public-routes.sh
+          python3 scripts/test-ssm-cloudwatch-output.py
           bash scripts/test-check-server-runtime.sh
           bash scripts/test-apply-server-runtime-role.sh
           bash scripts/test-deploy-server.sh
@@ -147,6 +148,9 @@ jobs:
           python3 -m json.tool docs/ci-cd/ssm-apply-server-runtime-role-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/ssm-deploy-server-document.json >/dev/null
           python3 -m json.tool docs/ci-cd/lightsail-server-runtime-secret-read-policy.example.json >/dev/null
+          python3 -m json.tool docs/ci-cd/beerpassport-cloudwatch-host-policy.example.json >/dev/null
+          python3 -m json.tool docs/ci-cd/cloudtrail-cloudwatch-trust-policy.example.json >/dev/null
+          python3 -m json.tool docs/ci-cd/cloudtrail-cloudwatch-logs-policy.example.json >/dev/null
 
       - name: Validate constrained migration runner
         working-directory: .
@@ -299,7 +303,7 @@ jobs:
           git fetch origin master
           node scripts/classify-ci-changes.cjs --backend-unchanged "$GITHUB_SHA" origin/master
           params="$(jq -nc --arg digest "$DIGEST" '{Digest:[$digest]}')"
-          id="$(aws ssm send-command --instance-ids "$MANAGED_NODE" --document-name BeerPassportDeployAdmin --document-version 2 --parameters "$params" --query 'Command.CommandId' --output text)"
+          id="$(aws ssm send-command --instance-ids "$MANAGED_NODE" --document-name BeerPassportDeployAdmin --document-version 2 --parameters "$params" --cloud-watch-output-config '{"CloudWatchLogGroupName":"/beerpassport/production/ssm-command-output","CloudWatchOutputEnabled":true}' --query 'Command.CommandId' --output text)"
           for attempt in $(seq 1 72); do
             status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$MANAGED_NODE" --query Status --output text 2>/dev/null || true)"
             case "$status" in

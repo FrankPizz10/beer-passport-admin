@@ -19,6 +19,7 @@ case "$1 ${2:-}" in
   "rename "*) if [ "$2" = beerpassport-admin-api ]; then mv "$MOCK_STATE/main" "$MOCK_STATE/rollback"; else mv "$MOCK_STATE/rollback" "$MOCK_STATE/main"; fi;;
   "run -d")
     [[ " $* " == *" --mount type=bind,source=$BP_DISCOVERY_STORE_HOST,target=/var/lib/beerpassport-admin/discovery-images "* ]] || exit 2
+    printf '%s\n' "$*" >> "$MOCK_STATE/run-args"
     [ "$MOCK_FAIL" != run ] || exit 1; touch "$MOCK_STATE/main" "$MOCK_STATE/new";;
   "network connect") [ "$MOCK_FAIL" != network ];;
   "exec "*)
@@ -54,6 +55,9 @@ for failure in run network health store database; do
 done
 
 # --- ECR scenarios -------------------------------------------------------
+grep -Fq 'console.error("Database readiness query failed")' "$script" || { echo "FAIL: database smoke check must use a generic error message" >&2; exit 1; }
+if grep -Fq 'console.error(e.message)' "$script"; then echo "FAIL: database smoke check exposes Prisma error details" >&2; exit 1; fi
+
 # A stub login helper stands in for scripts/ecr-login.py (BP_ECR_LOGIN).
 cat > "$tmp/bin/ecr-login-stub" <<'MOCK'
 #!/usr/bin/env bash
@@ -73,6 +77,11 @@ if ! PATH="$tmp/bin:$PATH" TMPDIR="$state/tmpdir" BP_ADMIN_HOME="$state/home" BP
 fi
 grep -q '^ecr-login$' "$state/order" && grep -q '^pull$' "$state/order" || { echo "FAIL: ECR login/pull not recorded" >&2; exit 1; }
 [ "$(head -n 1 "$state/order")" = "ecr-login" ] || { echo "FAIL: ECR login did not precede the pull" >&2; exit 1; }
+[ -f "$state/run-args" ] || { echo "FAIL: Docker run arguments were not recorded" >&2; exit 1; }
+grep -q -- '--log-driver awslogs' "$state/run-args" || { echo "FAIL: admin API awslogs driver is missing" >&2; exit 1; }
+grep -q -- '--log-opt awslogs-group=/beerpassport/production/admin-api' "$state/run-args" || { echo "FAIL: admin API CloudWatch group is incorrect" >&2; exit 1; }
+grep -q -- '--log-opt awslogs-create-group=false' "$state/run-args" || { echo "FAIL: Docker must not create CloudWatch groups" >&2; exit 1; }
+grep -q -- '--log-opt mode=non-blocking' "$state/run-args" || { echo "FAIL: Docker awslogs must use non-blocking delivery" >&2; exit 1; }
 [ -z "$(ls -A "$state/tmpdir")" ] || { echo "FAIL: temporary docker config was left behind" >&2; exit 1; }
 grep -q 'frankpizz10/beerpassport-admin-api@sha256:aaaa' "$state/home/previous-digest" || { echo "FAIL: Docker Hub rollback target not recorded" >&2; exit 1; }
 echo "PASS: ECR deploy logged in first, pulled, and recorded the Docker Hub rollback target"

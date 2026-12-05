@@ -32,6 +32,7 @@
 // DATABASE_URL_DISCOVERY_WRITE at the migration/owner identity, the
 // viewer role's URL, or the approver role's URL.
 import { PrismaClient } from '@prisma/client';
+import { createObservedPrismaClient } from './observability';
 
 let discoveryWritePrisma: PrismaClient | undefined;
 
@@ -41,7 +42,7 @@ export const discoveryWriteConfigured = (env: NodeJS.ProcessEnv = process.env): 
 export const getDiscoveryWritePrisma = (): PrismaClient | null => {
   if (!discoveryWriteConfigured()) return null;
   if (!discoveryWritePrisma) {
-    discoveryWritePrisma = new PrismaClient({
+    discoveryWritePrisma = createObservedPrismaClient('discovery-reviewer', {
       datasources: { db: { url: process.env.DATABASE_URL_DISCOVERY_WRITE as string } },
     });
   }

@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateCloudTrailStreamsInTheAuditGroup",
+      "Effect": "Allow",
+      "Action": "logs:CreateLogStream",
+      "Resource": "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/cloudtrail:log-stream:149290600858_CloudTrail_*"
+    },
+    {
+      "Sid": "PublishCloudTrailEventsToTheAuditGroup",
+      "Effect": "Allow",
+      "Action": "logs:PutLogEvents",
+      "Resource": "arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/cloudtrail:log-stream:149290600858_CloudTrail_*"
+    }
+  ]
+}

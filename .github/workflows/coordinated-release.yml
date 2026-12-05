@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           run_ssm() {
             local doc="$1" version="$2" params="$3" id status
-            id="$(aws ssm send-command --instance-ids "$NODE_ID" --document-name "$doc" --document-version "$version" --parameters "$params" --query 'Command.CommandId' --output text)"
+            id="$(aws ssm send-command --instance-ids "$NODE_ID" --document-name "$doc" --document-version "$version" --parameters "$params" --cloud-watch-output-config '{"CloudWatchLogGroupName":"/beerpassport/production/ssm-command-output","CloudWatchOutputEnabled":true}' --query 'Command.CommandId' --output text)"
             echo "SSM command $id ($doc)"
             for attempt in $(seq 1 192); do
               status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$NODE_ID" --query Status --output text 2>/dev/null || true)"

@@ -51,6 +51,8 @@ DISCOVERY_STORE_CONTAINER="/var/lib/beerpassport-admin/discovery-images"
 PREVIOUS_FILE="${BP_ADMIN_HOME}/previous-digest"
 CURRENT_FILE="${BP_ADMIN_HOME}/current-digest"
 HEALTH_URL="http://127.0.0.1:4100/admin-api/v1/health"
+AWS_REGION="us-east-1"
+CLOUDWATCH_LOG_GROUP="/beerpassport/production/admin-api"
 HEALTH_TRIES=30
 HEALTH_INTERVAL_SECONDS=2
 
@@ -153,6 +155,13 @@ start_container() {
   docker run -d \
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
+    --log-driver awslogs \
+    --log-opt "awslogs-region=${AWS_REGION}" \
+    --log-opt "awslogs-group=${CLOUDWATCH_LOG_GROUP}" \
+    --log-opt awslogs-stream-prefix=beerpassport-admin-api \
+    --log-opt awslogs-create-group=false \
+    --log-opt mode=non-blocking \
+    --log-opt max-buffer-size=4m \
     --env-file "$ENV_FILE" \
     --mount "type=bind,source=$DISCOVERY_STORE_HOST,target=$DISCOVERY_STORE_CONTAINER" \
     -p 127.0.0.1:4100:4100 \
@@ -173,7 +182,7 @@ wait_for_health() {
 }
 
 echo "Starting ${CONTAINER_NAME} from ${NEW_DIGEST} ..."
-if ! start_container "$NEW_REF" || ! docker network connect beerpassport-backend "$CONTAINER_NAME" || ! wait_for_health "$HEALTH_TRIES" || ! docker exec "$CONTAINER_NAME" node -e 'const fs=require("fs"); const p=process.env.DISCOVERY_IMAGE_STORE; if(p){ if(p!=="/var/lib/beerpassport-admin/discovery-images") throw new Error("DISCOVERY_IMAGE_STORE does not match the persistent mount"); fs.accessSync(p,fs.constants.R_OK|fs.constants.W_OK|fs.constants.X_OK); }' || ! docker exec "$CONTAINER_NAME" node -e 'const {PrismaClient}=require("@prisma/client"); const p=new PrismaClient(); p.$queryRaw`SELECT 1 FROM beers LIMIT 1`.then(() => p.$disconnect()).catch(async e => { console.error(e.message); await p.$disconnect(); process.exitCode=1; });'; then
+if ! start_container "$NEW_REF" || ! docker network connect beerpassport-backend "$CONTAINER_NAME" || ! wait_for_health "$HEALTH_TRIES" || ! docker exec "$CONTAINER_NAME" node -e 'const fs=require("fs"); const p=process.env.DISCOVERY_IMAGE_STORE; if(p){ if(p!=="/var/lib/beerpassport-admin/discovery-images") throw new Error("DISCOVERY_IMAGE_STORE does not match the persistent mount"); fs.accessSync(p,fs.constants.R_OK|fs.constants.W_OK|fs.constants.X_OK); }' || ! docker exec "$CONTAINER_NAME" node -e 'const {PrismaClient}=require("@prisma/client"); const p=new PrismaClient(); p.$queryRaw`SELECT 1 FROM beers LIMIT 1`.then(() => p.$disconnect()).catch(async () => { console.error("Database readiness query failed"); await p.$disconnect(); process.exitCode=1; });'; then
   echo "ERROR: new container did not become healthy after $((HEALTH_TRIES * HEALTH_INTERVAL_SECONDS))s." >&2
   echo "----- last logs of the failed container -----" >&2
   docker logs --tail 100 "$CONTAINER_NAME" 2>&1 || true

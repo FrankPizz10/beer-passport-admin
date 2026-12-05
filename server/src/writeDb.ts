@@ -18,6 +18,7 @@
 // runbook's rollback section). Never point DATABASE_URL_WRITE at the
 // migration/owner identity or at the viewer role's URL.
 import { PrismaClient } from '@prisma/client';
+import { createObservedPrismaClient } from './observability';
 
 let writePrisma: PrismaClient | undefined;
 
@@ -27,7 +28,7 @@ export const writeConfigured = (env: NodeJS.ProcessEnv = process.env): boolean =
 export const getWritePrisma = (): PrismaClient | null => {
   if (!writeConfigured()) return null;
   if (!writePrisma) {
-    writePrisma = new PrismaClient({
+    writePrisma = createObservedPrismaClient('image-approver', {
       datasources: { db: { url: process.env.DATABASE_URL_WRITE as string } },
     });
   }

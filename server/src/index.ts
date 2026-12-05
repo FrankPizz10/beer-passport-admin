@@ -2,9 +2,10 @@
 import dotenv from 'dotenv';
 dotenv.config();
 import { createApp } from './app';
+import { logStartup } from './observability';
 
 const port = Number(process.env.PORT || 4100);
 const app = createApp();
 app.listen(port, () => {
-  console.log('BeerPassport admin server listening on port ' + port);
+  logStartup(port);
 });
