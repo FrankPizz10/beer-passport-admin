@@ -101,6 +101,7 @@ jobs:
           }
           migration_params="$(jq -nc --arg digest "$MIGRATION_DIGEST" '{Digest:[$digest]}')"
           server_params="$(jq -nc --arg digest "$SERVER_DIGEST" --arg commit "$BACKEND_COMMIT" '{Digest:[$digest],SourceCommit:[$commit]}')"
+          runtime_role_params="$(jq -nc --arg digest "$MIGRATION_DIGEST" --arg commit "$BACKEND_COMMIT" '{Digest:[$digest],SourceCommit:[$commit]}')"
           run_ssm BeerPassportCheckServerRuntime 1 "$server_params"
           resolved_ips="$(getent ahostsv4 api.beer-passport.com | awk '{print $1}' | sort -u)"
           [[ "$resolved_ips" == "52.6.11.3" ]] || { echo "api.beer-passport.com must resolve to the production Lightsail host before migration" >&2; exit 1; }
@@ -113,14 +114,13 @@ jobs:
           age="$(( $(date +%s) - $(date -d "$created" +%s) ))"
           (( age >= 0 && age < 86400 )) || { echo "Snapshot must be less than 24 hours old immediately before migration" >&2; exit 1; }
           run_ssm BeerPassportMigrateAdmin 1 "$migration_params"
+          # Reapply the pinned app-role grants against the migrated schema and
+          # verify them by logging in as the app role before deploying it.
+          run_ssm BeerPassportApplyServerRuntimeRole 1 "$runtime_role_params"
           current_head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk 'NR == 1 {print $1}')"
           [[ "$current_head" == "$BACKEND_COMMIT" ]] || { echo "release/2.0 advanced during migration; do not deploy this image" >&2; exit 1; }
           run_ssm BeerPassportDeployServer 1 "$server_params"
       - name: Verify public app and existing admin routes
         run: |
           set -euo pipefail
-          app_body="$(curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 --max-time 20 https://api.beer-passport.com/health)"
-          jq -e '.ok == true and .db == "ok"' <<< "$app_body" >/dev/null || { echo "Public app health response did not confirm database readiness" >&2; exit 1; }
-          admin_body="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 3 --max-time 15 https://admin-api.beer-passport.com/admin-api/v1/health)"
-          jq -e '.ok == true' <<< "$admin_body" >/dev/null || { echo "Admin API health check failed after server release" >&2; exit 1; }
-          echo "Public API and admin API health checks passed."
+          bash scripts/verify-public-routes.sh

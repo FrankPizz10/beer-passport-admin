@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Mocked test for pinned post-migration database grants; never contacts AWS/DB.
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+script="$repo/scripts/apply-server-runtime-role.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/bin" "$tmp/sql" "$tmp/home"
+cp "$repo/docs/ci-cd/server-runtime-role.sql" "$repo/docs/ci-cd/verify-server-runtime-role.sql" "$tmp/sql/"
+
+cat > "$tmp/bin/stat" <<'MOCK'
+#!/usr/bin/env bash
+case "${@: -1}" in
+  */migration.env|*/server.env) echo 0:600 ;;
+  *.sql) echo 0:644 ;;
+  *) echo 0:755 ;;
+esac
+MOCK
+cat > "$tmp/bin/docker" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+case "$1" in
+  pull) exit 0 ;;
+  image) [[ "${2:-}" == inspect ]] || exit 2; echo "$MOCK_COMMIT" ;;
+  run)
+    input="$(cat)"
+    [[ "$*" == *"--network beerpassport-backend"* && "$*" == *"--schema prisma/schema.prisma"* ]] || exit 2
+    if [[ "$*" == *"--env-file $MOCK_MIGRATION_ENV"* ]]; then
+      [[ "$input" == *"GRANT SELECT, INSERT ON TABLE public.api_keys"* ]] || exit 3
+      echo grant >> "$MOCK_STATE/order"
+      [[ "$MOCK_FAIL" != grant ]] || exit 5
+    elif [[ "$*" == *"--env-file $MOCK_SERVER_ENV"* ]]; then
+      [[ -f "$MOCK_STATE/order" ]] && grep -qx grant "$MOCK_STATE/order" || exit 4
+      [[ "$input" == *'DO $verify$'* ]] || exit 3
+      echo verify >> "$MOCK_STATE/order"
+      [[ "$MOCK_FAIL" != verify ]] || { echo 'DATABASE_URL=never-log-this' >&2; exit 5; }
+    else
+      exit 2
+    fi ;;
+  *) echo "unexpected Docker invocation" >&2; exit 2 ;;
+esac
+MOCK
+cat > "$tmp/bin/flock" <<'MOCK'
+#!/usr/bin/env bash
+exit 0
+MOCK
+cat > "$tmp/bin/ecr-login" <<'MOCK'
+#!/usr/bin/env bash
+echo login >> "$MOCK_STATE/order"
+MOCK
+chmod +x "$tmp/bin/"*
+
+write_env() {
+  printf 'DATABASE_URL=postgresql://migration_user:disposable@beerpassport-postgres-1:5432/beerpassport?schema=public\n' > "$tmp/migration.env"
+  cat > "$tmp/server.env" <<'ENV'
+DATABASE_URL=postgresql://beerpassport_server_runtime:disposable@beerpassport-postgres-1:5432/beerpassport?schema=public
+FIREBASE_TYPE=service_account
+FIREBASE_PROJECT_ID=test
+FIREBASE_PRIVATE_KEY=\nprivate\n
+ENV
+  chmod 600 "$tmp/migration.env" "$tmp/server.env"
+}
+
+run_case() {
+  local failure="$1" commit_label="$2" rc=0
+  rm -f "$tmp/state/order"
+  PATH="$tmp/bin:$PATH" \
+    BP_MIGRATION_ENV_FILE="$tmp/migration.env" BP_SERVER_ENV_FILE="$tmp/server.env" \
+    BP_SERVER_ROLE_SQL_DIR="$tmp/sql" BP_MIGRATION_HOME="$tmp/home" \
+    BP_ECR_LOGIN="$tmp/bin/ecr-login" MOCK_STATE="$tmp/state" \
+    MOCK_MIGRATION_ENV="$tmp/migration.env" MOCK_SERVER_ENV="$tmp/server.env" \
+    MOCK_COMMIT="$commit_label" MOCK_FAIL="$failure" \
+    bash "$script" sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$tmp/output" 2>&1 || rc=$?
+  echo "$rc"
+}
+
+write_env
+mkdir -p "$tmp/state"
+[[ "$(run_case "" bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]] || { cat "$tmp/output" >&2; exit 1; }
+[[ "$(cat "$tmp/state/order")" == $'login\ngrant\nverify' ]]
+echo "PASS: pinned grants apply before runtime-role verification"
+
+if [[ "$(run_case verify bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: failed privilege verifier was accepted" >&2; exit 1; fi
+grep -q 'privilege verification failed' "$tmp/output"
+! grep -q 'never-log-this' "$tmp/output"
+echo "PASS: verifier failure blocks deploy and hides command output"
+
+if [[ "$(run_case "" cccccccccccccccccccccccccccccccccccccccc)" -eq 0 ]]; then echo "FAIL: mismatched migration image source was accepted" >&2; exit 1; fi
+echo "PASS: migration image commit must match reviewed source"
+
+echo "tampered" >> "$tmp/sql/server-runtime-role.sql"
+if [[ "$(run_case "" bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)" -eq 0 ]]; then echo "FAIL: modified pinned grants were accepted" >&2; exit 1; fi
+echo "PASS: SQL checksum drift is rejected"
