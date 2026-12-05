@@ -151,6 +151,7 @@ jobs:
           python3 -m json.tool docs/ci-cd/beerpassport-cloudwatch-host-policy.example.json >/dev/null
           python3 -m json.tool docs/ci-cd/cloudtrail-cloudwatch-trust-policy.example.json >/dev/null
           python3 -m json.tool docs/ci-cd/cloudtrail-cloudwatch-logs-policy.example.json >/dev/null
+          python3 -m json.tool docs/ci-cd/cloudtrail-s3-bucket-policy.example.json >/dev/null
 
       - name: Validate constrained migration runner
         working-directory: .

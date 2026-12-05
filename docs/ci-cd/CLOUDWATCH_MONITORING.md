@@ -11,7 +11,7 @@ This runbook defines CloudWatch delivery for the app server, admin API, SSM Run 
 | SSM command stdout/stderr | `/beerpassport/production/ssm-command-output` | 90 days | `SendCommand --cloud-watch-output-config` |
 | CloudTrail management events | `/beerpassport/production/cloudtrail` | 365 days | CloudTrail trail delivery role |
 
-Create these groups and set retention **before** deploying containers or dispatching SSM commands. Inspect each exact group first; do not overwrite an existing group or retention setting without review. CloudTrail also needs an existing approved S3 bucket for trail files. Reuse an approved audit bucket if one exists; do not create a bucket or change its lifecycle/encryption settings as part of this logging setup without separate review.
+Create these groups and set retention **before** deploying containers or dispatching SSM commands. Inspect each exact group first; do not overwrite an existing group or retention setting without review. The approved CloudTrail destination for this account is the dedicated bucket `beerpassport-cloudtrail-149290600858-us-east-1` in `us-east-1`. It uses S3-managed encryption, bucket-owner-enforced ownership, all four bucket-level public-access blocks, and a policy restricted to the named trail. No S3 expiration policy is configured; the CloudTrail files remain in S3 until a separately reviewed retention rule is approved.
 
 The app containers use `awslogs-create-group=false`; Docker cannot create a missing group. The SSM command output group is named explicitly in both deployment workflows. The host policy example is limited to the three host-produced groups. Its only `Resource: "*"` permission is `logs:DescribeLogGroups`, which CloudWatch Logs does not support at resource level. Group-level actions use exact group ARNs; stream actions use the ARN suffix wildcard only to cover streams inside those exact groups. The CloudTrail service role can create streams and put events only under the CloudTrail group's account stream prefix.
 
@@ -29,6 +29,17 @@ aws iam get-role --role-name BeerPassportCloudTrailLogs --profile beerpassport-a
 The IAM role lookup is informational; if the trail role is named differently, inspect the role configured on that trail. Do not replace a trail's event selectors or destination until its current settings and S3 delivery are understood.
 
 ## Provisioning sequence
+
+If the approved CloudTrail bucket does not exist, create only this bucket in `us-east-1`, then apply the documented protections and service-only policy. Each command changes AWS state: `create-bucket` creates a dedicated bucket with ACLs disabled; `put-public-access-block` blocks public access at the bucket level; `put-bucket-encryption` sets SSE-S3 as the default; `put-bucket-policy` permits only this account's named CloudTrail trail to check the bucket ACL and write beneath its account log prefix. Do not run these commands if the bucket already exists; inspect its current configuration and policy first.
+
+```sh
+aws s3api create-bucket --region us-east-1 --bucket beerpassport-cloudtrail-149290600858-us-east-1 --object-ownership BucketOwnerEnforced --profile beerpassport-admin
+aws s3api put-public-access-block --region us-east-1 --bucket beerpassport-cloudtrail-149290600858-us-east-1 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true --profile beerpassport-admin
+aws s3api put-bucket-encryption --region us-east-1 --bucket beerpassport-cloudtrail-149290600858-us-east-1 --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}' --profile beerpassport-admin
+aws s3api put-bucket-policy --region us-east-1 --bucket beerpassport-cloudtrail-149290600858-us-east-1 --policy file://docs/ci-cd/cloudtrail-s3-bucket-policy.example.json --profile beerpassport-admin
+```
+
+Confirm the exact bucket name, region, and CloudTrail policy before creation. AWS bucket names are global; if this name is unavailable, stop and approve another name rather than reusing a different bucket implicitly.
 
 For each group absent from the read-only listing, create only that named group. The following are the exact example commands for the four group names; each `create-log-group` changes AWS state by creating one CloudWatch Logs group in `us-east-1`:
 
@@ -67,10 +78,10 @@ These commands change IAM trust and permissions. The stream policy is limited to
 
 After confirming an approved S3 bucket and reviewing the current trail state, create or update the dedicated trail so it sends events to the CloudWatch group. These commands create/update only the named trail and set its selectors to write-only management events (including `ssm:SendCommand`); selector updates replace the trail's existing selectors, so inspect and preserve any required selectors first:
 
-If no trail exists and an approved S3 bucket has been selected, set `TRAIL_BUCKET` to that exact bucket and create the multi-region trail. `create-trail` creates a new CloudTrail resource and begins storing audit files in that bucket; `put-event-selectors` replaces event selectors and limits management events to write operations; `start-logging` begins delivery:
+If no trail exists and the approved bucket has been created and its policy applied, create the multi-region trail with the exact bucket name. `create-trail` creates a new CloudTrail resource and stores audit files in that bucket; `put-event-selectors` replaces event selectors and limits management events to write operations; `start-logging` begins delivery:
 
 ```sh
-aws cloudtrail create-trail --region us-east-1 --name beerpassport-production --s3-bucket-name "$TRAIL_BUCKET" --is-multi-region-trail --include-global-service-events --enable-log-file-validation --cloud-watch-logs-log-group-arn arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/cloudtrail --cloud-watch-logs-role-arn arn:aws:iam::149290600858:role/BeerPassportCloudTrailLogs --profile beerpassport-admin
+aws cloudtrail create-trail --region us-east-1 --name beerpassport-production --s3-bucket-name beerpassport-cloudtrail-149290600858-us-east-1 --is-multi-region-trail --include-global-service-events --enable-log-file-validation --cloud-watch-logs-log-group-arn arn:aws:logs:us-east-1:149290600858:log-group:/beerpassport/production/cloudtrail --cloud-watch-logs-role-arn arn:aws:iam::149290600858:role/BeerPassportCloudTrailLogs --profile beerpassport-admin
 aws cloudtrail put-event-selectors --region us-east-1 --trail-name beerpassport-production --event-selectors '[{"ReadWriteType":"WriteOnly","IncludeManagementEvents":true,"DataResources":[]}]' --profile beerpassport-admin
 aws cloudtrail start-logging --region us-east-1 --name beerpassport-production --profile beerpassport-admin
 ```
