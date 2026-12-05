@@ -24,6 +24,8 @@ case "$1 ${2:-}" in
       '{{.State.Health.Status}}:beerpassport-postgres-1') echo healthy ;;
       '{{.State.Health.Status}}:beerpassport-admin-api') echo healthy ;;
       '{{.Config.Image}}:beerpassport-server') echo '149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-server-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' ;;
+      '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.RestartCount}}:beerpassport-server')
+        test -f "$MOCK_STATE/new" && echo 'restarting 1 false 3' ;;
       *) echo "unexpected inspect $3 $4" >&2; exit 2 ;;
     esac ;;
   "network inspect") exit 0 ;;
@@ -39,8 +41,20 @@ case "$1 ${2:-}" in
   "rm -f") rm -f "$MOCK_STATE/active" "$MOCK_STATE/new" ;;
   "rm ") rm -f "$MOCK_STATE/rollback" ;;
   "start "*) touch "$MOCK_STATE/active" ;;
+  "logs --tail")
+    test "$3 $4" = '80 beerpassport-server' && test -f "$MOCK_STATE/new" || exit 2
+    if [ "$MOCK_FAIL" = health_no_logs ]; then
+      echo 'remote logger unavailable: private-docker-error-value' >&2
+      exit 1
+    fi
+    echo 'PostgreSQL is reachable'
+    echo 'Failed to parse private key: private-startup-value postgresql://user:private-password@host/database' >&2
+    echo 'Prisma error code P1001: private-database-value' >&2 ;;
   "run -d")
-    [ "$MOCK_FAIL" != run ] || exit 1
+    if [ "$MOCK_FAIL" = run ]; then
+      echo 'unknown log opt: private-launch-value' >&2
+      exit 1
+    fi
     [[ " $* " == *" --network beerpassport-backend "* ]] || exit 2
     [[ " $* " == *" --env-file $BP_SERVER_ENV_FILE "* ]] || exit 2
     [[ " $* " == *" -p 127.0.0.1:3000:3000 "* ]] || exit 2
@@ -53,7 +67,7 @@ cat > "$tmp/bin/curl" <<'MOCK'
 #!/usr/bin/env bash
 url="${@: -1}"
 if [[ "$url" == *"4100/admin-api/v1/health"* ]] && [ "$MOCK_FAIL" = admin ]; then exit 1; fi
-if [[ "$url" == *":3000/health"* ]] && [ "$MOCK_FAIL" = health ] && [ -f "$MOCK_STATE/new" ]; then exit 1; fi
+if [[ "$url" == *":3000/health"* && "$MOCK_FAIL" == health* ]] && [ -f "$MOCK_STATE/new" ]; then exit 1; fi
 exit 0
 MOCK
 cat > "$tmp/bin/stat" <<'MOCK'
@@ -122,6 +136,7 @@ test -f "$state/active" && test ! -f "$state/rollback"
 cmp -s "$state/Caddyfile" "$config"
 grep -q -- '--log-driver awslogs' "$state/run-args" || { echo "FAIL: server awslogs driver is missing" >&2; exit 1; }
 grep -q -- '--log-opt awslogs-group=/beerpassport/production/server' "$state/run-args" || { echo "FAIL: server CloudWatch group is incorrect" >&2; exit 1; }
+grep -Fq -- '--log-opt tag=beerpassport-server/{{.FullID}}' "$state/run-args" || { echo "FAIL: Docker Engine stream tag is missing" >&2; exit 1; }
 grep -q -- '--log-opt awslogs-create-group=false' "$state/run-args" || { echo "FAIL: Docker must not create CloudWatch groups" >&2; exit 1; }
 grep -q -- '--log-opt mode=non-blocking' "$state/run-args" || { echo "FAIL: Docker awslogs must use non-blocking delivery" >&2; exit 1; }
 printf 'PASS: first deployment preserved admin route and added reviewed app route\n'
@@ -131,7 +146,33 @@ state="$tmp/health-fail"
 if [ "$(run_case health-fail health active)" -eq 0 ]; then echo "FAIL: health failure succeeded" >&2; exit 1; fi
 test -f "$state/active" && test ! -f "$state/new" && test ! -f "$state/rollback"
 grep -q 'reverse_proxy 127.0.0.1:4100' "$state/Caddyfile"
-printf 'PASS: app health failure restored the previous server\n'
+grep -Fq 'Startup container: state=restarting exit=1 oom=false restarts=3' "$state/output"
+grep -Fq 'Startup diagnostic: Startup PostgreSQL query passed' "$state/output"
+grep -Fq 'Startup diagnostic: Firebase private key parsing failed' "$state/output"
+grep -Fq 'Startup diagnostic: Prisma P1001' "$state/output"
+if grep -Eq 'private-(startup|database)-value|private-password|postgresql://' "$state/output"; then
+  echo "FAIL: startup output exposed raw application logs" >&2; exit 1
+fi
+printf 'PASS: app health failure reported safe startup markers and restored the previous server\n'
+
+state="$tmp/health-no-logs"
+if [ "$(run_case health-no-logs health_no_logs active)" -eq 0 ]; then echo "FAIL: health failure succeeded" >&2; exit 1; fi
+test -f "$state/active" && test ! -f "$state/new" && test ! -f "$state/rollback"
+grep -Fq 'Startup container: state=restarting exit=1 oom=false restarts=3' "$state/output"
+grep -Fq 'Startup logs unavailable from Docker.' "$state/output"
+if grep -Fq 'private-docker-error-value' "$state/output"; then
+  echo "FAIL: startup output exposed the raw Docker logs error" >&2; exit 1
+fi
+printf 'PASS: container state remains available when Docker logs fail\n'
+
+state="$tmp/run-fail"
+if [ "$(run_case run-fail run active)" -eq 0 ]; then echo "FAIL: launch failure succeeded" >&2; exit 1; fi
+test -f "$state/active" && test ! -f "$state/new" && test ! -f "$state/rollback"
+grep -Fq 'Startup diagnostic: Docker rejected a logging option' "$state/output"
+if grep -Fq 'private-launch-value' "$state/output"; then
+  echo "FAIL: startup output exposed the raw Docker launch error" >&2; exit 1
+fi
+printf 'PASS: launch failure reported a safe marker and restored the previous server\n'
 
 # Invalid DB identity is rejected before any Docker deployment operation.
 state="$tmp/bad-role"
