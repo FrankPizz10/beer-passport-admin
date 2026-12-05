@@ -241,18 +241,19 @@ published limits):
   there (pre-existing; the same failure hits `adminAccess.test.ts`
   on the untouched base). CI, which runs `prisma generate`, runs
   the same files unchanged.
-- Authorization is covered at two levels: the middleware's own 401
-  / 403 behavior in
-  `server/src/middleware/decodeAdminToken.test.ts`, and the mounted
-  endpoint in `server/src/routes/analyticsAuth.test.ts`, which
-  composes the real `createDecodeAdminToken` factory with the real
-  analytics router on the same `/admin-api/v1` mount shape `app.ts`
-  uses and verifies unauthenticated → 401, expired token → 401,
-  authenticated without an admin grant → 403, and owner/admin →
-  200 with aggregates, with no analytics data in the 401/403
-  bodies. It does not cover the full `createApp` wiring (the
-  production Firebase verifier, Prisma-backed access resolution,
-  real GA4 client); CI is the verifier for that mount.
+- Authorization is covered at three levels: the middleware's own
+  401 / 403 behavior in
+  `server/src/middleware/decodeAdminToken.test.ts`; the mounted
+  endpoint composition in `server/src/routes/analyticsAuth.test.ts`;
+  and the production `createApp` wiring in
+  `server/src/app.analytics.test.ts`. The latter uses the real
+  `createApp`, auth middleware, analytics route, and analytics core
+  with injected test dependencies; it verifies unauthenticated → 401,
+  authenticated without an admin grant → 403, and authorized owner/admin
+  → 200 with aggregate results. Rejections contain no analytics data,
+  and the GA4 client is not called for 401/403. Three unrelated router
+  modules are mocked because the local Prisma engine is unavailable;
+  CI runs the same focused test with Prisma generated.
 - Client: `src/pages/AnalyticsPage.test.tsx` (loading, populated
   render, range refetch, empty, not-configured setup state, 403,
   generic error + retry, unavailable breakdowns).
