@@ -176,6 +176,7 @@ markers = {
     "Failed to parse private key": "Firebase private key parsing failed",
     "ERR_OSSL": "OpenSSL initialization failed",
     "MODULE_NOT_FOUND": "Node.js module loading failed",
+    "ERR_DLOPEN_FAILED": "Node.js native module loading failed",
     "PrismaClientInitializationError": "Prisma client initialization failed",
     "libssl": "OpenSSL library was mentioned",
     "EADDRINUSE": "App listen address already in use",
