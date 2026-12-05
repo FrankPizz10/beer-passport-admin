@@ -50,7 +50,7 @@ case "$1" in
     if [[ "$*" == *"--env-file $MOCK_MIGRATION_ENV"* ]]; then
       [[ "$input" == *"GRANT SELECT, INSERT ON TABLE public.api_keys"* ]] || exit 3
       echo grant >> "$MOCK_STATE/order"
-      [[ "$MOCK_FAIL" != grant ]] || { echo 'Error: SQLSTATE: 42501; DATABASE_URL=must-not-appear' >&2; exit 5; }
+      [[ "$MOCK_FAIL" != grant ]] || { echo 'Error: Raw query failed. Code: `42501`. Message: `permission denied`; DATABASE_URL=must-not-appear' >&2; exit 5; }
     elif [[ "$*" == *"--env-file $MOCK_SERVER_ENV"* ]]; then
       [[ -f "$MOCK_STATE/order" ]] && grep -qx grant "$MOCK_STATE/order" || exit 4
       [[ "$input" == *'DO $verify$'* ]] || exit 3

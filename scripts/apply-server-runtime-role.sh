@@ -100,7 +100,11 @@ try:
 except OSError:
     diagnostic = ""
 
-match = re.search(r"\bSQLSTATE\b\s*[:=]?\s*([0-9A-Z]{5})\b", diagnostic, re.IGNORECASE)
+match = re.search(
+    r"\b(?:SQLSTATE|Code)\b\s*[:=]?\s*[\x60'\"]?([0-9]{2}[0-9A-Z]{3})\b",
+    diagnostic,
+    re.IGNORECASE,
+)
 if match:
     print(match.group(1).upper())
 PY
