@@ -14,7 +14,7 @@
           "tmp=\"$(mktemp /opt/beerpassport-admin/deploy-server.sh.XXXXXX)\"",
           "trap 'rm -f \"$tmp\"' 0",
           "curl --fail --silent --show-error --location --max-time 60 --output \"$tmp\" 'https://raw.githubusercontent.com/FrankPizz10/beer-passport-admin/82a45d6b810573b9a37a8934dffec15e1f37ce5f/scripts/deploy-server.sh'",
-          "printf '%s  %s\\n' '9a400f3084db101b7cc99cb046d289f61ddd42b37fd90bc18d2d4cae30602274' \\\"$tmp\\\" | sha256sum --check --status -",
+          "printf '%s  %s\\n' '9a400f3084db101b7cc99cb046d289f61ddd42b37fd90bc18d2d4cae30602274' \"$tmp\" | sha256sum --check --status -",
           "bash -n \"$tmp\"",
           "chown root:root \"$tmp\"",
           "chmod 0755 \"$tmp\"",
