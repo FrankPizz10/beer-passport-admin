@@ -112,7 +112,8 @@ fi
 
 OLD_REF=""
 OLD_RENAMED=0
-NEW_STARTED=0
+CANDIDATE_ATTEMPTED=0
+CANDIDATE_CREATED=0
 CADDY_CHANGED=0
 CADDY_BACKUP="${SERVER_HOME}/Caddyfile.pre-server-release"
 START_ERROR="${TEMP_DOCKER_CONFIG}/server-create.stderr"
@@ -199,14 +200,14 @@ cleanup() {
   trap - EXIT ERR
   if [ "$status" -ne 0 ]; then
     echo "Server deployment failed; restoring prior app and Caddy configuration." >&2
-    if [ "$NEW_STARTED" = 1 ]; then
+    if [ "$CANDIDATE_ATTEMPTED" = 1 ]; then
       report_startup_diagnostics >&2 || true
     fi
     if [ "$CADDY_CHANGED" = 1 ] && [ -f "$CADDY_BACKUP" ]; then
       cat "$CADDY_BACKUP" > "$CADDYFILE" || true
       docker exec "$CADDY_CONTAINER" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || true
     fi
-    if [ "$NEW_STARTED" = 1 ]; then
+    if [ "$CANDIDATE_CREATED" = 1 ]; then
       docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
     fi
     if [ "$OLD_RENAMED" = 1 ]; then
@@ -234,11 +235,13 @@ else
   docker container inspect "$ROLLBACK_CONTAINER" >/dev/null 2>&1 && fail "rollback container exists without an active server; inspect before deploying" || true
 fi
 
-NEW_STARTED=1
-docker run -d \
+# The internal database network cannot publish a host port on its own.
+# Create the loopback binding on the bridge and attach the database network before startup.
+CANDIDATE_ATTEMPTED=1
+docker create \
   --name "$APP_CONTAINER" \
   --restart unless-stopped \
-  --network "$SERVER_NETWORK" \
+  --network bridge \
   --log-driver awslogs \
   --log-opt "awslogs-region=${AWS_REGION}" \
   --log-opt "awslogs-group=${CLOUDWATCH_LOG_GROUP}" \
@@ -251,7 +254,12 @@ docker run -d \
   -p "127.0.0.1:${SERVER_PORT}:${SERVER_PORT}" \
   --memory 512m \
   --label "com.beerpassport.source-commit=${SOURCE_COMMIT}" \
-  "$IMAGE_REF" >/dev/null 2>"$START_ERROR" || fail "Docker could not start the candidate server container"
+  "$IMAGE_REF" >/dev/null 2>"$START_ERROR" || fail "Docker could not create the candidate server container"
+CANDIDATE_CREATED=1
+docker network connect "$SERVER_NETWORK" "$APP_CONTAINER" >/dev/null 2>>"$START_ERROR" \
+  || fail "Docker could not connect the candidate server container to the backend network"
+docker start "$APP_CONTAINER" >/dev/null 2>>"$START_ERROR" \
+  || fail "Docker could not start the candidate server container"
 
 healthy=0
 for attempt in $(seq 1 "$HEALTH_TRIES"); do
@@ -283,7 +291,8 @@ if [ -n "$OLD_REF" ]; then
   printf '%s\n' "$OLD_REF" > "${SERVER_HOME}/previous-server-image.tmp"
   mv "${SERVER_HOME}/previous-server-image.tmp" "${SERVER_HOME}/previous-server-image"
 fi
-NEW_STARTED=0
+CANDIDATE_ATTEMPTED=0
+CANDIDATE_CREATED=0
 OLD_RENAMED=0
 CADDY_CHANGED=0
 echo "Server deployment and local service checks succeeded for ${SOURCE_COMMIT} (${DIGEST})."

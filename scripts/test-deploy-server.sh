@@ -40,7 +40,15 @@ case "$1 ${2:-}" in
     if [ "$2" = beerpassport-server ]; then mv "$MOCK_STATE/active" "$MOCK_STATE/rollback"; else mv "$MOCK_STATE/rollback" "$MOCK_STATE/active"; fi ;;
   "rm -f") rm -f "$MOCK_STATE/active" "$MOCK_STATE/new" ;;
   "rm ") rm -f "$MOCK_STATE/rollback" ;;
-  "start "*) touch "$MOCK_STATE/active" ;;
+  "start "*) touch "$MOCK_STATE/active" "$MOCK_STATE/new" ;;
+  "create "*)
+    if [ "$MOCK_FAIL" = run ]; then echo 'unknown log opt: private-launch-value' >&2; exit 1; fi
+    [[ " $* " == *" --network bridge "* ]] || exit 2
+    [[ " $* " == *" --env-file $BP_SERVER_ENV_FILE "* ]] || exit 2
+    [[ " $* " == *" -p 127.0.0.1:3000:3000 "* ]] || exit 2
+    printf '%s\n' "$*" >> "$MOCK_STATE/run-args"
+    touch "$MOCK_STATE/created" ;;
+  "network connect") [[ "$*" == *"beerpassport-backend beerpassport-server"* ]] || exit 2 ;;
   "logs --tail")
     test "$3 $4" = '80 beerpassport-server' && test -f "$MOCK_STATE/new" || exit 2
     if [ "$MOCK_FAIL" = health_no_logs ]; then
@@ -50,16 +58,6 @@ case "$1 ${2:-}" in
     echo 'PostgreSQL is reachable'
     echo 'Failed to parse private key: private-startup-value postgresql://user:private-password@host/database' >&2
     echo 'Prisma error code P1001: private-database-value' >&2 ;;
-  "run -d")
-    if [ "$MOCK_FAIL" = run ]; then
-      echo 'unknown log opt: private-launch-value' >&2
-      exit 1
-    fi
-    [[ " $* " == *" --network beerpassport-backend "* ]] || exit 2
-    [[ " $* " == *" --env-file $BP_SERVER_ENV_FILE "* ]] || exit 2
-    [[ " $* " == *" -p 127.0.0.1:3000:3000 "* ]] || exit 2
-    printf '%s\n' "$*" >> "$MOCK_STATE/run-args"
-    touch "$MOCK_STATE/active" "$MOCK_STATE/new" ;;
   *) echo "unexpected mocked Docker command: $1 ${2:-}" >&2; exit 2 ;;
 esac
 MOCK
