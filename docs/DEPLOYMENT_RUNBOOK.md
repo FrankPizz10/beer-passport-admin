@@ -1,5 +1,17 @@
 # Admin DB Viewer: Deployment Runbook
 
+> **Superseded in part (2026-12-06):** this runbook documents the
+> November 2026 viewer-only state and is retained as a historical
+> record. The admin system has since shipped: the API serves read and
+> write routes behind database-backed admin grants (not the
+> claim-only model described below), runs as an ECR Docker image on
+> the Lightsail host behind Caddy, and the frontend publishes via
+> Netlify — the S3/CloudFront deploy described below is a legacy
+> manual fallback, not the current path. Current release procedures
+> are in [docs/ci-cd/RUNBOOK.md](ci-cd/RUNBOOK.md); the cross-project
+> view is the hub repo's `SYSTEM_OVERVIEW.md`
+> (`beer-passport-project`).
+
 Status: PREPARED, not deployed. Nothing in this document authorizes a
 deployment. Production steps are gated on explicit CTO approval.
 Last verified: 2026-11-21 against merged master (PR #7, merge commit
