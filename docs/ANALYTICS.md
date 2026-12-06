@@ -281,3 +281,34 @@ published limits):
    Americas zone). If the label or the end date looks like UTC
    instead, `GA4_TIMEZONE` is unset or does not match the console
    setting.
+
+## Troubleshooting: "Resource not found."
+
+If the Analytics page renders its shell and heading but shows
+"Resource not found.", the API build answering the request
+predates the analytics merge: that string is the API's final
+unmatched-route handler, returned when
+`GET /admin-api/v1/admin/analytics/summary` matches no mounted
+route. It is a frontend/API version mismatch (the page is newer
+than the API), not a GA4 configuration problem — a missing GA4
+setup answers 503 `analytics_not_configured` with the setup state,
+never 404.
+
+Deployment order to fix and to prevent recurrence:
+
+1. Deploy the API from master at or after the PR #55 merge commit
+   (`6d2a298`) FIRST.
+2. Verify with an admin token:
+   `GET /admin-api/v1/admin/analytics/summary` returns 200, or 503
+   `analytics_not_configured` before the GA4 setup above is done —
+   but never 404.
+3. The frontend already contains the compatible page and request
+   path; it needs no redeploy for this fix.
+
+A 404 on this endpoint always means the deployed API is older
+than the analytics merge. Check the deployed API version before
+investigating GA4 settings, credentials, or the page code. The
+full-wiring regression suite
+(`server/src/app.analytics.fullwiring.test.ts`) pins the
+production `createApp` mount in CI so the route cannot silently
+disappear from the source again.
