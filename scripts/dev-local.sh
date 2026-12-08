@@ -17,6 +17,15 @@ if [[ ! -x node_modules/.bin/react-scripts || ! -x "$SERVER_DIR/node_modules/.bi
   exit 1
 fi
 
+if ! node -e "require.resolve('react-scripts/scripts/start'); require.resolve('react-dev-utils/crossSpawn')" >/dev/null 2>&1; then
+  echo "Frontend dependencies are incomplete. Run 'npm ci' and retry." >&2
+  exit 1
+fi
+if ! (cd "$SERVER_DIR" && node -e "const { PrismaClient } = require('@prisma/client'); if (typeof PrismaClient !== 'function') process.exit(1)") >/dev/null 2>&1; then
+  echo "Admin API dependencies are incomplete. Run 'npm ci --prefix server' and retry." >&2
+  exit 1
+fi
+
 node <<'NODE'
 const fs = require('node:fs');
 const env = {};
