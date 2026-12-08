@@ -27,6 +27,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "dev:local": "bash scripts/dev-local.sh",
     "build": "react-scripts build",
     "lint": "eslint src --max-warnings=0",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
