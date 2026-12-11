@@ -80,6 +80,13 @@ it("shows the empty state when there are no events in the period", async () => {
   await screen.findByText(/No analytics events in this period/);
 });
 
+it("shows an error instead of the empty state when an older API does not support analytics", async () => {
+  mockApiGet.mockRejectedValueOnce(new ApiError(404, "Resource not found."));
+  render(<AnalyticsPage />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Resource not found.");
+  expect(screen.queryByText(/No analytics events in this period/)).not.toBeInTheDocument();
+});
+
 it("shows the setup state when the API reports analytics_not_configured", async () => {
   mockApiGet.mockRejectedValueOnce(
     new ApiError(503, "Analytics is not configured.", {
