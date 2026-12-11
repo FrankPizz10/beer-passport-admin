@@ -1,0 +1,7 @@
+# Generated inventories and reports stay local; never commit a real
+# vault inventory or artwork (Batch 1 guardrail).
+out/
+*.manifest.json
+*.report.json
+!examples/manifest.example.json
+__pycache__/

@@ -1,0 +1,47 @@
+{
+  "annotations": {
+    "sha256:24b691a1ef3284673dcd7e1debb3b823e5f8f5c6f873bf7108c338b4867bdc65": {
+      "candidate_role": "scene",
+      "group_id": "scene:synthetic-example",
+      "kind": "individual",
+      "notes": "Synthetic example only; not real artwork.",
+      "proposed_slot": "collection_card.scene",
+      "provenance": {
+        "source_id": "synthetic-fixture",
+        "source_url": null
+      },
+      "rights_status": "owned",
+      "status": "candidate",
+      "variant_theme": "day"
+    },
+    "sha256:2c21f7560f1551835138b1c70e10f52d7cf694c3a2696c2fd254231f108b0a4a": {
+      "candidate_role": "scene",
+      "group_id": "scene:synthetic-example",
+      "kind": "individual",
+      "notes": "Synthetic example only; not real artwork.",
+      "proposed_slot": "collection_card.scene",
+      "provenance": {
+        "source_id": "synthetic-fixture",
+        "source_url": null
+      },
+      "rights_status": "owned",
+      "status": "candidate",
+      "variant_theme": "night"
+    },
+    "sha256:ceea127e65cd34cd784387ec7b5a591625c71f0af06e21774a72dedfe0910253": {
+      "candidate_role": "glassware",
+      "group_id": null,
+      "kind": "individual",
+      "notes": "Synthetic example only; not real artwork.",
+      "proposed_slot": "beer_detail.foreground",
+      "provenance": {
+        "source_id": "synthetic-fixture",
+        "source_url": null
+      },
+      "rights_status": "owned",
+      "status": "candidate",
+      "variant_theme": "transparent"
+    }
+  },
+  "schema_version": 1
+}
