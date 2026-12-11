@@ -171,6 +171,12 @@ jobs:
       - name: Viewer secret synchronization checks
         run: PYTHONDONTWRITEBYTECODE=1 python3 ../scripts/test-viewer-secret.py
 
+      - name: Artwork inventory scanner checks
+        working-directory: .
+        run: |
+          python3 -m py_compile scripts/artwork-inventory/artwork_inventory.py
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/artwork-inventory/tests
+
   image-scan:
     name: API image vulnerability scan
     needs: changes
