@@ -1,0 +1,122 @@
+{
+  "assets": [
+    {
+      "alpha_channel": true,
+      "asset_id": "sha256:ceea127e65cd34cd784387ec7b5a591625c71f0af06e21774a72dedfe0910253",
+      "byte_size": 2185,
+      "candidate_role": "glassware",
+      "file_name": "synthetic-pint.png",
+      "format": "png",
+      "group_id": null,
+      "height": 600,
+      "kind": "individual",
+      "notes": "Synthetic example only; not real artwork.",
+      "proposed_slot": "beer_detail.foreground",
+      "provenance": {
+        "source_id": "synthetic-fixture",
+        "source_url": null
+      },
+      "relative_path": "glassware/synthetic-pint.png",
+      "rights_status": "owned",
+      "sha256": "ceea127e65cd34cd784387ec7b5a591625c71f0af06e21774a72dedfe0910253",
+      "status": "candidate",
+      "transparent_pixels": null,
+      "variant_theme": "transparent",
+      "width": 400
+    },
+    {
+      "alpha_channel": false,
+      "asset_id": "sha256:24b691a1ef3284673dcd7e1debb3b823e5f8f5c6f873bf7108c338b4867bdc65",
+      "byte_size": 4913,
+      "candidate_role": "scene",
+      "file_name": "synthetic-scene-day.png",
+      "format": "png",
+      "group_id": "scene:synthetic-example",
+      "height": 568,
+      "kind": "individual",
+      "notes": "Synthetic example only; not real artwork.",
+      "proposed_slot": "collection_card.scene",
+      "provenance": {
+        "source_id": "synthetic-fixture",
+        "source_url": null
+      },
+      "relative_path": "scenes/synthetic-scene-day.png",
+      "rights_status": "owned",
+      "sha256": "24b691a1ef3284673dcd7e1debb3b823e5f8f5c6f873bf7108c338b4867bdc65",
+      "status": "candidate",
+      "transparent_pixels": null,
+      "variant_theme": "day",
+      "width": 2240
+    },
+    {
+      "alpha_channel": true,
+      "asset_id": "sha256:2c21f7560f1551835138b1c70e10f52d7cf694c3a2696c2fd254231f108b0a4a",
+      "byte_size": 6406,
+      "candidate_role": "scene",
+      "file_name": "synthetic-scene-night.png",
+      "format": "png",
+      "group_id": "scene:synthetic-example",
+      "height": 568,
+      "kind": "individual",
+      "notes": "Synthetic example only; not real artwork.",
+      "proposed_slot": "collection_card.scene",
+      "provenance": {
+        "source_id": "synthetic-fixture",
+        "source_url": null
+      },
+      "relative_path": "scenes/synthetic-scene-night.png",
+      "rights_status": "owned",
+      "sha256": "2c21f7560f1551835138b1c70e10f52d7cf694c3a2696c2fd254231f108b0a4a",
+      "status": "candidate",
+      "transparent_pixels": null,
+      "variant_theme": "night",
+      "width": 2240
+    },
+    {
+      "alpha_channel": false,
+      "asset_id": "sha256:fc137d9a16ad9457786ca0c47349193041ab8cd8045fcde29b5630064d276a8b",
+      "byte_size": 61,
+      "candidate_role": null,
+      "file_name": "synthetic-photo.jpg",
+      "format": "jpeg",
+      "group_id": null,
+      "height": 480,
+      "kind": "unknown",
+      "notes": null,
+      "proposed_slot": null,
+      "provenance": {
+        "source_id": null,
+        "source_url": null
+      },
+      "relative_path": "synthetic-photo.jpg",
+      "rights_status": "unknown",
+      "sha256": "fc137d9a16ad9457786ca0c47349193041ab8cd8045fcde29b5630064d276a8b",
+      "status": "unreviewed",
+      "transparent_pixels": null,
+      "variant_theme": null,
+      "width": 640
+    }
+  ],
+  "errors": [
+    {
+      "byte_size": 10,
+      "detected_format": "png",
+      "error": "truncated PNG: chunk header incomplete",
+      "file_name": "synthetic-broken.png",
+      "relative_path": "synthetic-broken.png",
+      "sha256": "3d5ccb0cef4d3fd8b2474faf2038fbbb654c5c4e992aef8df4a48e8a3372d362"
+    }
+  ],
+  "schema_version": 1,
+  "supported_formats": [
+    "png",
+    "jpeg",
+    "gif",
+    "webp",
+    "bmp"
+  ],
+  "tool": {
+    "name": "artwork-inventory",
+    "version": "0.2.0"
+  }
+}
