@@ -48,7 +48,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model beers {
@@ -77,6 +76,7 @@ model beers {
   collection_beers collection_beers[]
   user_beers       user_beers[]
   discovery_matches discovery_candidates[] @relation("discovery_matched_beer")
+  artwork_assignments artwork_assignments[]
 
   @@unique([brewery_id, name])
   @@index([brewery_id], map: "fk_beers_brewery_id_idx")
@@ -424,6 +424,7 @@ model breweries {
   archived_at DateTime? @db.Timestamptz(6)
   last_mod DateTime @default(now()) @db.Timestamp(0)
   beers    beers[]
+  artwork_assignments artwork_assignments[]
 
   @@unique([name], map: "breweries_name")
 }
@@ -443,6 +444,7 @@ model categories {
   last_mod DateTime @default(now()) @db.Timestamp(0)
   beers    beers[]
   styles   styles[]
+  artwork_assignments artwork_assignments[]
 
   @@unique([cat_name], map: "cat_name")
 }
@@ -455,6 +457,7 @@ model styles {
   last_mod   DateTime    @default(now()) @db.Timestamp(0)
   category   categories? @relation(fields: [cat_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_styles_cat_id")
   beers      beers[]
+  artwork_assignments artwork_assignments[]
 
   @@unique([style_name], map: "style_name")
   @@index([cat_id], map: "fk_styles_cat_id_idx")
@@ -517,6 +520,8 @@ model users {
   updated_at                    DateTime        @default(now()) @updatedAt @db.Timestamp(0)
   friends_friends_user_1Tousers friends[]       @relation("friends_user_1Tousers")
   friends_friends_user_2Tousers friends[]       @relation("friends_user_2Tousers")
+  follow_requests_sent          follow_requests[] @relation("follow_requests_requester")
+  follow_requests_received      follow_requests[] @relation("follow_requests_target")
   user_badges                   user_badges[]
   user_beers                    user_beers[]
   notifications                 notifications[]
@@ -558,12 +563,14 @@ model collections {
   retired_at       DateTime?          @db.Timestamptz(6)
   collection_beers collection_beers[]
   user_badges      user_badges[]
+  artwork_assignments artwork_assignments[]
 
   @@unique([name], map: "collections_name")
 }
 
-// Append-only admin snapshots. Deliberately no foreign key so this audit
-// remains available if a collection is later cleaned up outside the API.
+// Append-only snapshots of collection metadata and membership edits. These
+// intentionally have no foreign keys: audit history must survive retirement
+// and any later catalog cleanup.
 model collection_history_events {
   id            Int      @id @default(autoincrement())
   collection_id Int
@@ -582,6 +589,11 @@ model user_badges {
   collection_id Int
   earned        Boolean     @default(false)
   progress      Float       @default(0)
+  // When the badge was first earned. Nullable because rows written before
+  // migration 20261201000001_badge_earned_at may not carry it; that
+  // migration backfills it from created_at for rows already marked earned.
+  // Earned is a durable fact: once earned_at is set it is never cleared.
+  earned_at     DateTime?   @db.Timestamp(0)
   created_at    DateTime    @default(now()) @db.Timestamp(0)
   updated_at    DateTime    @default(now()) @db.Timestamp(0)
   users         users       @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user_badges_user_id")
@@ -617,6 +629,24 @@ model friends {
   @@index([user_2], map: "user_2")
 }
 
+// A pending follow request to a private account (finding F-4). A row
+// means pending and nothing more: approval deletes the row and creates
+// the friends pair; decline (or requester cancel) deletes the row. There
+// is deliberately no status column and no other interpretation of a row:
+// a request is never consent to view the target's activity.
+model follow_requests {
+  id           Int      @id @default(autoincrement())
+  requester_id Int
+  target_id    Int
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+  updated_at   DateTime @default(now()) @db.Timestamp(0)
+  requester    users    @relation("follow_requests_requester", fields: [requester_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_follow_requests_requester_id")
+  target       users    @relation("follow_requests_target", fields: [target_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_follow_requests_target_id")
+
+  @@unique([requester_id, target_id], map: "unique_follow_request_pair")
+  @@index([target_id], map: "fk_follow_requests_target_id_idx")
+}
+
 model notifications {
   id         Int              @id @default(autoincrement())
   user_id    Int
@@ -634,6 +664,7 @@ model notifications {
 enum NotificationType {
   NEW_FRIEND
   BADGE_EARNED
+  FOLLOW_REQUEST
 }
 
 model api_keys {
@@ -644,4 +675,161 @@ model api_keys {
   created_at   DateTime  @default(now()) @db.Timestamp(0)
   last_used_at DateTime? @db.Timestamp(0)
   last_mod     DateTime  @default(now()) @db.Timestamp(0)
+}
+
+// ---------------------------------------------------------------------------
+// Owned digital artwork foundation (Batch 3, hub mapping contract
+// product/redesign/Digital_Artwork_Mapping_Contract.md).
+//
+// Additive only: no existing model, resolver, or API field changes.
+// beverage_images and image_review_events remain the historical
+// third-party photo record; user_badges progress and earned state are
+// independent of artwork and are never written by artwork operations.
+//
+// Constraints Prisma cannot model live in the migration SQL, following
+// the F-1 precedent: role/status vocabularies, exactly-one-target and
+// target-role validity checks, partial unique indexes (one published
+// assignment per target and role; one published stamp asset across
+// collection designations and the global generic slot), and hash and
+// dimension checks. Composite foreign keys below enforce asset/version
+// ownership and assignment-role equals asset-role in the database.
+//
+// Storage references are provider-neutral opaque keys. No delivery URL,
+// bucket, CDN, or processing assumption is baked into the schema.
+// ---------------------------------------------------------------------------
+
+model artwork_assets {
+  id                    Int                    @id @default(autoincrement())
+  role                  String                 @db.VarChar(32)
+  title                 String                 @db.VarChar(255)
+  status                String                 @default("draft") @db.VarChar(20)
+  provenance_source_kind String                @default("") @db.VarChar(50)
+  provenance_source_ref String                 @default("") @db.VarChar(1024)
+  rights_status         String                 @default("unknown") @db.VarChar(20)
+  created_by_uid        String?                @db.VarChar(128)
+  reviewed_by_uid       String?                @db.VarChar(128)
+  created_at            DateTime               @default(now()) @db.Timestamp(0)
+  updated_at            DateTime               @default(now()) @updatedAt @db.Timestamp(0)
+  versions              artwork_versions[]
+  assignments           artwork_assignments[]
+
+  @@unique([id, role], map: "artwork_assets_id_role_key")
+  @@index([role, status], map: "artwork_assets_role_status_idx")
+}
+
+model artwork_versions {
+  id                 Int                    @id @default(autoincrement())
+  asset_id           Int
+  version_number     Int
+  status             String                 @default("draft") @db.VarChar(20)
+  master_storage_ref String                 @default("") @db.VarChar(1024)
+  master_sha256      String                 @db.VarChar(64)
+  width              Int
+  height             Int
+  alpha_channel      Boolean                @default(false)
+  created_by_uid     String?                @db.VarChar(128)
+  reviewed_by_uid    String?                @db.VarChar(128)
+  created_at         DateTime               @default(now()) @db.Timestamp(0)
+  updated_at         DateTime               @default(now()) @updatedAt @db.Timestamp(0)
+  asset              artwork_assets         @relation(fields: [asset_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_versions_asset_id")
+  variants           artwork_variants[]
+  assignments        artwork_assignments[]
+
+  @@unique([asset_id, version_number], map: "artwork_versions_asset_number_key")
+  @@unique([id, asset_id], map: "artwork_versions_id_asset_key")
+  @@index([asset_id, status], map: "artwork_versions_asset_status_idx")
+}
+
+model artwork_variants {
+  id                 Int                    @id @default(autoincrement())
+  version_id         Int
+  variant            String                 @db.VarChar(20)
+  master_storage_ref String                 @default("") @db.VarChar(1024)
+  master_sha256      String                 @db.VarChar(64)
+  width              Int
+  height             Int
+  alpha_channel      Boolean                @default(false)
+  created_at         DateTime               @default(now()) @db.Timestamp(0)
+  updated_at         DateTime               @default(now()) @updatedAt @db.Timestamp(0)
+  version            artwork_versions       @relation(fields: [version_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_variants_version_id")
+  derivatives        artwork_derivatives[]
+
+  @@unique([version_id, variant], map: "artwork_variants_version_variant_key")
+  @@unique([id, version_id], map: "artwork_variants_id_version_key")
+}
+
+model artwork_derivatives {
+  id          Int              @id @default(autoincrement())
+  variant_id  Int
+  slot_class  String           @db.VarChar(64)
+  width       Int
+  height      Int
+  format      String           @db.VarChar(20)
+  byte_size   Int
+  sha256      String           @db.VarChar(64)
+  storage_ref String           @default("") @db.VarChar(1024)
+  created_at  DateTime         @default(now()) @db.Timestamp(0)
+  variant     artwork_variants @relation(fields: [variant_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_derivatives_variant_id")
+
+  @@unique([variant_id, slot_class, width], map: "artwork_derivatives_variant_slot_width_key")
+}
+
+model artwork_assignments {
+  id               Int                          @id @default(autoincrement())
+  role             String                       @db.VarChar(32)
+  beer_id          Int?
+  style_id         Int?
+  category_id      Int?
+  brewery_id       Int?
+  collection_id    Int?
+  global_slot      String?                      @db.VarChar(64)
+  asset_id         Int
+  version_id       Int
+  status           String                       @default("draft") @db.VarChar(20)
+  placement        Json                         @default("{}")
+  exception_reason String?                      @db.VarChar(1024)
+  created_by_uid   String?                      @db.VarChar(128)
+  published_by_uid String?                      @db.VarChar(128)
+  created_at       DateTime                     @default(now()) @db.Timestamp(0)
+  updated_at       DateTime                     @default(now()) @updatedAt @db.Timestamp(0)
+  asset            artwork_assets               @relation(fields: [asset_id, role], references: [id, role], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_asset_role")
+  version          artwork_versions             @relation(fields: [version_id, asset_id], references: [id, asset_id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_version_asset")
+  beer             beers?                       @relation(fields: [beer_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_beer_id")
+  style            styles?                      @relation(fields: [style_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_style_id")
+  category         categories?                  @relation(fields: [category_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_category_id")
+  brewery          breweries?                   @relation(fields: [brewery_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_brewery_id")
+  collection       collections?                 @relation(fields: [collection_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_collection_id")
+  events           artwork_assignment_events[]
+
+  @@index([beer_id, role, status], map: "artwork_assignments_beer_idx")
+  @@index([style_id, role, status], map: "artwork_assignments_style_idx")
+  @@index([category_id, role, status], map: "artwork_assignments_category_idx")
+  @@index([brewery_id, role, status], map: "artwork_assignments_brewery_idx")
+  @@index([collection_id, role, status], map: "artwork_assignments_collection_idx")
+  @@index([global_slot, role, status], map: "artwork_assignments_global_idx")
+  @@index([asset_id, status], map: "artwork_assignments_asset_idx")
+  @@index([version_id, status], map: "artwork_assignments_version_idx")
+}
+
+model artwork_assignment_events {
+  id                  Int                 @id @default(autoincrement())
+  assignment_id       Int
+  event               String              @db.VarChar(32)
+  actor_uid           String?             @db.VarChar(128)
+  previous_version_id Int?
+  new_version_id      Int?
+  note                String?             @db.VarChar(1024)
+  created_at          DateTime            @default(now()) @db.Timestamp(0)
+  assignment          artwork_assignments @relation(fields: [assignment_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignment_events_assignment_id")
+
+  @@index([assignment_id, created_at], map: "artwork_assignment_events_assignment_idx")
+}
+
+// Singleton monotonic revision. Incremented inside every publish,
+// retire, and rollback transaction; artwork-bearing responses will
+// carry it for client cache revalidation (contract section 5.3).
+model artwork_revision {
+  id         Int      @id @default(1)
+  revision   BigInt   @default(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
 }
