@@ -64,13 +64,26 @@ All destinations are validated before anything is read or written:
 - A destination inside the scanned artwork root is rejected, including
   through a symlinked directory, so the tool can never overwrite artwork
   or scan its own output.
-- The manifest and report destinations must not be the same file.
-- Neither output may overwrite the annotations input, including through
-  a symlink.
+- The manifest and report destinations must not be the same file, and
+  neither may overwrite the annotations input. Aliases are detected by
+  resolved path and by file identity, so existing hard links are caught
+  as well as symlinks.
+- A destination that is a hard link to a file inside the root is
+  rejected, since writing it would overwrite artwork from outside.
 - An existing directory as a destination, or a missing destination
   directory, is rejected.
-- An existing regular file outside the root may be overwritten; that is
-  normal rerun behavior.
+- An existing regular file outside the root that aliases nothing
+  protected may be overwritten; that is normal rerun behavior.
+
+Publication is staged: every output is first written to a temp file in
+its destination directory, so a staging failure (unwritable directory,
+full disk) touches no destination. Staged files are then renamed into
+place; if a rename fails partway, already-published destinations are
+rolled back to their previous contents, or removed if they did not
+exist. The residual risk is a process crash between the two renames,
+which no multi-file scheme can make atomic; that leaves at most one
+output newer than the other, never a truncated file. Temp files are
+cleaned up on every path.
 
 ## Exit behavior
 

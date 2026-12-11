@@ -10,6 +10,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zlib
 from pathlib import Path
 
@@ -571,6 +572,125 @@ class TestExamples(unittest.TestCase):
         for key, value in annotations["annotations"].items():
             self.assertRegex(key, r"^(sha256:[0-9a-f]{64}|[0-9a-f]{64})$")
             self.assertTrue(set(value).issubset(set(inv.ANNOTATION_FIELDS)))
+
+
+class TestHardLinkAliasesAndWriteFailures(ScannerTestCase):
+    def hard_link(self, source: Path, link: Path):
+        try:
+            os.link(source, link)
+        except OSError:
+            self.skipTest("hard links unavailable")
+
+    def test_output_hard_link_to_annotations_rejected(self):
+        self.write("a.png", make_png())
+        annotations = self.base / "annotations.json"
+        annotations.write_text(json.dumps(
+            {"schema_version": 1, "annotations": {}}))
+        original = annotations.read_text()
+        link = self.base / "manifest.json"
+        self.hard_link(annotations, link)
+        code = inv.main([
+            "scan", str(self.root),
+            "--out", str(link),
+            "--annotations", str(annotations),
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(annotations.read_text(), original)
+
+    def test_outputs_hard_linked_to_each_other_rejected(self):
+        self.write("a.png", make_png())
+        manifest = self.base / "manifest.json"
+        manifest.write_text("previous")
+        report = self.base / "report.json"
+        self.hard_link(manifest, report)
+        code = inv.main([
+            "scan", str(self.root),
+            "--out", str(manifest), "--report", str(report),
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(manifest.read_text(), "previous")
+
+    def test_output_hard_link_to_artwork_rejected(self):
+        artwork = self.write("a.png", make_png())
+        original = artwork.read_bytes()
+        link = self.base / "manifest.json"
+        self.hard_link(artwork, link)
+        code = inv.main(["scan", str(self.root), "--out", str(link)])
+        self.assertEqual(code, 2)
+        self.assertEqual(artwork.read_bytes(), original)
+
+    def test_failing_second_output_staging_writes_nothing(self):
+        self.write("a.png", make_png())
+        manifest = self.base / "manifest.json"
+        manifest.write_text("previous manifest")
+        report_dir = self.base / "report-dir"
+        report_dir.mkdir()
+        report = report_dir / "report.json"
+        real_stage = inv._stage
+        calls = {"count": 0}
+
+        def failing_stage(payload, destination):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise inv.ScanInputError("simulated staging failure")
+            return real_stage(payload, destination)
+
+        with unittest.mock.patch.object(inv, "_stage", failing_stage):
+            code = inv.main([
+                "scan", str(self.root),
+                "--out", str(manifest), "--report", str(report),
+            ])
+        self.assertEqual(code, 2)
+        self.assertEqual(manifest.read_text(), "previous manifest")
+        self.assertFalse(report.exists())
+        # No staged temp files left behind.
+        leftovers = [p for p in self.base.rglob(".artwork-inventory-*")]
+        self.assertEqual(leftovers, [])
+
+    def test_failing_second_publication_rolls_back_first(self):
+        self.write("a.png", make_png())
+        manifest = self.base / "manifest.json"
+        manifest.write_text("previous manifest")
+        report = self.base / "report.json"
+        real_replace = os.replace
+        calls = {"count": 0}
+
+        def failing_replace(src, dst):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise OSError("simulated rename failure")
+            return real_replace(src, dst)
+
+        with unittest.mock.patch.object(inv.os, "replace", failing_replace):
+            code = inv.main([
+                "scan", str(self.root),
+                "--out", str(manifest), "--report", str(report),
+            ])
+        self.assertEqual(code, 2)
+        self.assertEqual(manifest.read_text(), "previous manifest")
+        self.assertFalse(report.exists())
+
+    def test_rollback_removes_newly_created_first_output(self):
+        self.write("a.png", make_png())
+        manifest = self.base / "manifest.json"
+        report = self.base / "report.json"
+        real_replace = os.replace
+        calls = {"count": 0}
+
+        def failing_replace(src, dst):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise OSError("simulated rename failure")
+            return real_replace(src, dst)
+
+        with unittest.mock.patch.object(inv.os, "replace", failing_replace):
+            code = inv.main([
+                "scan", str(self.root),
+                "--out", str(manifest), "--report", str(report),
+            ])
+        self.assertEqual(code, 2)
+        self.assertFalse(manifest.exists())
+        self.assertFalse(report.exists())
 
 
 if __name__ == "__main__":

@@ -37,6 +37,7 @@ import os
 import re
 import struct
 import sys
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -730,12 +731,31 @@ def scan(root: Path, annotations: dict) -> tuple[dict, dict]:
 
 
 # --------------------------------------------------------------------------
-# Output destination safety
+# Output destination safety and staged publication
 # --------------------------------------------------------------------------
 
-def _resolved(path: Path) -> Path:
-    """Absolute path with symlinks resolved for existing components."""
-    return path.resolve()
+def _identity(path: Path):
+    """(device, inode) for an existing path, else None.
+
+    Two different paths with the same identity are the same file: hard
+    links, or a symlink to the same target. Path comparison alone cannot
+    see hard links, so alias checks compare identities.
+    """
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (stat.st_dev, stat.st_ino)
+
+
+def _root_identities(root: Path) -> set:
+    """Identities of every file under the root, for hard-link checks."""
+    identities = set()
+    for absolute, _relative in iter_files(root):
+        identity = _identity(absolute)
+        if identity is not None:
+            identities.add(identity)
+    return identities
 
 
 def validate_destinations(root: Path, destinations: dict[str, Path],
@@ -744,16 +764,21 @@ def validate_destinations(root: Path, destinations: dict[str, Path],
     the annotations input. Called before scanning and before any write, so
     a bad destination never leaves a half-written pair behind.
 
-    Existing regular files outside the root may be overwritten (normal
-    rerun behavior). Existing directories, destinations inside the root
-    (including through symlinks), destinations equal to each other, and
-    destinations equal to the annotations file are all rejected.
+    Rejected: destinations inside the root (including through symlinks),
+    destinations that are the same file as each other or as the
+    annotations input (including existing hard links), destinations that
+    are hard links to a file inside the root, existing directories, and
+    missing destination directories. An existing regular file outside the
+    root that aliases nothing protected may be overwritten; that is normal
+    rerun behavior.
     """
     root_real = root.resolve()
     resolved: dict[str, Path] = {}
+    identities: dict[str, tuple | None] = {}
     for label, path in destinations.items():
-        target = _resolved(path)
+        target = path.resolve()
         resolved[label] = target
+        identities[label] = _identity(path)
         if target == root_real or root_real in target.parents:
             raise ScanInputError(
                 f"{label} destination {path} is inside the scanned "
@@ -771,28 +796,107 @@ def validate_destinations(root: Path, destinations: dict[str, Path],
     labels = list(resolved)
     for i, first in enumerate(labels):
         for second in labels[i + 1:]:
-            if resolved[first] == resolved[second]:
+            if resolved[first] == resolved[second] or (
+                identities[first] is not None
+                and identities[first] == identities[second]
+            ):
                 raise ScanInputError(
                     f"{first} and {second} destinations are the same "
                     f"file ({resolved[first]}); refusing to overwrite"
                 )
     if annotations_path is not None:
-        annotations_real = _resolved(annotations_path)
-        for label, target in resolved.items():
-            if target == annotations_real:
+        annotations_real = annotations_path.resolve()
+        annotations_identity = _identity(annotations_path)
+        for label in labels:
+            if resolved[label] == annotations_real or (
+                identities[label] is not None
+                and identities[label] == annotations_identity
+            ):
                 raise ScanInputError(
                     f"{label} destination would overwrite the annotations "
                     f"input {annotations_path}; refusing"
                 )
+    root_identities = _root_identities(root)
+    for label in labels:
+        if identities[label] is not None \
+                and identities[label] in root_identities:
+            raise ScanInputError(
+                f"{label} destination is a hard link to a file inside "
+                "the scanned artwork root; refusing to overwrite artwork"
+            )
 
 
-def write_json(path: Path, payload: dict) -> None:
-    """Deterministic JSON: sorted keys, fixed indent, trailing newline."""
+def _stage(payload: dict, destination: Path) -> Path:
+    """Write payload to a temp file beside its destination; return its path.
+
+    Staging in the destination directory keeps the final os.replace on one
+    filesystem, so publication is an atomic rename per file.
+    """
     text = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+    fd, tmp_name = tempfile.mkstemp(
+        dir=destination.parent, prefix=".artwork-inventory-", suffix=".tmp"
+    )
+    tmp_path = Path(tmp_name)
     try:
-        path.write_text(text, encoding="utf-8")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
     except OSError as exc:
-        raise ScanInputError(f"cannot write output {path}: {exc}") from exc
+        tmp_path.unlink(missing_ok=True)
+        raise ScanInputError(
+            f"cannot write output {destination}: {exc}"
+        ) from exc
+    return tmp_path
+
+
+def publish_outputs(outputs: list[tuple[Path, dict]]) -> None:
+    """Publish all outputs, or none of them, on any detected failure.
+
+    Every output is staged to a temp file first, so a staging failure
+    (unwritable directory, full disk) touches no destination. Publication
+    then renames each staged file into place; if a rename fails partway,
+    already-published destinations are rolled back to their previous
+    contents (or removed if they did not exist). The one residual risk is
+    a process crash between renames, which no multi-file scheme can make
+    atomic; that window is two renames wide and leaves at most one output
+    newer than the other, never a truncated file.
+    """
+    staged: list[tuple[Path, Path]] = []  # (destination, temp path)
+    try:
+        for destination, payload in outputs:
+            staged.append((destination, _stage(payload, destination)))
+    except ScanInputError:
+        for _destination, tmp_path in staged:
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+    backups: dict[Path, bytes | None] = {}
+    published: list[Path] = []
+    try:
+        for destination, tmp_path in staged:
+            backups[destination] = (
+                destination.read_bytes() if destination.exists() else None
+            )
+            os.replace(tmp_path, destination)
+            published.append(destination)
+    except OSError as exc:
+        for destination in published:
+            previous = backups[destination]
+            try:
+                if previous is None:
+                    destination.unlink(missing_ok=True)
+                else:
+                    destination.write_bytes(previous)
+            except OSError:
+                pass  # best-effort rollback; original error still reported
+        raise ScanInputError(
+            f"cannot publish output {destination}: {exc}; "
+            "previously published outputs were rolled back"
+        ) from exc
+    finally:
+        for _destination, tmp_path in staged:
+            tmp_path.unlink(missing_ok=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -828,9 +932,10 @@ def main(argv: list[str] | None = None) -> int:
         validate_destinations(args.root, destinations, args.annotations)
         annotations = load_annotations(args.annotations)
         manifest, report = scan(args.root, annotations)
-        write_json(args.out, manifest)
+        outputs = [(args.out, manifest)]
         if args.report is not None:
-            write_json(args.report, report)
+            outputs.append((args.report, report))
+        publish_outputs(outputs)
     except ScanInputError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
