@@ -517,6 +517,7 @@ model users {
   email                         String          @unique(map: "email") @db.VarChar(255)
   user_name                     String          @unique(map: "user_name") @db.VarChar(255)
   private                       Boolean         @default(false)
+  avatar_id                     String?         @db.VarChar(5)
   created_at                    DateTime        @default(now()) @db.Timestamp(0)
   updated_at                    DateTime        @default(now()) @updatedAt @db.Timestamp(0)
   friends_friends_user_1Tousers friends[]       @relation("friends_user_1Tousers")
@@ -537,6 +538,9 @@ model users {
   discovery_manifests_approved  discovery_import_manifests[] @relation("discovery_manifests_approved_by")
   discovery_manifest_events     discovery_manifest_events[] @relation("discovery_manifest_events_actor")
   admin_access_grant            admin_access_grants?
+  avatar                        avatar_catalog? @relation(fields: [avatar_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_users_avatar_id")
+
+  @@index([avatar_id], map: "users_avatar_id_idx")
 }
 
 model admin_access_grants {
@@ -699,6 +703,14 @@ model api_keys {
 // bucket, CDN, or processing assumption is baked into the schema.
 // ---------------------------------------------------------------------------
 
+// Stable, owner-approved catalog identities. Artwork is pinned through
+// published assignments, independently of each user's nullable selection.
+model avatar_catalog {
+  id          String                @id @db.VarChar(5)
+  users       users[]
+  assignments artwork_assignments[]
+}
+
 model artwork_assets {
   id                    Int                    @id @default(autoincrement())
   role                  String                 @db.VarChar(32)
@@ -783,6 +795,7 @@ model artwork_assignments {
   category_id      Int?
   brewery_id       Int?
   collection_id    Int?
+  avatar_id        String?                      @db.VarChar(5)
   global_slot      String?                      @db.VarChar(64)
   asset_id         Int
   version_id       Int
@@ -800,6 +813,7 @@ model artwork_assignments {
   category         categories?                  @relation(fields: [category_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_category_id")
   brewery          breweries?                   @relation(fields: [brewery_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_brewery_id")
   collection       collections?                 @relation(fields: [collection_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_collection_id")
+  avatar           avatar_catalog?              @relation(fields: [avatar_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_artwork_assignments_avatar_id")
   events           artwork_assignment_events[]
 
   @@index([beer_id, role, status], map: "artwork_assignments_beer_idx")
@@ -807,6 +821,7 @@ model artwork_assignments {
   @@index([category_id, role, status], map: "artwork_assignments_category_idx")
   @@index([brewery_id, role, status], map: "artwork_assignments_brewery_idx")
   @@index([collection_id, role, status], map: "artwork_assignments_collection_idx")
+  @@index([avatar_id, role, status], map: "artwork_assignments_avatar_idx")
   @@index([global_slot, role, status], map: "artwork_assignments_global_idx")
   @@index([asset_id, status], map: "artwork_assignments_asset_idx")
   @@index([version_id, status], map: "artwork_assignments_version_idx")
