@@ -154,13 +154,29 @@ progress while continuing to count previously earned badges.
 
 ## Schema drift check
 
-prisma/schema.prisma is a verbatim read copy of the pilot server schema
-plus a header comment. Run:
+The server repository owns the Prisma schema and migrations. The admin copy
+contains the same models and enums, with a datasource URL required by admin's
+Prisma 4 client. Supply the canonical server schema from the desired revision:
 
-    bash scripts/check-schema-drift.sh
+    bash scripts/check-schema-drift.sh /path/to/server/prisma/schema.prisma
 
-It compares both files from the generator client line onward and exits
-non-zero on any drift.
+The check compares the schema from the generator declaration onward, allowing
+only the datasource URL difference. Server migration SQL owns checks and
+partial indexes that Prisma cannot express. Admin does not run migrations or
+grant access to artwork tables as part of client generation.
+
+### Artwork storage integration boundary
+
+Artwork references are opaque object keys, not delivery URLs or bucket names.
+Future admin previews and uploads need an authorized server endpoint that signs
+short lived URLs for the selected object and operation. The browser must be
+able to reach the signed endpoint directly; local signing must use a host and
+port reachable from the browser, not a Compose-only hostname. Configure the
+storage endpoint's CORS for the actual admin origin, allowed GET/PUT methods and
+the signed upload headers (including content type and checksum as applicable).
+Expose response headers only as needed. Keep local credentials on the server and
+use AWS S3 in production. RustFS is the local candidate; compatibility and CORS
+require verification when storage integration is implemented.
 
 ## Seed
 

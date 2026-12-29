@@ -1,7 +1,7 @@
-// Read copy of the pilot server schema (beer-passport-server, prisma/schema.prisma).
-// Source: ~/workspace/workstreams/pilot-impl/repo/prisma/schema.prisma
-// This file is a read copy for Prisma client generation only. Do not edit models here.
-// Run scripts/check-schema-drift.sh to verify it matches the pilot schema.
+// Read copy of beer-passport-server/prisma/schema.prisma for client generation.
+// Models and enums come from the canonical server schema. Prisma 4 requires
+// the datasource URL below; the server supplies it through Prisma config.
+// Run scripts/check-schema-drift.sh with the canonical schema to verify parity.
 // BeerPassport PostgreSQL schema.
 //
 // This schema replaced the MySQL schema on 2026-10-27 (provider switch;
@@ -48,6 +48,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model beers {
