@@ -122,15 +122,24 @@ function validId(id: number): number {
 }
 
 // Paths are constructed here so callers cannot send an ID token to another origin.
-async function getArtwork<T>(path: string): Promise<T> {
+async function requestArtwork<T>(
+  path: string,
+  method: "GET" | "POST" = "GET",
+  signal?: AbortSignal,
+): Promise<T> {
   const origin = serverOrigin();
   const user = auth.currentUser;
   if (!user) throw new ApiError(401, "Sign in to view artwork.");
   const token = await user.getIdToken();
   if (!token || auth.currentUser !== user) throw new ApiError(401, "Sign in to view artwork.");
   const response = await fetch(`${origin}/admin/artwork${path}`, {
-    method: "GET",
-    headers: { Authorization: `Bearer ${token}` },
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(method === "POST" ? { body: "{}" } : {}),
+    signal,
     redirect: "error",
     credentials: "omit",
     cache: "no-store",
@@ -152,13 +161,119 @@ async function getArtwork<T>(path: string): Promise<T> {
 export function getArtworkAssets(after?: number): Promise<ArtworkPage> {
   const params = new URLSearchParams({ limit: "50" });
   if (after !== undefined) params.set("after", String(validId(after)));
-  return getArtwork<ArtworkPage>(`/assets?${params}`);
+  return requestArtwork<ArtworkPage>(`/assets?${params}`);
 }
 
 export function getArtworkAsset(id: number): Promise<ArtworkAssetDetail> {
-  return getArtwork<ArtworkAssetDetail>(`/assets/${validId(id)}`);
+  return requestArtwork<ArtworkAssetDetail>(`/assets/${validId(id)}`);
 }
 
 export function getArtworkVersion(id: number): Promise<ArtworkVersionDetail> {
-  return getArtwork<ArtworkVersionDetail>(`/versions/${validId(id)}`);
+  return requestArtwork<ArtworkVersionDetail>(`/versions/${validId(id)}`);
+}
+
+export interface PreviewContext {
+  assetId: number;
+  versionId: number;
+  variant: string;
+  derivative: ArtworkDerivative;
+}
+
+function storageOrigins(): Set<string> {
+  const configured = process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS || "";
+  const origins = new Set<string>();
+  for (const entry of configured.split(",").map((value) => value.trim())) {
+    let url: URL;
+    try {
+      url = new URL(entry);
+    } catch {
+      throw new Error("Artwork preview storage is not configured.");
+    }
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (
+      (url.protocol !== "https:" &&
+        !(process.env.NODE_ENV !== "production" && local && url.protocol === "http:")) ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    ) {
+      throw new Error("Artwork preview storage is not configured.");
+    }
+    origins.add(url.origin);
+  }
+  return origins;
+}
+
+// Match the server's derivative key structure, including the specific version and hash.
+// A path-style S3 URL may also contain one bucket segment before the key.
+function derivativePath(context: PreviewContext): string {
+  const { assetId, versionId, variant, derivative: d } = context;
+  const slot = d.slot_class.replace(".", "_");
+  const segment = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+  if (!segment.test(variant) || !segment.test(slot) || !/^[a-f0-9]{64}$/.test(d.sha256)) {
+    throw new Error("Invalid artwork derivative.");
+  }
+  return `/artwork/assets/${validId(assetId)}/versions/${validId(versionId)}/derivatives/${variant}/${slot}/${validId(d.width)}/${d.sha256}`;
+}
+
+export async function getArtworkPreview(
+  context: PreviewContext,
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; expiresAt: number }> {
+  const origins = storageOrigins();
+  const path = derivativePath(context);
+  const user = auth.currentUser;
+  const started = Date.now();
+  const result = await requestArtwork<{ url: string; expiresIn: number }>(
+    `/derivatives/${validId(context.derivative.id)}/preview`,
+    "POST",
+    signal,
+  );
+  if (!user || auth.currentUser !== user) throw new ApiError(401, "Sign in to view artwork.");
+  let url: URL;
+  try {
+    url = new URL(result.url);
+  } catch {
+    throw new Error("Invalid artwork preview response.");
+  }
+  const prefix = url.pathname.endsWith(path) ? url.pathname.slice(0, -path.length) : null;
+  if (
+    !origins.has(url.origin) ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    (prefix !== "" && (prefix === null || !/^\/[a-z0-9][a-z0-9.-]*$/.test(prefix))) ||
+    !Number.isInteger(result.expiresIn) ||
+    result.expiresIn < 1 ||
+    result.expiresIn > 120
+  ) {
+    throw new Error("Invalid artwork preview response.");
+  }
+  const expiresAt = started + result.expiresIn * 1000;
+  if (Date.now() >= expiresAt) throw new Error("Preview expired. Refresh to try again.");
+  let blob: Blob;
+  try {
+    const response = await fetch(url.href, {
+      signal,
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+    });
+    if (
+      !response.ok ||
+      response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "image/png"
+    ) {
+      throw new Error();
+    }
+    blob = await response.blob();
+  } catch {
+    // Fetch errors can contain the signed URL. Never propagate them to the UI.
+    throw new Error("Preview storage is unavailable or the link expired. Refresh to try again.");
+  }
+  if (auth.currentUser !== user) throw new ApiError(401, "Sign in to view artwork.");
+  if (Date.now() >= expiresAt) throw new Error("Preview expired. Refresh to try again.");
+  return { blob, expiresAt };
 }

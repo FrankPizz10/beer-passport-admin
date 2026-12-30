@@ -1,5 +1,5 @@
 import { auth } from "../Firebase/firebase";
-import { getArtworkAsset, getArtworkAssets, getArtworkVersion } from "./artwork";
+import { getArtworkAsset, getArtworkAssets, getArtworkPreview, getArtworkVersion } from "./artwork";
 
 jest.mock("../Firebase/firebase", () => ({ auth: { currentUser: null } }));
 
@@ -7,6 +7,7 @@ const originalUrl = process.env.REACT_APP_SERVER_URL;
 const token = jest.fn().mockResolvedValue("test-token");
 const fetchMock = jest.fn();
 const originalFetch = global.fetch;
+const originalStorage = process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS;
 
 beforeEach(() => {
   process.env.REACT_APP_SERVER_URL = "https://server.example.test";
@@ -21,6 +22,8 @@ beforeEach(() => {
 afterEach(() => {
   if (originalUrl === undefined) delete process.env.REACT_APP_SERVER_URL;
   else process.env.REACT_APP_SERVER_URL = originalUrl;
+  if (originalStorage === undefined) delete process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS;
+  else process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = originalStorage;
   global.fetch = originalFetch;
   jest.restoreAllMocks();
 });
@@ -78,4 +81,101 @@ test("allows the loopback development origin", async () => {
   process.env.REACT_APP_SERVER_URL = "http://127.0.0.1:3000";
   await getArtworkAsset(7);
   expect(fetchMock.mock.calls[0][0]).toBe("http://127.0.0.1:3000/admin/artwork/assets/7");
+});
+
+const hash = "a".repeat(64);
+const preview = {
+  assetId: 3,
+  versionId: 8,
+  variant: "day",
+  derivative: {
+    id: 7,
+    slot_class: "avatar.small",
+    width: 128,
+    height: 128,
+    format: "png",
+    byte_size: 40,
+    sha256: hash,
+  },
+};
+const path = `/bucket/artwork/assets/3/versions/8/derivatives/day/avatar_small/128/${hash}`;
+const signed = `https://storage.example.test${path}?X-Amz-Signature=secret`;
+
+test("requests a derivative with Firebase authorization and fetches only from trusted storage without credentials", async () => {
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  const blob = new Blob(["png"], { type: "image/png" });
+  fetchMock
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ url: signed, expiresIn: 120 }) })
+    .mockResolvedValueOnce({
+      ok: true,
+      headers: { get: () => "image/png" },
+      blob: async () => blob,
+    });
+  const result = await getArtworkPreview(preview);
+  expect(result.blob).toBe(blob);
+  expect(result.expiresAt).toBeGreaterThan(Date.now());
+  expect(fetchMock.mock.calls[0]).toEqual([
+    "https://server.example.test/admin/artwork/derivatives/7/preview",
+    expect.objectContaining({
+      method: "POST",
+      body: "{}",
+      headers: { Authorization: "Bearer test-token", "Content-Type": "application/json" },
+      redirect: "error",
+      cache: "no-store",
+    }),
+  ]);
+  expect(fetchMock.mock.calls[1]).toEqual([
+    signed,
+    expect.objectContaining({
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+    }),
+  ]);
+  expect(fetchMock.mock.calls[1][1].headers).toBeUndefined();
+});
+
+test.each([
+  `https://storage.example.test.evil.test${path}`,
+  `https://user@storage.example.test${path}`,
+  `https://storage.example.test${path.replace("derivatives/day/avatar_small/128", "masters/day")}`,
+  `https://storage.example.test${path.replace("versions/8", "versions/9")}`,
+  `https://storage.example.test${path}#fragment`,
+])("rejects untrusted or non-derivative preview responses", async (url) => {
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ url, expiresIn: 120 }) });
+  await expect(getArtworkPreview(preview)).rejects.toThrow("Invalid artwork preview response");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("fails closed without configured storage and on denied requests", async () => {
+  delete process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS;
+  await expect(getArtworkPreview(preview)).rejects.toThrow("storage is not configured");
+  expect(fetchMock).not.toHaveBeenCalled();
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  fetchMock.mockResolvedValueOnce({ ok: false, status: 403 });
+  await expect(getArtworkPreview(preview)).rejects.toMatchObject({ status: 403 });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("sanitizes storage failures and requires a fresh authorized request to retry", async () => {
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  fetchMock
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ url: signed, expiresIn: 120 }) })
+    .mockRejectedValueOnce(new Error(signed))
+    .mockResolvedValueOnce({ ok: false, status: 401 });
+  await expect(getArtworkPreview(preview)).rejects.toThrow("Preview storage is unavailable");
+  await expect(getArtworkPreview(preview)).rejects.toMatchObject({ status: 401 });
+  expect(fetchMock.mock.calls[2][0]).toContain("/derivatives/7/preview");
+});
+
+test("rejects expired and non-image storage responses", async () => {
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ url: signed, expiresIn: 0 }) });
+  await expect(getArtworkPreview(preview)).rejects.toThrow("Invalid artwork preview response");
+  fetchMock
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ url: signed, expiresIn: 120 }) })
+    .mockResolvedValueOnce({ ok: false, status: 403, headers: { get: () => "text/xml" } });
+  await expect(getArtworkPreview(preview)).rejects.toThrow("Preview storage is unavailable");
 });

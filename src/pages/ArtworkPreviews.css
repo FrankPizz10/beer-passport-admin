@@ -1,0 +1,66 @@
+.artwork-previews {
+  margin: 1.5rem 0;
+}
+
+.artwork-preview-group {
+  padding: 1rem;
+  margin-top: 1rem;
+  border: 1px solid #82909c;
+  border-radius: 0.5rem;
+}
+
+.artwork-preview-actions,
+.artwork-preview-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.artwork-preview-tile {
+  margin: 1rem 0 0;
+  max-width: 100%;
+}
+
+.artwork-preview-tile figcaption {
+  font-weight: 600;
+}
+
+.artwork-preview-image,
+.artwork-preview-circle {
+  width: min(16rem, 100%);
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+
+.artwork-preview-circle {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.artwork-preview-tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.artwork-preview-circle img {
+  height: 100%;
+}
+
+.artwork-preview-background-checker .artwork-preview-image,
+.artwork-preview-background-checker .artwork-preview-circle {
+  background-color: #fff;
+  background-image: conic-gradient(#b8b8b8 25%, transparent 0 50%, #b8b8b8 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+.artwork-preview-background-light .artwork-preview-image,
+.artwork-preview-background-light .artwork-preview-circle {
+  background: #fff;
+}
+
+.artwork-preview-background-dark .artwork-preview-image,
+.artwork-preview-background-dark .artwork-preview-circle {
+  background: #20242a;
+}
