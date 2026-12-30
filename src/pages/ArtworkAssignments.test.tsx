@@ -8,6 +8,7 @@ import {
 import { createArtworkAssignment, getArtworkAssignment } from "../api/artwork";
 import { searchArtworkTargets } from "../api/artworkAssignments";
 
+jest.mock("../Firebase/firebase", () => ({ auth: { currentUser: null } }));
 jest.mock("../api/artwork", () => ({
   createArtworkAssignment: jest.fn(),
   getArtworkAssignment: jest.fn(),
