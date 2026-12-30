@@ -92,3 +92,59 @@ test("missing identity and invalid IDs fail before a request", async () => {
   expect(() => getArtworkAssignment(0)).toThrow();
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+test("current lookup encodes the exact typed slot and accepts only an explicit empty result", async () => {
+  const { getCurrentArtworkAssignment } = await import("./artwork");
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ current: null }) });
+  await expect(
+    getCurrentArtworkAssignment({ type: "avatar", id: "AV-01" }, "avatar"),
+  ).resolves.toBeNull();
+  expect(fetchMock).toHaveBeenCalledWith(
+    "https://server.example.test/admin/artwork/assignments/current?targetType=avatar&targetId=AV-01&role=avatar",
+    expect.objectContaining({ method: "GET", cache: "no-store" }),
+  );
+  for (const response of [{}, { current: {} }, { current: false }]) {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => response });
+    await expect(getCurrentArtworkAssignment({ type: "beer", id: 12 }, "scene")).rejects.toThrow();
+  }
+  fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+  await expect(
+    getCurrentArtworkAssignment({ type: "beer", id: 12 }, "scene"),
+  ).rejects.toMatchObject({ status: 503 });
+});
+
+test("current lookup preserves cross-asset metadata and publication sends the expected ID once", async () => {
+  const { getCurrentArtworkAssignment, publishArtworkAssignment } = await import("./artwork");
+  const pin = {
+    id: 42,
+    assetId: 7,
+    versionId: 10,
+    versionNumber: 3,
+    role: "scene",
+    placement: {},
+    assetTitle: "Other art",
+  };
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ current: pin }) });
+  await expect(getCurrentArtworkAssignment({ type: "beer", id: 12 }, "scene")).resolves.toEqual(
+    pin,
+  );
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ assignmentId: 9, revision: "12" }),
+  });
+  await publishArtworkAssignment(9, 42);
+  expect(fetchMock).toHaveBeenLastCalledWith(
+    "https://server.example.test/admin/artwork/assignments/9/publish",
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ expectedCurrentId: 42 }) }),
+  );
+  fetchMock.mockRejectedValueOnce(new Error("timeout"));
+  await expect(publishArtworkAssignment(9, null)).rejects.toThrow();
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+test("publication rejects unauthorized requests without retry", async () => {
+  const { publishArtworkAssignment } = await import("./artwork");
+  fetchMock.mockResolvedValue({ ok: false, status: 403 });
+  await expect(publishArtworkAssignment(9, null)).rejects.toMatchObject({ status: 403 });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

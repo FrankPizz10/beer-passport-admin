@@ -432,3 +432,64 @@ export function getArtworkAssignment(
 ): Promise<import("./artworkAssignments").AssignmentDetail> {
   return requestArtwork(`/assignments/${validId(id)}`);
 }
+
+export async function getCurrentArtworkAssignment(
+  target: import("./artworkAssignments").ArtworkTarget,
+  role: string,
+): Promise<import("./artworkAssignments").PublishedAssignment | null> {
+  const query = new URLSearchParams({
+    targetType: target.type,
+    targetId: String(target.id),
+    role,
+  });
+  const result = await requestArtwork<{
+    current: import("./artworkAssignments").PublishedAssignment | null;
+  }>(`/assignments/current?${query}`);
+  if (result?.current === null) return null;
+  const pin = result?.current;
+  if (
+    !pin ||
+    !Number.isInteger(pin.id) ||
+    pin.id < 1 ||
+    !Number.isInteger(pin.assetId) ||
+    pin.assetId < 1 ||
+    !Number.isInteger(pin.versionId) ||
+    pin.versionId < 1 ||
+    !Number.isInteger(pin.versionNumber) ||
+    pin.versionNumber < 1 ||
+    typeof pin.assetTitle !== "string" ||
+    !pin.assetTitle ||
+    pin.role !== role ||
+    !("placement" in pin)
+  )
+    throw new Error("Invalid current assignment response.");
+  return pin;
+}
+
+export async function publishArtworkAssignment(
+  id: number,
+  expectedCurrentId: number | null,
+): Promise<{ assignmentId: number; revision: string }> {
+  const assignmentId = validId(id);
+  if (expectedCurrentId !== null) validId(expectedCurrentId);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 135000);
+  try {
+    const result = await requestArtwork<{ assignmentId: number; revision: string }>(
+      `/assignments/${assignmentId}/publish`,
+      "POST",
+      controller.signal,
+      { expectedCurrentId },
+    );
+    if (
+      !result ||
+      result.assignmentId !== assignmentId ||
+      !/^\d+$/.test(result.revision) ||
+      typeof result.revision !== "string"
+    )
+      throw new Error("Invalid publication response.");
+    return result;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}

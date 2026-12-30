@@ -15,11 +15,8 @@ import DataTable from "../components/DataTable";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 import { ArtworkPreviews } from "./ArtworkPreviews";
 import { ArtworkLifecycle } from "./ArtworkLifecycle";
-import {
-  ArtworkAssignmentEditor,
-  AssignmentHistory,
-  PublicationAvailability,
-} from "./ArtworkAssignments";
+import { ArtworkAssignmentEditor, AssignmentHistory } from "./ArtworkAssignments";
+import { ArtworkPublication } from "./ArtworkPublication";
 
 function ArtworkError({ error, retry }: { error: Error; retry: () => void }) {
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
@@ -306,7 +303,14 @@ function VersionDetail({ id }: { id: number }) {
         </section>
       ))}
       <Assignments items={data.assignments} />
-      {role === "owner" && <PublicationAvailability items={data.assignments} />}
+      {role === "owner" && (
+        <ArtworkPublication
+          items={data.assignments}
+          asset={data.asset}
+          version={data}
+          refresh={refresh}
+        />
+      )}
       <AssignmentHistory
         key={data.assignments.map((a) => `${a.id}:${a.status}`).join(",")}
         items={data.assignments}

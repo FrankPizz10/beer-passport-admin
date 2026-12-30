@@ -1,32 +1,25 @@
 # Artwork assignments
 
 Owners can create drafts from a version page. The asset supplies the role and
-the server validates ownership, target compatibility and eligibility. Catalog
+the server validates target compatibility, eligibility and integrity. Catalog
 search uses the existing admin catalog lists. Avatar IDs and global slots
 follow the curated server contract. Placement fields override slot defaults.
-Assignment events are read from the canonical assignment detail endpoint.
-Admins can inspect assignments and events without write controls.
+Admins can inspect assignments and ordered events without write controls.
 
-## Publication dependency
+## Explicit publication
 
-The current server review API exposes assignment detail by ID and lists
-assignments by asset or version. It has no way to establish the current
-published assignment for a typed target and role across all assets. An empty
-asset or version list cannot establish the absence of a published pin.
-Publication and replacement are therefore unavailable in this UI.
+On the version page, an owner can review a draft after its asset and version
+are approved (a superseded version is also eligible). The review reads the
+assignment by ID and resolves its typed target and role. The authenticated
+`GET /admin/artwork/assignments/current` lookup searches across assets.
+The confirmation displays the current and proposed artwork, versions, target,
+role and placement. Only a successful response with `current: null` establishes
+an empty slot.
 
-Propose a separate server PR adding an admin-readable, bounded lookup such as
-`GET /admin/artwork/assignments/current?targetType=beer&targetId=12&role=scene`.
-Register the static route before the assignment-ID route. Validate the typed
-target and role, query the exact target and role with published status, and
-return an explicit nullable assignment including asset ID, version ID and
-version number. Cover each target type, invalid combinations, authorization,
-and both empty and occupied slots in server tests. Never infer an empty slot
-from an error. Preserve the existing publish transaction and its
-`expectedCurrentId` conflict check.
-
-Once available, the admin can show the authoritative current and proposed
-pins, require confirmation, and send the current assignment ID or an
-authoritatively confirmed null to the publish endpoint. A conflict requires
-a fresh lookup and a new confirmation. An uncertain result requires inspection
-before any further attempt. Publication must never retry automatically.
+The owner explicitly confirms publication. The request sends the lookup's ID
+or confirmed null as `expectedCurrentId`. A conflict reloads the pin and
+requires renewed review. A timeout or other uncertain result triggers
+authoritative inspection and a page refresh before another review can be
+confirmed. Failed inspection keeps publication locked. Publication is never
+retried automatically. Assignment history and historical references remain
+available. Withdrawal and rollback are outside this interface.
