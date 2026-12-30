@@ -11,6 +11,9 @@ import {
   AssignmentDetail,
   CatalogTarget,
   Placement,
+  PlacementFields,
+  emptyPlacementFields,
+  placementForRole,
   TargetType,
   assignmentTarget,
   avatarIds,
@@ -83,7 +86,18 @@ export function AssignmentHistory({ items }: { items: ArtworkAssignment[] }) {
   );
 }
 
-export function ArtworkAssignmentEditor({
+type EditorProps = {
+  asset: ArtworkAsset;
+  version: ArtworkVersionDetail;
+  refresh: () => Promise<void>;
+};
+
+export function ArtworkAssignmentEditor(props: EditorProps) {
+  const { asset, version } = props;
+  return <AssignmentEditor key={`${asset.id}:${asset.role}:${version.id}`} {...props} />;
+}
+
+function AssignmentEditor({
   asset,
   version,
   refresh,
@@ -99,12 +113,14 @@ export function ArtworkAssignmentEditor({
   const [results, setResults] = useState<CatalogTarget[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [focalX, setFocalX] = useState("");
-  const [focalY, setFocalY] = useState("");
-  const [anchor, setAnchor] = useState("");
-  const [scale, setScale] = useState("");
-  const [scrim, setScrim] = useState("");
-  const [matte, setMatte] = useState("");
+  const [fields, setFields] = useState(emptyPlacementFields);
+  const { focalX, focalY, anchor, scale, scrim, matte } = fields;
+  function updateField(key: keyof PlacementFields, value: string) {
+    setFields((previous) => ({ ...previous, [key]: value }));
+  }
+  function resetPlacement() {
+    setFields(emptyPlacementFields());
+  }
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -126,6 +142,7 @@ export function ArtworkAssignmentEditor({
 
   async function search() {
     if (!numeric || !query.trim()) return;
+    if (targetId) resetPlacement();
     const generation = ++searchGeneration.current;
     setSearching(true);
     setSearchError("");
@@ -143,36 +160,6 @@ export function ArtworkAssignmentEditor({
     } finally {
       if (generation === searchGeneration.current) setSearching(false);
     }
-  }
-
-  function metadata(): Placement {
-    const placement: Placement = {};
-    if (focalX || focalY) {
-      const x = Number(focalX),
-        y = Number(focalY);
-      if (
-        !focalX ||
-        !focalY ||
-        !Number.isFinite(x) ||
-        !Number.isFinite(y) ||
-        x < 0 ||
-        x > 1 ||
-        y < 0 ||
-        y > 1
-      )
-        throw new Error("Enter both focal coordinates between 0 and 1.");
-      placement.focal_point = { x, y };
-    }
-    if (scale) {
-      const value = Number(scale);
-      if (!Number.isFinite(value) || value < 0.7 || value > 1.3)
-        throw new Error("Foreground scale must be between 0.7 and 1.3.");
-      placement.foreground_scale = value;
-    }
-    if (anchor) placement.foreground_anchor = anchor as Placement["foreground_anchor"];
-    if (scrim) placement.scrim = scrim as Placement["scrim"];
-    if (matte) placement.matte = matte as Placement["matte"];
-    return placement;
   }
 
   async function reload() {
@@ -203,7 +190,7 @@ export function ArtworkAssignmentEditor({
     }
     let placement: Placement;
     try {
-      placement = metadata();
+      placement = placementForRole(asset.role, fields);
     } catch (e) {
       setNotice((e as Error).message);
       return;
@@ -250,12 +237,7 @@ export function ArtworkAssignmentEditor({
       if (created) {
         resetSearch();
         setReason("");
-        setFocalX("");
-        setFocalY("");
-        setAnchor("");
-        setScale("");
-        setScrim("");
-        setMatte("");
+        resetPlacement();
         setLocked(false);
       }
     } catch {
@@ -286,6 +268,7 @@ export function ArtworkAssignmentEditor({
                 value={type}
                 onChange={(e) => {
                   resetSearch();
+                  resetPlacement();
                   setType(e.target.value as TargetType);
                 }}
               >
@@ -303,6 +286,7 @@ export function ArtworkAssignmentEditor({
                   <input
                     value={query}
                     onChange={(e) => {
+                      if (targetId) resetPlacement();
                       searchGeneration.current++;
                       setSearching(false);
                       setQuery(e.target.value);
@@ -325,7 +309,13 @@ export function ArtworkAssignmentEditor({
                   (results.length ? (
                     <label>
                       Catalog target
-                      <select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+                      <select
+                        value={targetId}
+                        onChange={(e) => {
+                          if (targetId) resetPlacement();
+                          setTargetId(e.target.value);
+                        }}
+                      >
                         <option value="">Select a target</option>
                         {results.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -341,7 +331,13 @@ export function ArtworkAssignmentEditor({
             ) : (
               <label>
                 Target ID
-                <select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+                <select
+                  value={targetId}
+                  onChange={(e) => {
+                    if (targetId) resetPlacement();
+                    setTargetId(e.target.value);
+                  }}
+                >
                   <option value="">Select a target</option>
                   {(type === "avatar"
                     ? avatarIds
@@ -356,59 +352,67 @@ export function ArtworkAssignmentEditor({
             )}
             <details>
               <summary>Placement overrides and exception</summary>
-              <label>
-                Focal X{" "}
-                <input
-                  type="number"
-                  min="0"
-                  max="1"
-                  step="any"
-                  value={focalX}
-                  onChange={(e) => setFocalX(e.target.value)}
-                />
-              </label>
-              <label>
-                Focal Y{" "}
-                <input
-                  type="number"
-                  min="0"
-                  max="1"
-                  step="any"
-                  value={focalY}
-                  onChange={(e) => setFocalY(e.target.value)}
-                />
-              </label>
-              <label>
-                Foreground anchor
-                <select value={anchor} onChange={(e) => setAnchor(e.target.value)}>
-                  <option value="">Slot default</option>
-                  <option value="bottom_left">Bottom left</option>
-                  <option value="bottom_center">Bottom center</option>
-                  <option value="center">Center</option>
-                </select>
-              </label>
-              <label>
-                Foreground scale{" "}
-                <input
-                  type="number"
-                  min="0.7"
-                  max="1.3"
-                  step="any"
-                  value={scale}
-                  onChange={(e) => setScale(e.target.value)}
-                />
-              </label>
-              <label>
-                Scrim
-                <select value={scrim} onChange={(e) => setScrim(e.target.value)}>
-                  <option value="">Slot default</option>
-                  <option value="none">None</option>
-                  <option value="surface">Surface</option>
-                </select>
-              </label>
+              {asset.role === "scene" && (
+                <>
+                  <label>
+                    Focal X{" "}
+                    <input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="any"
+                      value={focalX}
+                      onChange={(e) => updateField("focalX", e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Focal Y{" "}
+                    <input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="any"
+                      value={focalY}
+                      onChange={(e) => updateField("focalY", e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Scrim
+                    <select value={scrim} onChange={(e) => updateField("scrim", e.target.value)}>
+                      <option value="">Slot default</option>
+                      <option value="none">None</option>
+                      <option value="surface">Surface</option>
+                    </select>
+                  </label>
+                </>
+              )}
+              {asset.role === "glassware" && (
+                <>
+                  <label>
+                    Foreground anchor
+                    <select value={anchor} onChange={(e) => updateField("anchor", e.target.value)}>
+                      <option value="">Slot default</option>
+                      <option value="bottom_left">Bottom left</option>
+                      <option value="bottom_center">Bottom center</option>
+                      <option value="center">Center</option>
+                    </select>
+                  </label>
+                  <label>
+                    Foreground scale{" "}
+                    <input
+                      type="number"
+                      min="0.7"
+                      max="1.3"
+                      step="any"
+                      value={scale}
+                      onChange={(e) => updateField("scale", e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
               <label>
                 Matte
-                <select value={matte} onChange={(e) => setMatte(e.target.value)}>
+                <select value={matte} onChange={(e) => updateField("matte", e.target.value)}>
                   <option value="">Slot default</option>
                   <option value="none">None</option>
                   <option value="day_card">Day card</option>

@@ -1,6 +1,14 @@
 import { auth } from "../Firebase/firebase";
 import { createArtworkAssignment, getArtworkAssignment } from "./artwork";
-import { globalRoles, supportsTarget, targetTypes, validTarget } from "./artworkAssignments";
+import {
+  ArtworkTarget,
+  emptyPlacementFields,
+  globalRoles,
+  placementForRole,
+  supportsTarget,
+  targetTypes,
+  validTarget,
+} from "./artworkAssignments";
 
 jest.mock("../Firebase/firebase", () => ({ auth: { currentUser: null } }));
 const fetchMock = jest.fn();
@@ -39,6 +47,84 @@ test("only server-supported role and target combinations are accepted", () => {
     expect(validTarget(role, { type: "global", id })).toBe(true);
   });
   expect(validTarget("scene", { type: "global", id: "invented" })).toBe(false);
+});
+
+const filledFields = {
+  focalX: "0",
+  focalY: "1",
+  anchor: "bottom_center",
+  scale: "1.3",
+  scrim: "surface",
+  matte: "day_card",
+};
+
+test.each([
+  ["scene", { focal_point: { x: 0, y: 1 }, scrim: "surface", matte: "day_card" }],
+  ["glassware", { foreground_anchor: "bottom_center", foreground_scale: 1.3, matte: "day_card" }],
+  ["collection_stamp", { matte: "day_card" }],
+  ["avatar", { matte: "day_card" }],
+  ["passport", { matte: "day_card" }],
+  ["icon", { matte: "day_card" }],
+  ["screen_art", { matte: "day_card" }],
+])("serializes only D6B fields for %s", async (role, expected) => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 9 }) });
+  const targets: Record<string, ArtworkTarget> = {
+    scene: { type: "beer", id: 12 },
+    glassware: { type: "beer", id: 12 },
+    collection_stamp: { type: "collection", id: 12 },
+    avatar: { type: "avatar", id: "AV-01" },
+    passport: { type: "global", id: "passport.cover" },
+    icon: { type: "global", id: "app.icon" },
+    screen_art: { type: "global", id: "screen.recovery" },
+  };
+  const target = targets[role as string];
+  expect(validTarget(role as string, target)).toBe(true);
+  const placement = placementForRole(role as string, filledFields);
+  expect(placement).toEqual(expected);
+  await createArtworkAssignment({
+    assetId: 3,
+    versionId: 8,
+    target,
+    placement,
+  });
+  expect(fetchMock).toHaveBeenCalledWith(
+    "https://server.example.test/admin/artwork/assignments",
+    expect.objectContaining({
+      body: JSON.stringify({
+        assetId: 3,
+        versionId: 8,
+        target,
+        placement: expected,
+      }),
+    }),
+  );
+});
+
+test("validates only applicable placement values and leaves defaults empty", () => {
+  for (const role of [
+    "scene",
+    "glassware",
+    "collection_stamp",
+    "avatar",
+    "passport",
+    "icon",
+    "screen_art",
+  ]) {
+    expect(placementForRole(role, emptyPlacementFields())).toEqual({});
+  }
+  expect(() => placementForRole("scene", { ...filledFields, focalY: "" })).toThrow(/both focal/);
+  expect(() => placementForRole("scene", { ...filledFields, focalX: "1.1" })).toThrow(/both focal/);
+  expect(() => placementForRole("glassware", { ...filledFields, scale: "0.69" })).toThrow(/scale/);
+  expect(() => placementForRole("glassware", { ...filledFields, scale: "1.31" })).toThrow(/scale/);
+  expect(placementForRole("glassware", { ...filledFields, focalY: "", scale: "0.7" })).toEqual({
+    foreground_anchor: "bottom_center",
+    foreground_scale: 0.7,
+    matte: "day_card",
+  });
+  expect(placementForRole("avatar", { ...filledFields, focalY: "", scale: "invalid" })).toEqual({
+    matte: "day_card",
+  });
+  expect(() => placementForRole("avatar", { ...filledFields, matte: "invalid" })).toThrow(/matte/);
 });
 
 test("creates a draft and reads its ordered events through canonical endpoints", async () => {

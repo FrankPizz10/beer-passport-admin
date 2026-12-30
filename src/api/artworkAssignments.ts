@@ -37,6 +37,69 @@ export interface Placement {
   matte?: "none" | "day_card" | "night_card";
 }
 
+// Empty strings represent the slot default in the editor.
+export interface PlacementFields {
+  focalX: string;
+  focalY: string;
+  anchor: string;
+  scale: string;
+  scrim: string;
+  matte: string;
+}
+
+export function emptyPlacementFields(): PlacementFields {
+  return { focalX: "", focalY: "", anchor: "", scale: "", scrim: "", matte: "" };
+}
+
+// The server accepts only matte for every role, scene crop/scrim for scenes,
+// and foreground positioning for glassware. Ignore stale fields from other roles.
+export function placementForRole(role: string, fields: PlacementFields): Placement {
+  const placement: Placement = {};
+  const { focalX, focalY, anchor, scale, scrim, matte } = fields;
+  if (role === "scene") {
+    if (focalX || focalY) {
+      const x = Number(focalX);
+      const y = Number(focalY);
+      if (
+        !focalX ||
+        !focalY ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        x < 0 ||
+        x > 1 ||
+        y < 0 ||
+        y > 1
+      ) {
+        throw new Error("Enter both focal coordinates between 0 and 1.");
+      }
+      placement.focal_point = { x, y };
+    }
+    if (scrim) {
+      if (scrim !== "none" && scrim !== "surface") throw new Error("Invalid scrim.");
+      placement.scrim = scrim;
+    }
+  }
+  if (role === "glassware") {
+    if (anchor) {
+      if (anchor !== "bottom_left" && anchor !== "bottom_center" && anchor !== "center")
+        throw new Error("Invalid foreground anchor.");
+      placement.foreground_anchor = anchor;
+    }
+    if (scale) {
+      const value = Number(scale);
+      if (!Number.isFinite(value) || value < 0.7 || value > 1.3)
+        throw new Error("Foreground scale must be between 0.7 and 1.3.");
+      placement.foreground_scale = value;
+    }
+  }
+  if (matte) {
+    if (matte !== "none" && matte !== "day_card" && matte !== "night_card")
+      throw new Error("Invalid matte.");
+    placement.matte = matte;
+  }
+  return placement;
+}
+
 // Mirrors the server's typed target constraints. The role comes from the asset.
 export const targetRoles: Record<Exclude<TargetType, "global">, readonly string[]> = {
   beer: ["scene", "glassware"],
