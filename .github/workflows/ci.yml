@@ -56,6 +56,12 @@ jobs:
       - name: Install client dependencies
         run: npm ci
 
+      - name: Client dependency security audit
+        run: npm run audit:security
+
+      - name: Test dependency audit policy
+        run: node --test scripts/security-audit.test.cjs
+
       - name: ESLint
         run: npm run lint
 
@@ -96,6 +102,9 @@ jobs:
 
       - name: Install API dependencies
         run: npm ci
+
+      - name: API dependency security audit
+        run: npm run audit:security
 
       - name: Generate the Prisma client
         run: npx prisma generate
