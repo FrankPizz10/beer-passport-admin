@@ -493,3 +493,35 @@ export async function publishArtworkAssignment(
     window.clearTimeout(timeout);
   }
 }
+
+// Mutations are sent once. An aborted request may still complete on the server.
+export async function changeArtworkAssignment(
+  id: number,
+  action: "withdraw" | "rollback",
+  expectedCurrentId?: number | null,
+): Promise<{ assignmentId: number; revision: string }> {
+  const assignmentId = validId(id);
+  if (action === "rollback" && expectedCurrentId === undefined)
+    throw new Error("A verified current assignment is required.");
+  if (expectedCurrentId != null) validId(expectedCurrentId);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 135000);
+  try {
+    const result = await requestArtwork<{ assignmentId: number; revision: string }>(
+      `/assignments/${assignmentId}/${action}`,
+      "POST",
+      controller.signal,
+      action === "rollback" ? { expectedCurrentId } : {},
+    );
+    if (
+      !result ||
+      result.assignmentId !== assignmentId ||
+      typeof result.revision !== "string" ||
+      !/^\d+$/.test(result.revision)
+    )
+      throw new Error("Invalid assignment action response.");
+    return result;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}

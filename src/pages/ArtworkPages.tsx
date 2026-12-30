@@ -17,6 +17,7 @@ import { ArtworkPreviews } from "./ArtworkPreviews";
 import { ArtworkLifecycle } from "./ArtworkLifecycle";
 import { ArtworkAssignmentEditor, AssignmentHistory } from "./ArtworkAssignments";
 import { ArtworkPublication } from "./ArtworkPublication";
+import { ArtworkAssignmentActions } from "./ArtworkAssignmentActions";
 
 function ArtworkError({ error, retry }: { error: Error; retry: () => void }) {
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
@@ -304,12 +305,20 @@ function VersionDetail({ id }: { id: number }) {
       ))}
       <Assignments items={data.assignments} />
       {role === "owner" && (
-        <ArtworkPublication
-          items={data.assignments}
-          asset={data.asset}
-          version={data}
-          refresh={refresh}
-        />
+        <>
+          <ArtworkPublication
+            items={data.assignments}
+            asset={data.asset}
+            version={data}
+            refresh={refresh}
+          />
+          <ArtworkAssignmentActions
+            items={data.assignments}
+            asset={data.asset}
+            version={data}
+            refresh={refresh}
+          />
+        </>
       )}
       <AssignmentHistory
         key={data.assignments.map((a) => `${a.id}:${a.status}`).join(",")}

@@ -148,3 +148,47 @@ test("publication rejects unauthorized requests without retry", async () => {
   await expect(publishArtworkAssignment(9, null)).rejects.toMatchObject({ status: 403 });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+test("withdrawal and rollback send only canonical fields", async () => {
+  const { changeArtworkAssignment } = await import("./artwork");
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => ({ assignmentId: 9, revision: "12" }),
+  });
+  await changeArtworkAssignment(9, "withdraw");
+  await changeArtworkAssignment(9, "rollback", 42);
+  await changeArtworkAssignment(9, "rollback", null);
+  expect(fetchMock.mock.calls.map(([url, options]) => [url, options.body])).toEqual([
+    ["https://server.example.test/admin/artwork/assignments/9/withdraw", "{}"],
+    [
+      "https://server.example.test/admin/artwork/assignments/9/rollback",
+      '{"expectedCurrentId":42}',
+    ],
+    [
+      "https://server.example.test/admin/artwork/assignments/9/rollback",
+      '{"expectedCurrentId":null}',
+    ],
+  ]);
+  await expect(changeArtworkAssignment(9, "rollback")).rejects.toThrow(/verified current/);
+  await expect(changeArtworkAssignment(0, "withdraw")).rejects.toThrow(/Invalid artwork ID/);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+test.each([403, 409, 422, 503])("assignment action %s is never retried", async (status) => {
+  const { changeArtworkAssignment } = await import("./artwork");
+  fetchMock.mockResolvedValue({ ok: false, status });
+  await expect(changeArtworkAssignment(9, "rollback", 42)).rejects.toMatchObject({ status });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("invalid action responses and timeouts are never retried", async () => {
+  const { changeArtworkAssignment } = await import("./artwork");
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ assignmentId: 10, revision: "12" }),
+  });
+  await expect(changeArtworkAssignment(9, "withdraw")).rejects.toThrow(/Invalid assignment action/);
+  fetchMock.mockRejectedValueOnce(new Error("timeout"));
+  await expect(changeArtworkAssignment(9, "rollback", null)).rejects.toThrow("timeout");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
