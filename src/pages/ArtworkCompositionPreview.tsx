@@ -332,10 +332,18 @@ export function ArtworkCompositionPreview({
       const pin = draftArtwork(draftVersion, theme);
       if (!layerRole || !pin || !pin.variant) return null;
       art[layerRole] = pin;
-      const derivative = chooseDerivative(
-        draftVersion.variants.find((v) => v.variant === pin.variant)!.derivatives,
-        width,
-      );
+      const selected = chooseDerivative(pin.derivatives, width);
+      const derivative = draftVersion.variants
+        .find((v) => v.variant === pin.variant)
+        ?.derivatives.find(
+          (d) =>
+            selected &&
+            d.format === "png" &&
+            d.sha256 === selected.sha256 &&
+            d.width === selected.width &&
+            d.height === selected.height &&
+            d.slot_class === selected.slot_class,
+        );
       if (!derivative) return null;
       images[layerRole] = {
         assetId: draftVersion.asset_id,

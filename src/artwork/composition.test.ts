@@ -116,3 +116,22 @@ test("draft variant selection and historical placement follow role rules", () =>
     )?.width,
   ).toBe(400);
 });
+
+test("draft previews exclude non PNG and invalid sized derivatives", () => {
+  const version = {
+    asset_id: 1,
+    asset: { role: "scene" },
+    variants: [
+      {
+        variant: "day",
+        alpha_channel: false,
+        derivatives: [
+          { id: 1, format: "webp", width: 400, height: 200 },
+          { id: 2, format: "png", width: 0, height: 200 },
+          { id: 3, format: "png", width: 800, height: 400 },
+        ],
+      },
+    ],
+  } as unknown as ArtworkVersionDetail;
+  expect(draftArtwork(version, "day")?.derivatives.map((d) => d.width)).toEqual([800]);
+});

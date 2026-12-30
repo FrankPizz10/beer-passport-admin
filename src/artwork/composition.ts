@@ -210,9 +210,7 @@ export function draftArtwork(version: ArtworkVersionDetail, theme: Theme): Resol
   ];
   const variant = order
     .map((name) =>
-      version.variants.find(
-        (v) => v.variant === name && v.derivatives.some((d) => d.format === "png"),
-      ),
+      version.variants.find((v) => v.variant === name && v.derivatives.some(usablePng)),
     )
     .find((v) => !!v);
   if (!variant) return null;
@@ -228,12 +226,14 @@ export function draftArtwork(version: ArtworkVersionDetail, theme: Theme): Resol
           ? "day_for_night"
           : "night_for_day",
     source: "draft",
-    derivatives: variant.derivatives
-      .filter((d) => d.format === "png")
-      .map((d) => ({ ...d, url: "" })),
+    derivatives: variant.derivatives.filter(usablePng).map((d) => ({ ...d, url: "" })),
     placement: {},
     explanation: "Direct draft assignment; unpublished.",
   };
+}
+
+function usablePng(d: { format: string; width: number; height: number }) {
+  return d.format === "png" && d.width > 0 && d.height > 0;
 }
 
 export function roleForAsset(role: string): LayerRole | null {

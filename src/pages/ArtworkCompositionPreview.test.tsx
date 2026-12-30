@@ -99,6 +99,32 @@ test("draft preview substitutes without publication and respects private access 
   expect(screen.getByText(/"x":0.2/)).toBeInTheDocument();
 });
 
+test("draft preview requests the PNG derivative even when another format is closer in width", async () => {
+  const png = { ...version.variants[0].derivatives[0], id: 1, width: 800 };
+  const mixed = {
+    ...version,
+    variants: [
+      {
+        ...version.variants[0],
+        derivatives: [{ ...png, id: 2, format: "webp", width: 390 }, png],
+      },
+    ],
+  };
+  render(
+    <ArtworkCompositionPreview
+      target={{ type: "beer", id: 1 }}
+      role="scene"
+      draft={{ version: mixed, placement: {} }}
+    />,
+  );
+  await waitFor(() =>
+    expect(getArtworkPreview).toHaveBeenCalledWith(
+      expect.objectContaining({ versionId: mixed.id, derivative: png }),
+      expect.any(AbortSignal),
+    ),
+  );
+});
+
 test("revokes private images on logout and handles resolution denial", async () => {
   render(<ArtworkCompositionPreview target={{ type: "beer", id: 1 }} role="scene" />);
   await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
