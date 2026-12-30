@@ -4,6 +4,11 @@ Owners can create drafts from a version page. The asset supplies the role and
 the server validates target compatibility, eligibility and integrity. Catalog
 search uses the existing admin catalog lists. Avatar IDs and global slots
 follow the curated server contract. Placement fields override slot defaults.
+Scene assignments support a normalized focal point and scrim. Glassware
+supports foreground anchor and scale (0.7–1.3). Every role supports matte.
+Unset fields are omitted so the server supplies its defaults. Changing the
+selected target or artwork context clears the editor placement. Existing
+assignment placement and history remain unchanged.
 Admins can inspect assignments and ordered events without write controls.
 
 ## Explicit publication
