@@ -13,6 +13,8 @@ import {
 import { readDraftPlacement } from "../api/artworkAssignments";
 import { ArtworkVersionDetail } from "../api/artwork";
 
+jest.mock("../api/client", () => ({ apiGet: jest.fn() }));
+
 test("matches D6B reference crop, contain and narrow foreground geometry", () => {
   expect(fixture.fixture_version).toBe(1);
   expect(
