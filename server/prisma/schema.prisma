@@ -735,6 +735,8 @@ model artwork_versions {
   asset_id           Int
   version_number     Int
   status             String                 @default("draft") @db.VarChar(20)
+  policy_id          Int?
+  policy             artwork_reviewed_policies? @relation(fields: [policy_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   master_storage_ref String                 @default("") @db.VarChar(1024)
   master_sha256      String                 @db.VarChar(64)
   width              Int
@@ -848,4 +850,28 @@ model artwork_revision {
   id         Int      @id @default(1)
   revision   BigInt   @default(0)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+}
+
+model artwork_reviewed_policies {
+  id            Int      @id @default(autoincrement())
+  sha256        String   @unique @db.VarChar(64)
+  document      String   @db.Text
+  registered_by String   @db.VarChar(128)
+  created_at    DateTime @default(now()) @db.Timestamp(0)
+  versions      artwork_versions[]
+}
+
+model artwork_lifecycle_events {
+  id          Int      @id @default(autoincrement())
+  asset_id    Int?
+  version_id  Int?
+  policy_id   Int?
+  action      String   @db.VarChar(40)
+  from_status String?  @db.VarChar(20)
+  to_status   String?  @db.VarChar(20)
+  actor_uid   String   @db.VarChar(128)
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+
+  @@index([asset_id, created_at])
+  @@index([version_id, created_at])
 }
