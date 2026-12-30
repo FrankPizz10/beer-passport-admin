@@ -210,3 +210,43 @@ test.each([
   expect(screen.getByRole("button", { name: "Inspect assignment #9" })).toBeInTheDocument();
   expect((getArtworkAsset as jest.Mock).mock.calls.length).toBe(canPublish ? 1 : 0);
 });
+
+test.each([
+  ["admin", false],
+  ["owner", true],
+] as const)("%s access to withdrawal and rollback follows the role", async (role, canChange) => {
+  (getArtworkAsset as jest.Mock).mockResolvedValue({
+    ...asset,
+    role: "scene",
+    status: "approved",
+    versions: [version],
+    assignments: [],
+    lifecycleEvents: [],
+  });
+  (getArtworkVersion as jest.Mock).mockResolvedValue({
+    ...version,
+    status: "approved",
+    asset_id: 3,
+    asset: { ...asset, role: "scene", status: "approved" },
+    policy: null,
+    variants: [],
+    lifecycleEvents: [],
+    assignments: [
+      { ...assignment, role: "scene", status: "published" },
+      { ...assignment, id: 10, role: "scene", status: "retired" },
+    ],
+  });
+  render(
+    <MemoryRouter initialEntries={["/admin/artwork/versions/8"]}>
+      <Routes>
+        <Route element={<Outlet context={{ role }} />}>
+          <Route path="/admin/artwork/versions/:id" element={<ArtworkVersionPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByRole("heading", { name: "Version 2 (#8)" });
+  expect(!!screen.queryByRole("button", { name: /Review withdraw/ })).toBe(canChange);
+  expect(!!screen.queryByRole("button", { name: /Review rollback/ })).toBe(canChange);
+  expect(screen.getByRole("button", { name: "Inspect assignment #10" })).toBeInTheDocument();
+});

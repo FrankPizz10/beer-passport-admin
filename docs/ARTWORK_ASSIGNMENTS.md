@@ -22,4 +22,26 @@ requires renewed review. A timeout or other uncertain result triggers
 authoritative inspection and a page refresh before another review can be
 confirmed. Failed inspection keeps publication locked. Publication is never
 retried automatically. Assignment history and historical references remain
-available. Withdrawal and rollback are outside this interface.
+available.
+
+## Explicit withdrawal and rollback
+
+On the version page, owners can review a published assignment for withdrawal
+or a retired assignment for rollback. Rollback is offered when the asset is
+approved and the version is approved or superseded. The server verifies
+eligibility and integrity before rollback.
+
+Review reads the assignment and the current published pin for its exact target
+and role. Confirmation shows both pins, their versions and placement, and the
+consequences. Withdrawal retires the published assignment and preserves its
+references. Saved avatar selections remain stored. Rollback republishes the
+historical assignment and retires the current pin, if any, while preserving
+the historical record.
+
+Rollback sends the authoritative current ID or confirmed null as
+`expectedCurrentId`. Withdrawal accepts only the assignment ID and the
+server checks its published status. After an action, the page reloads the
+assignment, current pin and history. A conflict requires renewed review.
+Timeouts and other uncertain outcomes require inspection before another
+attempt. Failed lookups keep confirmation disabled. Mutations are never
+retried automatically. Admins retain read-only access to history.
