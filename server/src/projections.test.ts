@@ -15,17 +15,20 @@ describe('projections', () => {
       if (name.startsWith('api_keys')) expect(keys.has('key')).toBe(false);
     }
   });
-  it('users list projection lacks uid and notification_token', () => {
-    const keys = new Set<string>(); collectKeys((projectionsModule as any).userListSelect, keys);
-    expect(keys.has('uid')).toBe(false);
-    expect(keys.has('notification_token')).toBe(false);
+  it('basic user projections exclude sensitive identity and activity', () => {
+    for (const select of [projectionsModule.userListSelect, projectionsModule.userDetailSelect]) {
+      const keys = new Set<string>(); collectKeys(select, keys);
+      for (const field of ['uid', 'email', 'age', '_count', 'user_beers', 'user_badges', 'notifications', 'notification_token']) {
+        expect(keys.has(field)).toBe(false);
+      }
+    }
   });
   it('api_keys projection lacks key', () => {
     const keys = new Set<string>(); collectKeys((projectionsModule as any).apiKeyListSelect, keys);
     expect(keys.has('key')).toBe(false);
   });
-  it('users detail projection includes uid', () => {
-    const keys = new Set<string>(); collectKeys((projectionsModule as any).userDetailSelect, keys);
+  it('owner detail projection includes uid', () => {
+    const keys = new Set<string>(); collectKeys(projectionsModule.ownerUserDetailSelect, keys);
     expect(keys.has('uid')).toBe(true);
   });
 });

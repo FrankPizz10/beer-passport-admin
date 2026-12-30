@@ -5,7 +5,10 @@ authenticates the person; the API verifies the ID token and Firebase revocation
 state, requires a matching `users.uid`, and checks `admin_access_grants` on every
 request. `ADMIN_OWNER_UID` names the single owner by immutable Firebase UID.
 Only the owner can manage grants, view access events, or access the overview
-and API-key metadata. Other admins can view profiles and use catalog review.
+and API-key metadata. Other admins can look up users by username and view
+their internal ID, username, visibility and account timestamps. Email, age,
+Firebase UID and individual activity are owner-only. The user beers, badges,
+friends and notifications endpoints require owner access on every request.
 Catalog user activity aggregates are withheld from other admins. Firebase
 custom claims are not used for the new API's authorization; other Firebase
 claims are not changed.

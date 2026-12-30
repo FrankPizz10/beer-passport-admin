@@ -15,7 +15,7 @@ const UsersPage: React.FC = () => {
   const [priv, setPriv] = useState("");
   const params = { ...controls.params, q: q || undefined, private: priv === "" ? undefined : priv };
   const { data, loading, error, reload } = useApiData(
-    () => apiGet<ListResponse<AppUser>>("/users", params),
+    () => apiGet<ListResponse<AppUser> & { sensitive_access: boolean }>("/users", params),
     [JSON.stringify(params)],
   );
   if (error && !loading) return <ErrorState message={error.message} onRetry={reload} />;
@@ -67,8 +67,12 @@ const UsersPage: React.FC = () => {
             label: "User Name",
             render: (r) => <Link to={`/admin/users/${r.id}`}>{r.user_name}</Link>,
           },
-          { key: "email", label: "Email" },
-          { key: "age", label: "Age", render: (r) => fmtVal(r.age) },
+          ...(data?.sensitive_access
+            ? [
+                { key: "email", label: "Email" },
+                { key: "age", label: "Age", render: (r: AppUser) => fmtVal(r.age) },
+              ]
+            : []),
           { key: "private", label: "Private", render: (r) => fmtBool(r.private) },
           {
             key: "created_at",
@@ -76,8 +80,12 @@ const UsersPage: React.FC = () => {
             sortable: true,
             render: (r) => fmtDate(r.created_at),
           },
-          { key: "tried_count", label: "Beers Tried" },
-          { key: "badge_count", label: "Badges" },
+          ...(data?.sensitive_access
+            ? [
+                { key: "tried_count", label: "Beers Tried" },
+                { key: "badge_count", label: "Badges" },
+              ]
+            : []),
         ]}
       />
       {data && (

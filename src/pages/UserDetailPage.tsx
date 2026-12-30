@@ -135,18 +135,22 @@ const UserDetailPage: React.FC = () => {
           <span className="field-label">ID</span>
           {data.id}
         </div>
-        <div>
-          <span className="field-label">UID</span>
-          <MaskedValue value={data.uid} />
-        </div>
-        <div>
-          <span className="field-label">Email</span>
-          {data.email}
-        </div>
-        <div>
-          <span className="field-label">Age</span>
-          {fmtVal(data.age)}
-        </div>
+        {data.sensitive_access && (
+          <>
+            <div>
+              <span className="field-label">UID</span>
+              <MaskedValue value={data.uid} />
+            </div>
+            <div>
+              <span className="field-label">Email</span>
+              {data.email}
+            </div>
+            <div>
+              <span className="field-label">Age</span>
+              {fmtVal(data.age)}
+            </div>
+          </>
+        )}
         <div>
           <span className="field-label">Private</span>
           {fmtBool(data.private)}
@@ -155,28 +159,38 @@ const UserDetailPage: React.FC = () => {
           <span className="field-label">Created</span>
           {fmtDate(data.created_at)}
         </div>
-        <div>
-          <span className="field-label">Beers tried</span>
-          {data.tried_count}
-        </div>
-        <div>
-          <span className="field-label">Badges</span>
-          {data.badge_count}
-        </div>
+        {data.sensitive_access && (
+          <>
+            <div>
+              <span className="field-label">Beers tried</span>
+              {data.tried_count}
+            </div>
+            <div>
+              <span className="field-label">Badges</span>
+              {data.badge_count}
+            </div>
+          </>
+        )}
       </div>
-      <div className="tabs">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className={tab === t.key ? "tab active" : "tab"}
-            onClick={() => setTab(t.key)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <TabList userId={String(id)} tab={tab} />
+      {data.sensitive_access ? (
+        <>
+          <div className="tabs">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={tab === t.key ? "tab active" : "tab"}
+                onClick={() => setTab(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <TabList userId={String(id)} tab={tab} />
+        </>
+      ) : (
+        <p>Identity details and activity are available to the owner only.</p>
+      )}
     </div>
   );
 };

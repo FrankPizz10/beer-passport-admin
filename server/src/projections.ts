@@ -4,8 +4,7 @@
 // FORBIDDEN everywhere: users notification_token, api_keys key column, and
 // the beers search_vector column (an Unsupported tsvector type that cannot
 // be selected through Prisma anyway).
-// The users list projection excludes uid; the user detail projection is the
-// only one that includes uid and email, per plan section 7.
+// User identity and activity projections are reserved for owner requests.
 
 export const beerListSelect = {
   id: true,
@@ -236,24 +235,26 @@ export const breweryGeocodeSelect = {
 
 export const userListSelect = {
   id: true,
-  age: true,
-  email: true,
   user_name: true,
   private: true,
   created_at: true,
   updated_at: true,
+} as const;
+
+export const ownerUserListSelect = {
+  ...userListSelect,
+  age: true,
+  email: true,
   _count: { select: { user_beers: true, user_badges: true } },
 } as const;
 
-export const userDetailSelect = {
-  id: true,
+export const userDetailSelect = userListSelect;
+
+export const ownerUserDetailSelect = {
+  ...userListSelect,
   uid: true,
   age: true,
   email: true,
-  user_name: true,
-  private: true,
-  created_at: true,
-  updated_at: true,
   _count: { select: { user_beers: true, user_badges: true, notifications: true } },
 } as const;
 
@@ -340,6 +341,8 @@ export const projections = {
   breweries_geocodeDetail: breweryGeocodeSelect,
   usersList: userListSelect,
   usersDetail: userDetailSelect,
+  ownerUsersList: ownerUserListSelect,
+  ownerUsersDetail: ownerUserDetailSelect,
   user_beersList: userBeerListSelect,
   user_beersDetail: userBeerDetailSelect,
   user_badgesList: userBadgeListSelect,
