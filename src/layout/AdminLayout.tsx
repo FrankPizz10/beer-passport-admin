@@ -29,6 +29,9 @@ const CRUMB_LABELS: Record<string, string> = {
   pairs: "Duplicate Pair",
   users: "Users",
   analytics: "Analytics",
+  artwork: "Artwork",
+  assets: "Assets",
+  versions: "Versions",
   admin: "Admin Accounts",
   accounts: "Accounts",
 };
@@ -97,13 +100,19 @@ const AdminLayout: React.FC = () => {
   }, [accountOpen]);
 
   useEffect(() => {
+    let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const current = ++generation;
+      setChecked(false);
+      setRole(null);
+      setTarget(null);
       if (!user) {
         navigate("/");
         return;
       }
       apiGet<{ role: "owner" | "admin" }>("/admin/session")
         .then((result) => {
+          if (current !== generation) return;
           if (result.role !== "owner" && result.role !== "admin") {
             navigate("/");
             return;
@@ -113,9 +122,14 @@ const AdminLayout: React.FC = () => {
           setEmail(stateEmail || user.email || auth.currentUser?.email || "");
           setChecked(true);
         })
-        .catch(() => navigate("/"));
+        .catch(() => {
+          if (current === generation) navigate("/");
+        });
     });
-    return unsubscribe;
+    return () => {
+      generation++;
+      unsubscribe();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
@@ -220,6 +234,8 @@ const AdminLayout: React.FC = () => {
           <NavLink to="discovery/review-queue">Review Queue</NavLink>
           <NavLink to="discovery/batches">Batches</NavLink>
           <NavLink to="discovery/manifests">Manifests</NavLink>
+          <div className="nav-section">Artwork</div>
+          <NavLink to="artwork">Artwork Library</NavLink>
           <div className="nav-section">Product</div>
           <NavLink to="analytics">Analytics</NavLink>
           <div className="nav-section">User Data</div>

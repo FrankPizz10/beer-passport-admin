@@ -67,6 +67,7 @@ test("catalog admins do not see owner-only navigation", async () => {
   expect(screen.queryByRole("link", { name: "Accounts" })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Overview" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Review Queue" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Artwork Library" })).toBeInTheDocument();
 });
 
 test("signed-in admin sees the shell; the nav toggle expands and collapses the sidebar", async () => {
@@ -145,6 +146,7 @@ test("nav uses the clearer labels and the account menu holds email, target, and 
   // Renamed nav label + the new queue link.
   expect(screen.queryByRole("link", { name: "Catalog Image Approvals" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Review Queue" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Artwork Library" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Image Queue" })).not.toBeInTheDocument();
   // Logout is behind the account menu, not inline in the header.
   expect(screen.queryByText("Logout")).not.toBeInTheDocument();

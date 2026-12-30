@@ -30,6 +30,7 @@ import DiscoveryBatchDecisionsPage from "./pages/DiscoveryBatchDecisionsPage";
 import DiscoveryReviewQueuePage from "./pages/DiscoveryReviewQueuePage";
 import DiscoveryGuidedReviewPage from "./pages/DiscoveryGuidedReviewPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
+import { ArtworkLibraryPage, ArtworkAssetPage, ArtworkVersionPage } from "./pages/ArtworkPages";
 
 function AppRoutes() {
   const location = useLocation();
@@ -77,6 +78,9 @@ function AppRoutes() {
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="artwork" element={<ArtworkLibraryPage />} />
+          <Route path="artwork/assets/:id" element={<ArtworkAssetPage />} />
+          <Route path="artwork/versions/:id" element={<ArtworkVersionPage />} />
           <Route path="admin/accounts" element={<AdminAccountsPage />} />
         </Route>
       </Routes>
