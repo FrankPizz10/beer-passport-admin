@@ -273,16 +273,17 @@ export interface BeverageImage {
 export interface AppUser {
   id: number;
   user_name: string;
-  email: string;
-  age: number | null;
+  email?: string | null;
+  age?: number | null;
   private: boolean;
   created_at: string;
-  tried_count: number;
-  badge_count: number;
+  tried_count?: number;
+  badge_count?: number;
 }
 
 export interface UserDetail extends AppUser {
-  uid: string;
+  sensitive_access: boolean;
+  uid?: string;
   updated_at?: string;
   notification_count?: number;
   friend_count?: number;
