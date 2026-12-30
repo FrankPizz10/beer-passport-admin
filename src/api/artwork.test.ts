@@ -1,5 +1,13 @@
 import { auth } from "../Firebase/firebase";
-import { getArtworkAsset, getArtworkAssets, getArtworkPreview, getArtworkVersion } from "./artwork";
+import {
+  getArtworkAsset,
+  getArtworkAssets,
+  getArtworkPreview,
+  getArtworkVersion,
+  getArtworkPolicy,
+  registerArtworkPolicy,
+  ingestArtwork,
+} from "./artwork";
 
 jest.mock("../Firebase/firebase", () => ({ auth: { currentUser: null } }));
 
@@ -178,4 +186,67 @@ test("rejects expired and non-image storage responses", async () => {
     .mockResolvedValueOnce({ ok: true, json: async () => ({ url: signed, expiresIn: 120 }) })
     .mockResolvedValueOnce({ ok: false, status: 403, headers: { get: () => "text/xml" } });
   await expect(getArtworkPreview(preview)).rejects.toThrow("Preview storage is unavailable");
+});
+
+test("registers only a digest and submits only canonical ingestion fields", async () => {
+  const digest = "a".repeat(64);
+  await registerArtworkPolicy(digest);
+  await getArtworkPolicy(4);
+  await ingestArtwork(4, { day: { entry: {} as never, base64: "AQID" } });
+  expect(fetchMock.mock.calls[0]).toEqual([
+    "https://server.example.test/admin/artwork/policies",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ sha256: digest }),
+      headers: { Authorization: "Bearer test-token", "Content-Type": "application/json" },
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+    }),
+  ]);
+  expect(fetchMock.mock.calls[1][0]).toBe("https://server.example.test/admin/artwork/policies/4");
+  expect(fetchMock.mock.calls[2][1].body).toBe(
+    JSON.stringify({
+      policyId: 4,
+      submissions: { day: { entry: {}, base64: "AQID" } },
+    }),
+  );
+});
+
+test("rejects invalid digests and IDs before requesting a token", () => {
+  expect(() => registerArtworkPolicy("not-a-digest")).toThrow(/SHA-256/);
+  expect(() => getArtworkPolicy(-1)).toThrow(/Invalid artwork ID/);
+  expect(() => ingestArtwork(0, {})).toThrow(/Invalid artwork ID/);
+  expect(token).not.toHaveBeenCalled();
+});
+
+test("surfaces server validation errors without retrying an ingestion", async () => {
+  fetchMock.mockResolvedValue({
+    ok: false,
+    status: 422,
+    json: async () => ({ error: { code: "invalid_ingestion", message: "Invalid variant set." } }),
+  });
+  await expect(ingestArtwork(4, {})).rejects.toMatchObject({ status: 422 });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("aborts a timed-out ingestion without retrying", async () => {
+  jest.useFakeTimers();
+  try {
+    fetchMock.mockImplementation(
+      (_url: string, options: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          options.signal?.addEventListener("abort", () => reject(new Error("Timed out")));
+        }),
+    );
+    const pending = ingestArtwork(4, {});
+    for (let i = 0; i < 10 && !fetchMock.mock.calls.length; i++) await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const rejected = pending.catch((error: Error) => error.message);
+    jest.advanceTimersByTime(135000);
+    expect(await rejected).toBe("Timed out");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });

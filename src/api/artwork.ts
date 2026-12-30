@@ -126,6 +126,7 @@ async function requestArtwork<T>(
   path: string,
   method: "GET" | "POST" = "GET",
   signal?: AbortSignal,
+  body: unknown = {},
 ): Promise<T> {
   const origin = serverOrigin();
   const user = auth.currentUser;
@@ -138,7 +139,7 @@ async function requestArtwork<T>(
       Authorization: `Bearer ${token}`,
       ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
     },
-    ...(method === "POST" ? { body: "{}" } : {}),
+    ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
     signal,
     redirect: "error",
     credentials: "omit",
@@ -152,7 +153,21 @@ async function requestArtwork<T>(
           ? "You do not have access to artwork."
           : response.status === 404
             ? "Artwork not found."
-            : "Artwork service is unavailable. Try again later.";
+            : [400, 413, 422].includes(response.status)
+              ? "Artwork request was rejected."
+              : [409, 429].includes(response.status)
+                ? "Artwork service is busy or the request conflicts with current state."
+                : "Artwork service is unavailable.";
+    if (method === "POST" && (path === "/policies" || path === "/ingest")) {
+      let detail = "";
+      try {
+        const data = await response.json();
+        if (typeof data?.error?.message === "string") detail = data.error.message.slice(0, 300);
+      } catch {
+        // Authentication middleware may return a different response shape.
+      }
+      throw new ApiError(response.status, detail ? `${message} ${detail}` : message);
+    }
     throw new ApiError(response.status, message);
   }
   return (await response.json()) as T;
@@ -276,4 +291,77 @@ export async function getArtworkPreview(
   if (auth.currentUser !== user) throw new ApiError(401, "Sign in to view artwork.");
   if (Date.now() >= expiresAt) throw new Error("Preview expired. Refresh to try again.");
   return { blob, expiresAt };
+}
+
+export type ArtworkTheme = "day" | "night" | "transparent" | "other";
+
+export interface InventoryArtwork {
+  asset_id: string;
+  relative_path: string;
+  file_name: string;
+  byte_size: number;
+  format: string;
+  width: number;
+  height: number;
+  alpha_channel: boolean;
+  transparent_pixels: boolean | null;
+  sha256: string;
+  candidate_role: string | null;
+  variant_theme: string | null;
+  kind: string;
+  proposed_slot: string | null;
+  group_id: string | null;
+  provenance: { source_id: string | null; source_url: string | null };
+  rights_status: string;
+  status: string;
+  notes: string | null;
+}
+
+export interface ReviewedPolicy {
+  id: number;
+  sha256: string;
+  registered_by: string;
+  document: {
+    artwork: {
+      identity: string;
+      title: string;
+      role: string;
+      provenance: {
+        kind: "owner_confirmed" | "licensed";
+        sourceId: string;
+        sourceUrl: string | null;
+      };
+      variants: Partial<Record<ArtworkTheme, { sha256: string; sourceId: string; slot: string }>>;
+    };
+    slots: Record<string, { role: string; width: number; height: number; fit: string }>;
+  };
+}
+
+export interface ArtworkIngestResult {
+  assetId: number;
+  versionId: number;
+  reused: boolean;
+}
+
+export function getArtworkPolicy(id: number): Promise<ReviewedPolicy> {
+  return requestArtwork<ReviewedPolicy>(`/policies/${validId(id)}`);
+}
+
+export function registerArtworkPolicy(sha256: string): Promise<{ id: number; sha256: string }> {
+  if (!/^[a-f0-9]{64}$/.test(sha256)) throw new Error("Enter a lowercase SHA-256 digest.");
+  return requestArtwork("/policies", "POST", undefined, { sha256 });
+}
+
+export function ingestArtwork(
+  policyId: number,
+  submissions: Partial<Record<ArtworkTheme, { entry: InventoryArtwork; base64: string }>>,
+): Promise<ArtworkIngestResult> {
+  const id = validId(policyId);
+  const controller = new AbortController();
+  // A client timeout leaves the outcome uncertain. Never retry automatically.
+  const timeout = window.setTimeout(() => controller.abort(), 135000);
+  return requestArtwork<ArtworkIngestResult>("/ingest", "POST", controller.signal, {
+    policyId: id,
+    submissions,
+  }).finally(() => window.clearTimeout(timeout));
 }
