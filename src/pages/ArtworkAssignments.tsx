@@ -24,6 +24,7 @@ import {
   validTarget,
 } from "../api/artworkAssignments";
 import { ApiError } from "../api/client";
+import { ArtworkCompositionPreview } from "./ArtworkCompositionPreview";
 
 function targetLabel(type: TargetType) {
   return type[0].toUpperCase() + type.slice(1);
@@ -126,12 +127,23 @@ function AssignmentEditor({
   const [locked, setLocked] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
   const [notice, setNotice] = useState("");
+  const [preview, setPreview] = useState<"draft" | "published" | null>(null);
   const searchGeneration = useRef(0);
   const mutation = useRef(false);
   const numeric = !["avatar", "global"].includes(type);
   const eligible = asset.status !== "retired" && version.status !== "retired";
+  const previewTarget = (
+    numeric ? { type, id: Number(targetId) } : { type, id: targetId }
+  ) as ArtworkTarget;
+  let previewPlacement: Placement | null = null;
+  try {
+    previewPlacement = placementForRole(asset.role, fields);
+  } catch {
+    // Incomplete placement fields cannot be previewed.
+  }
 
   function resetSearch() {
+    setPreview(null);
     searchGeneration.current++;
     setSearching(false);
     setResults(null);
@@ -143,6 +155,7 @@ function AssignmentEditor({
   async function search() {
     if (!numeric || !query.trim()) return;
     if (targetId) resetPlacement();
+    setPreview(null);
     const generation = ++searchGeneration.current;
     setSearching(true);
     setSearchError("");
@@ -287,6 +300,7 @@ function AssignmentEditor({
                     value={query}
                     onChange={(e) => {
                       if (targetId) resetPlacement();
+                      setPreview(null);
                       searchGeneration.current++;
                       setSearching(false);
                       setQuery(e.target.value);
@@ -313,6 +327,7 @@ function AssignmentEditor({
                         value={targetId}
                         onChange={(e) => {
                           if (targetId) resetPlacement();
+                          setPreview(null);
                           setTargetId(e.target.value);
                         }}
                       >
@@ -335,6 +350,7 @@ function AssignmentEditor({
                   value={targetId}
                   onChange={(e) => {
                     if (targetId) resetPlacement();
+                    setPreview(null);
                     setTargetId(e.target.value);
                   }}
                 >
@@ -428,6 +444,42 @@ function AssignmentEditor({
                 />
               </label>
             </details>
+            <div>
+              <button
+                type="button"
+                disabled={!targetId || !validTarget(asset.role, previewTarget) || !previewPlacement}
+                onClick={() => setPreview("draft")}
+              >
+                Preview draft composition
+              </button>{" "}
+              <button
+                type="button"
+                disabled={!targetId || !validTarget(asset.role, previewTarget)}
+                onClick={() => setPreview("published")}
+              >
+                Preview published composition
+              </button>
+              {preview && (
+                <button type="button" onClick={() => setPreview(null)}>
+                  Close composition
+                </button>
+              )}
+            </div>
+            {preview &&
+              targetId &&
+              validTarget(asset.role, previewTarget) &&
+              (preview === "published" || previewPlacement) && (
+                <ArtworkCompositionPreview
+                  key={`${type}:${targetId}:${preview}`}
+                  target={previewTarget}
+                  role={asset.role}
+                  draft={
+                    preview === "draft" && previewPlacement
+                      ? { version, placement: previewPlacement }
+                      : undefined
+                  }
+                />
+              )}
             <button type="submit" disabled={!targetId}>
               Create draft
             </button>

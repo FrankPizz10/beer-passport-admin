@@ -1,0 +1,526 @@
+{
+  "beer_card": {
+    "aspect": null,
+    "height_pt": 96,
+    "narrow_max_width_pt": 320,
+    "calibration": "provisional",
+    "responsive": "content_width",
+    "narrow": "background_only_scene",
+    "text_safe": {
+      "side": "left",
+      "fraction": 0.6
+    },
+    "layers": [
+      {
+        "role": "scene",
+        "fit": "cover",
+        "crop": "focal",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.78,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "surface",
+          "matte": "none"
+        }
+      },
+      {
+        "role": "foreground",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "width_pt": 56,
+          "height_pt": 72,
+          "position": "bottom_left"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "bottom_left",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "beer_detail": {
+    "aspect": {
+      "width": 390,
+      "height": 300
+    },
+    "calibration": "provisional",
+    "responsive": "preserve_aspect",
+    "narrow": "reduce_foreground_before_crop",
+    "layers": [
+      {
+        "role": "scene",
+        "fit": "cover",
+        "crop": "focal",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.78,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      },
+      {
+        "role": "foreground",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "height_fraction": 0.55,
+          "inset_pt": 24,
+          "position": "bottom_left"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "bottom_left",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "collection_card": {
+    "aspect": {
+      "width": 358,
+      "height": 140
+    },
+    "calibration": "provisional",
+    "responsive": "preserve_aspect",
+    "text_safe": {
+      "side": "left"
+    },
+    "layers": [
+      {
+        "role": "scene",
+        "fit": "cover",
+        "crop": "focal",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.78,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "surface",
+          "matte": "none"
+        }
+      },
+      {
+        "role": "stamp",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "width_pt": 64,
+          "height_pt": 64,
+          "position": "right"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "collection_detail": {
+    "aspect": {
+      "width": 390,
+      "height": 220
+    },
+    "calibration": "provisional",
+    "responsive": "preserve_aspect",
+    "layers": [
+      {
+        "role": "scene",
+        "fit": "cover",
+        "crop": "focal",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.78,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      },
+      {
+        "role": "stamp",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "width_pt": 96,
+          "height_pt": 96,
+          "position": "right"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "passport_grid": {
+    "aspect": {
+      "width": 1,
+      "height": 1
+    },
+    "calibration": "provisional",
+    "responsive": "preserve_aspect",
+    "layers": [
+      {
+        "role": "stamp",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "width_pt": 72,
+          "height_pt": 72,
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "passport_detail": {
+    "aspect": {
+      "width": 1,
+      "height": 1
+    },
+    "calibration": "provisional",
+    "responsive": "preserve_aspect",
+    "layers": [
+      {
+        "role": "stamp",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "width_pt": 120,
+          "height_pt": 120,
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "curated_avatar": {
+    "aspect": {
+      "width": 1,
+      "height": 1
+    },
+    "calibration": "approved_geometry",
+    "safe_circle_diameter_fraction": 0.8,
+    "responsive": "preserve_aspect",
+    "layers": [
+      {
+        "role": "avatar",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "circle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "home_hero": {
+    "aspect": {
+      "width": 390,
+      "height": 260
+    },
+    "calibration": "provisional",
+    "responsive": "preserve_aspect",
+    "text_safe": {
+      "side": "left"
+    },
+    "layers": [
+      {
+        "role": "scene",
+        "fit": "cover",
+        "crop": "focal",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.78,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "passport_cover": {
+    "aspect": null,
+    "calibration": "approved_geometry",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "passport",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "app_icon": {
+    "aspect": null,
+    "calibration": "approved_geometry",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "icon",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "app_splash": {
+    "aspect": null,
+    "calibration": "approved_geometry",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "screen_art",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "screen_empty": {
+    "aspect": null,
+    "max_width_pt": 240,
+    "calibration": "provisional",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "screen_art",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "screen_recovery": {
+    "aspect": null,
+    "max_width_pt": 240,
+    "calibration": "provisional",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "screen_art",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "scene_default": {
+    "aspect": null,
+    "calibration": "approved_geometry",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "scene",
+        "fit": "cover",
+        "crop": "focal",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "glassware_default": {
+    "aspect": null,
+    "calibration": "approved_geometry",
+    "responsive": "intrinsic",
+    "layers": [
+      {
+        "role": "foreground",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  },
+  "stamp_default": {
+    "aspect": {
+      "width": 1,
+      "height": 1
+    },
+    "calibration": "approved_geometry",
+    "responsive": "preserve_aspect",
+    "layers": [
+      {
+        "role": "stamp",
+        "fit": "contain",
+        "crop": "none",
+        "shape": "rectangle",
+        "box": {
+          "position": "center"
+        },
+        "placement": {
+          "focal_point": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "foreground_anchor": "center",
+          "foreground_scale": 1,
+          "scrim": "none",
+          "matte": "none"
+        }
+      }
+    ]
+  }
+}

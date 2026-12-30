@@ -209,3 +209,43 @@ export function assignmentLookupTarget(a: ArtworkAssignment): ArtworkTarget {
   }
   return target;
 }
+
+// Historical placement is applied field by field, as in D6B. Invalid or
+// inapplicable values never affect the preview.
+export function readDraftPlacement(value: unknown, role: string): Placement {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const p = value as Record<string, unknown>;
+  const result: Placement = {};
+  const f = p.focal_point as Record<string, unknown> | null;
+  const coordinate = (n: unknown): n is number =>
+    typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
+  if (
+    role === "scene" &&
+    f &&
+    typeof f === "object" &&
+    !Array.isArray(f) &&
+    Object.keys(f).every((k) => k === "x" || k === "y") &&
+    coordinate(f.x) &&
+    coordinate(f.y)
+  )
+    result.focal_point = { x: f.x, y: f.y };
+  if (role === "scene" && (p.scrim === "none" || p.scrim === "surface")) result.scrim = p.scrim;
+  if (role === "glassware") {
+    if (
+      p.foreground_anchor === "bottom_left" ||
+      p.foreground_anchor === "bottom_center" ||
+      p.foreground_anchor === "center"
+    )
+      result.foreground_anchor = p.foreground_anchor;
+    if (
+      typeof p.foreground_scale === "number" &&
+      Number.isFinite(p.foreground_scale) &&
+      p.foreground_scale >= 0.7 &&
+      p.foreground_scale <= 1.3
+    )
+      result.foreground_scale = p.foreground_scale;
+  }
+  if (p.matte === "none" || p.matte === "day_card" || p.matte === "night_card")
+    result.matte = p.matte;
+  return result;
+}

@@ -525,3 +525,36 @@ export async function changeArtworkAssignment(
     window.clearTimeout(timeout);
   }
 }
+
+// This endpoint resolves published pins only. The role validates the target;
+// the response includes all roles for that target.
+export async function getArtworkResolution(
+  target: import("./artworkAssignments").ArtworkTarget,
+  role: string,
+  theme: import("../artwork/composition").Theme,
+  signal?: AbortSignal,
+): Promise<import("../artwork/composition").Resolution> {
+  const query = new URLSearchParams({
+    targetType: target.type,
+    targetId: String(target.id),
+    role,
+    theme,
+  });
+  const result = await requestArtwork<{ artwork: import("../artwork/composition").Resolution }>(
+    `/resolution?${query}`,
+    "GET",
+    signal,
+  );
+  const art = result?.artwork;
+  if (
+    !art ||
+    art.contract_version !== 1 ||
+    art.theme !== theme ||
+    art.composition?.version !== 1 ||
+    !Array.isArray(art.composition.surfaces) ||
+    !art.composition.surfaces.every((s) => typeof s.id === "string" && Array.isArray(s.layers))
+  ) {
+    throw new Error("Unsupported artwork composition response.");
+  }
+  return art;
+}

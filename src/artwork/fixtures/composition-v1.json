@@ -1,0 +1,2267 @@
+{
+  "fixture_version": 1,
+  "examples": [
+    {
+      "name": "beer_direct_night_transparent",
+      "target": {
+        "type": "beer",
+        "id": 1,
+        "styleId": 2,
+        "categoryId": 3
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "night",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": 10,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": "day_for_night",
+          "source": "beer_override",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/10/versions/110/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {
+            "focal_point": {
+              "x": 0.8,
+              "y": 0.4
+            }
+          },
+          "explanation": "beer_override is the winning published assignment. Requested theme is missing; using the same artwork’s sibling variant."
+        },
+        "foreground": {
+          "asset_id": 12,
+          "version": 1,
+          "variant": "transparent",
+          "alpha_channel": true,
+          "variant_fallback": null,
+          "source": "beer_override",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/12/versions/112/derivatives/transparent/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "beer_override is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "beer_card",
+              "aspect": null,
+              "height_pt": 96,
+              "narrow_max_width_pt": 320,
+              "calibration": "provisional",
+              "responsive": "content_width",
+              "narrow": "background_only_scene",
+              "text_safe": {
+                "side": "left",
+                "fraction": 0.6
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.8,
+                      "y": 0.4
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "surface",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": "day_for_night",
+                    "fallback_matte": "day_card",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": 0.85,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 56,
+                    "height_pt": 72,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "transparent",
+                    "alpha_channel": true,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "beer_detail",
+              "aspect": {
+                "width": 390,
+                "height": 300
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "narrow": "reduce_foreground_before_crop",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.8,
+                      "y": 0.4
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": "day_for_night",
+                    "fallback_matte": "day_card",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "height_fraction": 0.55,
+                    "inset_pt": 24,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "transparent",
+                    "alpha_channel": true,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "beer_style_inherited",
+      "target": {
+        "type": "beer",
+        "id": 1,
+        "styleId": 2,
+        "categoryId": 3
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": 20,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "style_default",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/20/versions/120/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "beer_override has no published assignment. style_default is the winning published assignment."
+        },
+        "foreground": {
+          "asset_id": 21,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "category_default",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/21/versions/121/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "beer_override has no published assignment. style_default has no published assignment. category_default is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "beer_card",
+              "aspect": null,
+              "height_pt": 96,
+              "narrow_max_width_pt": 320,
+              "calibration": "provisional",
+              "responsive": "content_width",
+              "narrow": "background_only_scene",
+              "text_safe": {
+                "side": "left",
+                "fraction": 0.6
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "surface",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": 0.85,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 56,
+                    "height_pt": 72,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "beer_detail",
+              "aspect": {
+                "width": 390,
+                "height": 300
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "narrow": "reduce_foreground_before_crop",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "height_fraction": 0.55,
+                    "inset_pt": 24,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "beer_category_global",
+      "target": {
+        "type": "beer",
+        "id": 1,
+        "styleId": 2,
+        "categoryId": 3
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "night",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": 30,
+          "version": 1,
+          "variant": "night",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "category_default",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/30/versions/130/derivatives/night/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "beer_override has no published assignment. style_default has no published assignment. category_default is the winning published assignment."
+        },
+        "foreground": {
+          "asset_id": 31,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": "day_for_night",
+          "source": "global_default",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/31/versions/131/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "beer_override has no published assignment. style_default has no published assignment. category_default has no published assignment. global_default is the winning published assignment. Requested theme is missing; using the same artwork’s sibling variant."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "beer_card",
+              "aspect": null,
+              "height_pt": 96,
+              "narrow_max_width_pt": 320,
+              "calibration": "provisional",
+              "responsive": "content_width",
+              "narrow": "background_only_scene",
+              "text_safe": {
+                "side": "left",
+                "fraction": 0.6
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "surface",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": 0.85,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 56,
+                    "height_pt": 72,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": "day_for_night",
+                    "fallback_matte": "day_card",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "beer_detail",
+              "aspect": {
+                "width": 390,
+                "height": 300
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "narrow": "reduce_foreground_before_crop",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "height_fraction": 0.55,
+                    "inset_pt": 24,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": "day_for_night",
+                    "fallback_matte": "day_card",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "beer_bundled",
+      "target": {
+        "type": "beer",
+        "id": 1,
+        "styleId": 2,
+        "categoryId": 3
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": null,
+          "version": null,
+          "variant": null,
+          "variant_fallback": null,
+          "source": "bundled_fallback",
+          "derivatives": [],
+          "placement": {},
+          "explanation": "beer_override has no published assignment. style_default has no published assignment. category_default has no published assignment. global_default has no published assignment. No usable published assignment; bundled_fallback is selected."
+        },
+        "foreground": {
+          "asset_id": null,
+          "version": null,
+          "variant": null,
+          "variant_fallback": null,
+          "source": "bundled_fallback",
+          "derivatives": [],
+          "placement": {},
+          "explanation": "beer_override has no published assignment. style_default has no published assignment. category_default has no published assignment. global_default has no published assignment. No usable published assignment; bundled_fallback is selected."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "beer_card",
+              "aspect": null,
+              "height_pt": 96,
+              "narrow_max_width_pt": 320,
+              "calibration": "provisional",
+              "responsive": "content_width",
+              "narrow": "background_only_scene",
+              "text_safe": {
+                "side": "left",
+                "fraction": 0.6
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "surface",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": 0.85,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 56,
+                    "height_pt": 72,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "beer_detail",
+              "aspect": {
+                "width": 390,
+                "height": 300
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "narrow": "reduce_foreground_before_crop",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "height_fraction": 0.55,
+                    "inset_pt": 24,
+                    "position": "bottom_left"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "bottom_left",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "collection_designated",
+      "target": {
+        "type": "collection",
+        "id": 7
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "night",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": 40,
+          "version": 1,
+          "variant": "night",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_default",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/40/versions/140/derivatives/night/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "collection_designated has no published assignment. global_default is the winning published assignment."
+        },
+        "stamp": {
+          "asset_id": 41,
+          "version": 1,
+          "variant": "night",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "collection_designated",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/41/versions/141/derivatives/night/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "collection_designated is the winning published assignment.",
+          "stamp_source": "designated",
+          "is_designated": true
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "collection_card",
+              "aspect": {
+                "width": 358,
+                "height": 140
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "text_safe": {
+                "side": "left"
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "surface",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": 0.85,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 64,
+                    "height_pt": 64,
+                    "position": "right"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "designated",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "collection_detail",
+              "aspect": {
+                "width": 390,
+                "height": 220
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 96,
+                    "height_pt": 96,
+                    "position": "right"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "designated",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "passport_grid",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 72,
+                    "height_pt": 72,
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "designated",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "passport_detail",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 120,
+                    "height_pt": 120,
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "designated",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "collection_generic",
+      "target": {
+        "type": "collection",
+        "id": 8
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": null,
+          "version": null,
+          "variant": null,
+          "variant_fallback": null,
+          "source": "bundled_fallback",
+          "derivatives": [],
+          "placement": {},
+          "explanation": "collection_designated has no published assignment. global_default has no published assignment. No usable published assignment; bundled_fallback is selected."
+        },
+        "stamp": {
+          "asset_id": 42,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_default",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/42/versions/142/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "collection_designated has no published assignment. global_default is the winning published assignment.",
+          "stamp_source": "generic_fallback",
+          "is_designated": false
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "collection_card",
+              "aspect": {
+                "width": 358,
+                "height": 140
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "text_safe": {
+                "side": "left"
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "surface",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": 0.85,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 64,
+                    "height_pt": 64,
+                    "position": "right"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "generic_neutral",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "collection_detail",
+              "aspect": {
+                "width": 390,
+                "height": 220
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                },
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 96,
+                    "height_pt": 96,
+                    "position": "right"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "generic_neutral",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "passport_grid",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 72,
+                    "height_pt": 72,
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "generic_neutral",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "passport_detail",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "width_pt": 120,
+                    "height_pt": 120,
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "generic_neutral",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "avatar_curated",
+      "target": {
+        "type": "avatar",
+        "id": "AV-01"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "night",
+        "artwork_revision": "42",
+        "avatar": {
+          "asset_id": 50,
+          "version": 1,
+          "variant": "night",
+          "alpha_channel": true,
+          "variant_fallback": null,
+          "source": "avatar_designated",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/50/versions/150/derivatives/night/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "avatar_designated is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "curated_avatar",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "approved_geometry",
+              "safe_circle_diameter_fraction": 0.8,
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "avatar",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "circle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "night",
+                    "variant": "night",
+                    "alpha_channel": true,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "default_avatar",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "avatar_withdrawn",
+      "target": {
+        "type": "avatar",
+        "id": "AV-01"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "avatar": {
+          "asset_id": null,
+          "version": null,
+          "variant": null,
+          "variant_fallback": null,
+          "source": "bundled_fallback",
+          "derivatives": [],
+          "placement": {},
+          "explanation": "avatar_designated has no published assignment. No usable published assignment; bundled_fallback is selected."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "curated_avatar",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "approved_geometry",
+              "safe_circle_diameter_fraction": 0.8,
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "avatar",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "circle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": null,
+                    "alpha_channel": null,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "default_avatar",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_global.scene.default",
+      "target": {
+        "type": "global",
+        "id": "global.scene.default",
+        "role": "scene"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "scene_default",
+              "aspect": null,
+              "calibration": "approved_geometry",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "lighthouse_scene",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_global.glassware.default",
+      "target": {
+        "type": "global",
+        "id": "global.glassware.default",
+        "role": "glassware"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "foreground": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "glassware_default",
+              "aspect": null,
+              "calibration": "approved_geometry",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "foreground",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "day_card",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "standard_pint",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_global.stamp.generic",
+      "target": {
+        "type": "global",
+        "id": "global.stamp.generic",
+        "role": "collection_stamp"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "stamp": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment.",
+          "stamp_source": "generic_fallback",
+          "is_designated": false
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "stamp_default",
+              "aspect": {
+                "width": 1,
+                "height": 1
+              },
+              "calibration": "approved_geometry",
+              "responsive": "preserve_aspect",
+              "layers": [
+                {
+                  "role": "stamp",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "generic_hop_stamp",
+                    "stamp_treatment": "generic_neutral",
+                    "earned_treatment": "server_confirmed_designated_only"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_home.hero",
+      "target": {
+        "type": "global",
+        "id": "home.hero",
+        "role": "scene"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "scene": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "home_hero",
+              "aspect": {
+                "width": 390,
+                "height": 260
+              },
+              "calibration": "provisional",
+              "responsive": "preserve_aspect",
+              "text_safe": {
+                "side": "left"
+              },
+              "layers": [
+                {
+                  "role": "scene",
+                  "fit": "cover",
+                  "crop": "focal",
+                  "shape": "rectangle",
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.78,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "home_hero",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_passport.cover",
+      "target": {
+        "type": "global",
+        "id": "passport.cover",
+        "role": "passport"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "passport": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "passport_cover",
+              "aspect": null,
+              "calibration": "approved_geometry",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "passport",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "passport_cover",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_app.icon",
+      "target": {
+        "type": "global",
+        "id": "app.icon",
+        "role": "icon"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "icon": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "app_icon",
+              "aspect": null,
+              "calibration": "approved_geometry",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "icon",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "app_icon",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_app.splash",
+      "target": {
+        "type": "global",
+        "id": "app.splash",
+        "role": "screen_art"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "screen_art": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "app_splash",
+              "aspect": null,
+              "calibration": "approved_geometry",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "screen_art",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "app_splash",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_screen.empty_state",
+      "target": {
+        "type": "global",
+        "id": "screen.empty_state",
+        "role": "screen_art"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "screen_art": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "screen_empty",
+              "aspect": null,
+              "max_width_pt": 240,
+              "calibration": "provisional",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "screen_art",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "screen_empty",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "global_screen.recovery",
+      "target": {
+        "type": "global",
+        "id": "screen.recovery",
+        "role": "screen_art"
+      },
+      "artwork": {
+        "contract_version": 1,
+        "theme": "day",
+        "artwork_revision": "42",
+        "screen_art": {
+          "asset_id": 60,
+          "version": 1,
+          "variant": "day",
+          "alpha_channel": false,
+          "variant_fallback": null,
+          "source": "global_slot",
+          "derivatives": [
+            {
+              "slot_class": "fixture",
+              "width": 100,
+              "height": 100,
+              "format": "png",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "fixture://artwork/assets/60/versions/160/derivatives/day/fixture/100/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "placement": {},
+          "explanation": "global_slot is the winning published assignment."
+        },
+        "composition": {
+          "version": 1,
+          "surfaces": [
+            {
+              "id": "screen_recovery",
+              "aspect": null,
+              "max_width_pt": 240,
+              "calibration": "provisional",
+              "responsive": "intrinsic",
+              "layers": [
+                {
+                  "role": "screen_art",
+                  "fit": "contain",
+                  "crop": "none",
+                  "shape": "rectangle",
+                  "box": {
+                    "position": "center"
+                  },
+                  "placement": {
+                    "focal_point": {
+                      "x": 0.5,
+                      "y": 0.5
+                    },
+                    "foreground_anchor": "center",
+                    "foreground_scale": 1,
+                    "scrim": "none",
+                    "matte": "none"
+                  },
+                  "presentation": {
+                    "theme": "day",
+                    "variant": "day",
+                    "alpha_channel": false,
+                    "variant_fallback": null,
+                    "fallback_matte": "none",
+                    "opaque_foreground_matte": "none",
+                    "surface_scrim_opacity": null,
+                    "bundled_key": "screen_recovery",
+                    "stamp_treatment": null,
+                    "earned_treatment": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "geometry": {
+    "cover_right": {
+      "x": 350,
+      "y": 0,
+      "width": 650,
+      "height": 500
+    },
+    "contain_bottom_left": {
+      "x": 0,
+      "y": 0,
+      "width": 36,
+      "height": 72
+    },
+    "detail_foreground_narrow": {
+      "x": 24,
+      "y": 86.76923076923077,
+      "width": 270.7692307692308,
+      "height": 135.3846153846154
+    }
+  }
+}
