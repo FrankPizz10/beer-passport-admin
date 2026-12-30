@@ -14,6 +14,7 @@ import { useArtworkDetail } from "../api/useArtworkDetail";
 import DataTable from "../components/DataTable";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 import { ArtworkPreviews } from "./ArtworkPreviews";
+import { AssignmentCompositionReviews } from "./ArtworkCompositionPreview";
 import { ArtworkLifecycle } from "./ArtworkLifecycle";
 import { ArtworkAssignmentEditor, AssignmentHistory } from "./ArtworkAssignments";
 import { ArtworkPublication } from "./ArtworkPublication";
@@ -280,6 +281,7 @@ function VersionDetail({ id }: { id: number }) {
         <p>No reviewed policy recorded.</p>
       )}
       <ArtworkPreviews version={data} />
+      <AssignmentCompositionReviews version={data} />
       <h2>Variants and derivatives</h2>
       {!data.variants.length && <EmptyState message="No variants recorded." />}
       {data.variants.map((variant) => (
