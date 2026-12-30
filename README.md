@@ -44,3 +44,17 @@ Emulator is unavailable, or if the required Firebase web config is missing.
 The local runner leaves admin write-connection URLs unset, so features that
 require dedicated writer credentials stay disabled. Press Ctrl+C to stop the
 admin client and API; shared Docker services and the Auth Emulator stay up.
+
+## Artwork workspace
+
+The Artwork Library is read-only. Owners and granted admins can browse assets
+and inspect versions, policy digests, provenance, assignments and lifecycle
+history. The canonical server checks access on every request.
+
+Set `REACT_APP_SERVER_URL` at client build time to the canonical server origin
+(for example, `http://localhost:3000` for local development). Use HTTPS outside
+loopback. The Admin Express API remains configured separately through
+`REACT_APP_ADMIN_API_URL`. An absent or invalid server origin in a production
+build disables artwork requests. The server must allow the admin web origin
+and the Firebase Authorization header through CORS. The local launcher points
+artwork reads at the existing shared server on port 3000.
