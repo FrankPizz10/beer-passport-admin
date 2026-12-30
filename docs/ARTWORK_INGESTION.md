@@ -37,3 +37,23 @@ request. Check the library before enabling a manual retry. If a matching
 version exists, inspect it. An empty check cannot prove an earlier request has
 finished. The server performs its own locked reuse and integrity checks.
 The interface never automatically retries ingestion or persists master bytes.
+
+## Lifecycle management
+
+Owners can approve a reviewed draft from its version page, retire or restore
+versions, and retire or restore assets from the detail pages. Granted admins
+can inspect the library and history. The server checks authorization and
+verifies integrity on each applicable request.
+
+Review the affected versions and assignments before confirming. Approval
+supersedes the current approved version where applicable and never publishes.
+Retirement preserves historical references and published pins. Asset
+restoration requires selecting an approved or superseded historical version
+for server verification. Restoring a version preserves a current approval
+when required by the server.
+
+Each action reloads the detail and lifecycle history. After a conflict,
+unavailable storage or a lost response, review the refreshed state before
+confirming another action. A request may still be running after a connection
+failure. If the refresh fails, reload state before taking another action.
+Lifecycle mutations are never automatically retried.
