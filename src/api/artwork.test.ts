@@ -7,7 +7,53 @@ import {
   getArtworkPolicy,
   registerArtworkPolicy,
   ingestArtwork,
+  changeArtworkAsset,
+  changeArtworkVersion,
 } from "./artwork";
+
+test.each([["approve"], ["retire"], ["restore"]] as const)(
+  "posts version %s with an empty body",
+  async (action) => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ revision: "12" }) });
+    await expect(changeArtworkVersion(8, action)).resolves.toEqual({ revision: "12" });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://server.example.test/admin/artwork/versions/8/${action}`,
+      expect.objectContaining({ method: "POST", body: "{}", redirect: "error", cache: "no-store" }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("posts asset retirement and restoration with the selected version only", async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ revision: "13" }) });
+  await changeArtworkAsset(3, "retire");
+  await changeArtworkAsset(3, "restore", 7);
+  expect(fetchMock.mock.calls[0]).toEqual([
+    "https://server.example.test/admin/artwork/assets/3/retire",
+    expect.objectContaining({ method: "POST", body: "{}" }),
+  ]);
+  expect(fetchMock.mock.calls[1]).toEqual([
+    "https://server.example.test/admin/artwork/assets/3/restore",
+    expect.objectContaining({ method: "POST", body: '{"versionId":7}' }),
+  ]);
+  expect(() => changeArtworkAsset(3, "restore")).toThrow("Invalid artwork ID");
+});
+
+test.each([403, 409, 422, 503])("lifecycle status %s is surfaced without retry", async (status) => {
+  fetchMock.mockResolvedValue({ ok: false, status });
+  await expect(changeArtworkVersion(8, "approve")).rejects.toMatchObject({ status });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("invalid or lost mutation responses are never retried", async () => {
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ revision: 12 }) });
+  await expect(changeArtworkVersion(8, "approve")).rejects.toThrow(
+    "Invalid artwork lifecycle response",
+  );
+  fetchMock.mockRejectedValueOnce(new Error("offline"));
+  await expect(changeArtworkAsset(3, "retire")).rejects.toThrow("offline");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
 
 jest.mock("../Firebase/firebase", () => ({ auth: { currentUser: null } }));
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Link, useParams, useOutletContext } from "react-router-dom";
 import {
   ArtworkAsset,
@@ -10,9 +10,11 @@ import {
 } from "../api/artwork";
 import { ApiError } from "../api/client";
 import { useApiData } from "../api/useApiData";
+import { useArtworkDetail } from "../api/useArtworkDetail";
 import DataTable from "../components/DataTable";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 import { ArtworkPreviews } from "./ArtworkPreviews";
+import { ArtworkLifecycle } from "./ArtworkLifecycle";
 
 function ArtworkError({ error, retry }: { error: Error; retry: () => void }) {
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
@@ -181,7 +183,9 @@ function routeId(value: string | undefined): number | null {
 }
 
 function AssetDetail({ id }: { id: number }) {
-  const { data, loading, error, reload } = useApiData(() => getArtworkAsset(id), [id]);
+  const role = useOutletContext<{ role: string } | undefined>()?.role;
+  const load = useCallback(() => getArtworkAsset(id), [id]);
+  const { data, loading, error, reload, refresh } = useArtworkDetail(load);
   if (loading) return <Loading />;
   if (error) return <ArtworkError error={error} retry={reload} />;
   if (!data) return <EmptyState message="Artwork asset unavailable." />;
@@ -192,6 +196,7 @@ function AssetDetail({ id }: { id: number }) {
         Asset #{data.id}: {data.title}
       </h1>
       <AssetIdentity asset={data} />
+      {role === "owner" && <ArtworkLifecycle asset={data} refresh={refresh} />}
       <h2>Versions</h2>
       <DataTable
         rows={data.versions}
@@ -217,10 +222,17 @@ function AssetDetail({ id }: { id: number }) {
 }
 
 function VersionDetail({ id }: { id: number }) {
-  const { data, loading, error, reload } = useApiData(() => getArtworkVersion(id), [id]);
+  const role = useOutletContext<{ role: string } | undefined>()?.role;
+  const load = useCallback(async () => {
+    const version = await getArtworkVersion(id);
+    const asset = role === "owner" ? await getArtworkAsset(version.asset_id) : null;
+    return { version, asset };
+  }, [id, role]);
+  const { data: detail, loading, error, reload, refresh } = useArtworkDetail(load);
   if (loading) return <Loading />;
   if (error) return <ArtworkError error={error} retry={reload} />;
-  if (!data) return <EmptyState message="Artwork version unavailable." />;
+  if (!detail) return <EmptyState message="Artwork version unavailable." />;
+  const data = detail.version;
   return (
     <section>
       <Link to={`/admin/artwork/assets/${data.asset.id}`}>Back to asset</Link>
@@ -229,6 +241,25 @@ function VersionDetail({ id }: { id: number }) {
       </h1>
       <p>Lifecycle status: {data.status}</p>
       <AssetIdentity asset={data.asset} />
+      {role === "owner" && detail.asset && (
+        <>
+          <section>
+            <h2>Asset versions</h2>
+            <ul>
+              {detail.asset.versions.map((v) => (
+                <li key={v.id}>
+                  <Link to={`/admin/artwork/versions/${v.id}`}>
+                    Version {v.version_number} (#{v.id})
+                  </Link>
+                  {" · "}
+                  {v.status}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <ArtworkLifecycle asset={detail.asset} version={data} refresh={refresh} />
+        </>
+      )}
       <h2>Reviewed policy</h2>
       {data.policy ? (
         <dl>

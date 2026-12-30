@@ -153,11 +153,15 @@ async function requestArtwork<T>(
           ? "You do not have access to artwork."
           : response.status === 404
             ? "Artwork not found."
-            : [400, 413, 422].includes(response.status)
-              ? "Artwork request was rejected."
-              : [409, 429].includes(response.status)
-                ? "Artwork service is busy or the request conflicts with current state."
-                : "Artwork service is unavailable.";
+            : response.status === 422
+              ? "Artwork state or integrity verification failed."
+              : [400, 413].includes(response.status)
+                ? "Artwork request was rejected."
+                : response.status === 409
+                  ? "Artwork state conflicts with the request."
+                  : response.status === 429
+                    ? "Artwork service is busy."
+                    : "Artwork service or storage is unavailable.";
     if (method === "POST" && (path === "/policies" || path === "/ingest")) {
       let detail = "";
       try {
@@ -185,6 +189,40 @@ export function getArtworkAsset(id: number): Promise<ArtworkAssetDetail> {
 
 export function getArtworkVersion(id: number): Promise<ArtworkVersionDetail> {
   return requestArtwork<ArtworkVersionDetail>(`/versions/${validId(id)}`);
+}
+
+export type VersionLifecycleAction = "approve" | "retire" | "restore";
+export type AssetLifecycleAction = "retire" | "restore";
+
+async function lifecycleRequest(
+  path: string,
+  body: Record<string, number> = {},
+): Promise<{ revision: string }> {
+  const result = await requestArtwork<{ revision: string }>(path, "POST", undefined, body);
+  if (!result || typeof result.revision !== "string" || !/^\d+$/.test(result.revision)) {
+    throw new Error("Invalid artwork lifecycle response.");
+  }
+  return result;
+}
+
+export function changeArtworkVersion(
+  id: number,
+  action: VersionLifecycleAction,
+): Promise<{ revision: string }> {
+  if (!["approve", "retire", "restore"].includes(action)) throw new Error("Invalid action.");
+  return lifecycleRequest(`/versions/${validId(id)}/${action}`);
+}
+
+export function changeArtworkAsset(
+  id: number,
+  action: AssetLifecycleAction,
+  versionId?: number,
+): Promise<{ revision: string }> {
+  if (action === "restore") {
+    return lifecycleRequest(`/assets/${validId(id)}/restore`, { versionId: validId(versionId!) });
+  }
+  if (action !== "retire" || versionId !== undefined) throw new Error("Invalid action.");
+  return lifecycleRequest(`/assets/${validId(id)}/retire`);
 }
 
 export interface PreviewContext {
