@@ -58,3 +58,13 @@ loopback. The Admin Express API remains configured separately through
 build disables artwork requests. The server must allow the admin web origin
 and the Firebase Authorization header through CORS. The local launcher points
 artwork reads at the existing shared server on port 3000.
+
+Private derivative previews also require `REACT_APP_ARTWORK_STORAGE_ORIGINS`
+at build time. Set it to a comma-separated list of exact trusted signing
+origins, such as the configured S3 bucket's regional origin. For local
+development, use the server's `ARTWORK_STORAGE_SIGNING_ENDPOINT` origin.
+Loopback HTTP is accepted only outside production builds. An absent or invalid
+allowlist disables previews. Storage must allow the admin origin to read PNG
+responses through CORS. The client fetches only version-matched derivative
+paths, keeps image blobs in memory, and discards them on expiry, logout or
+navigation. Refresh requests a new authorization and signed URL.

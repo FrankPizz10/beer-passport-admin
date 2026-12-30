@@ -12,6 +12,7 @@ import { ApiError } from "../api/client";
 import { useApiData } from "../api/useApiData";
 import DataTable from "../components/DataTable";
 import { EmptyState, ErrorState, Loading } from "../components/States";
+import { ArtworkPreviews } from "./ArtworkPreviews";
 
 function ArtworkError({ error, retry }: { error: Error; retry: () => void }) {
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
@@ -235,6 +236,7 @@ function VersionDetail({ id }: { id: number }) {
       ) : (
         <p>No reviewed policy recorded.</p>
       )}
+      <ArtworkPreviews version={data} />
       <h2>Variants and derivatives</h2>
       {!data.variants.length && <EmptyState message="No variants recorded." />}
       {data.variants.map((variant) => (
