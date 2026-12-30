@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { ArtworkAssetPage, ArtworkLibraryPage, ArtworkVersionPage } from "./ArtworkPages";
 import { getArtworkAsset, getArtworkAssets, getArtworkVersion } from "../api/artwork";
 import { ApiError } from "../api/client";
@@ -170,4 +170,43 @@ test("invalid IDs do not call the API and failures can be retried", async () => 
   expect(await screen.findByRole("alert")).toHaveTextContent("Unavailable");
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByText("No versions recorded.")).toBeInTheDocument();
+});
+
+test.each([
+  ["admin", false],
+  ["owner", true],
+] as const)("%s access to publication controls follows the role", async (role, canPublish) => {
+  (getArtworkAsset as jest.Mock).mockResolvedValue({
+    ...asset,
+    role: "scene",
+    versions: [version],
+    assignments: [assignment],
+    lifecycleEvents: [],
+  });
+  (getArtworkVersion as jest.Mock).mockResolvedValue({
+    ...version,
+    status: "approved",
+    asset_id: 3,
+    asset: { ...asset, role: "scene" },
+    policy: null,
+    variants: [],
+    assignments: [{ ...assignment, role: "scene" }],
+    lifecycleEvents: [],
+  });
+  render(
+    <MemoryRouter initialEntries={["/admin/artwork/versions/8"]}>
+      <Routes>
+        <Route element={<Outlet context={{ role }} />}>
+          <Route path="/admin/artwork/versions/:id" element={<ArtworkVersionPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByRole("heading", { name: "Version 2 (#8)" });
+  expect(!!screen.queryByRole("button", { name: /Review publication for assignment #9/ })).toBe(
+    canPublish,
+  );
+  expect(!!screen.queryByRole("button", { name: /Create draft/ })).toBe(canPublish);
+  expect(screen.getByRole("button", { name: "Inspect assignment #9" })).toBeInTheDocument();
+  expect((getArtworkAsset as jest.Mock).mock.calls.length).toBe(canPublish ? 1 : 0);
 });

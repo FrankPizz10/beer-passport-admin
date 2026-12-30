@@ -20,6 +20,15 @@ export interface AssignmentEvent {
 export interface AssignmentDetail extends ArtworkAssignment {
   events: AssignmentEvent[];
 }
+export interface PublishedAssignment {
+  id: number;
+  assetId: number;
+  versionId: number;
+  versionNumber: number;
+  role: string;
+  placement: unknown;
+  assetTitle: string;
+}
 export interface Placement {
   focal_point?: { x: number; y: number };
   foreground_anchor?: "bottom_left" | "bottom_center" | "center";
@@ -118,4 +127,22 @@ export function assignmentTarget(a: ArtworkAssignment): string {
   ];
   const target = targets.find(([, id]) => id !== null && id !== undefined);
   return target ? `${target[0]} ${target[1]}` : "Not recorded";
+}
+
+// A stored assignment must identify exactly one target before it can be reviewed.
+export function assignmentLookupTarget(a: ArtworkAssignment): ArtworkTarget {
+  const candidates = [
+    { type: "beer", id: a.beer_id },
+    { type: "style", id: a.style_id },
+    { type: "category", id: a.category_id },
+    { type: "brewery", id: a.brewery_id },
+    { type: "collection", id: a.collection_id },
+    { type: "avatar", id: a.avatar_id },
+    { type: "global", id: a.global_slot },
+  ].filter((target) => target.id !== null && target.id !== undefined);
+  const target = candidates[0] as ArtworkTarget | undefined;
+  if (candidates.length !== 1 || !target || !validTarget(a.role, target)) {
+    throw new Error("Assignment target or role is invalid.");
+  }
+  return target;
 }

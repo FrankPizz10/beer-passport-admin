@@ -451,47 +451,6 @@ export function ArtworkAssignmentEditor({
           )}
         </>
       )}
-      <p>
-        Publication and replacement require a server lookup of the current published pin for this
-        target and role. That lookup is unavailable.
-      </p>
-    </section>
-  );
-}
-
-export function PublicationAvailability({ items }: { items: ArtworkAssignment[] }) {
-  const [selected, setSelected] = useState<number | null>(null);
-  const drafts = items.filter((a) => a.status === "draft");
-  if (!drafts.length) return null;
-  const proposed = drafts.find((a) => a.id === selected);
-  return (
-    <section aria-label="Publication availability">
-      <h3>Publication</h3>
-      <p>
-        Publication is unavailable until the server supports looking up the current published
-        assignment across assets for each target and role.
-      </p>
-      {drafts.map((draft) => (
-        <button key={draft.id} type="button" onClick={() => setSelected(draft.id)}>
-          Review publication for assignment #{draft.id}
-        </button>
-      ))}
-      {proposed && (
-        <section aria-label="Publication confirmation">
-          <h4>Publication confirmation</h4>
-          <p>Current published pin · Unknown</p>
-          <p>
-            Proposed pin · assignment #{proposed.id} · asset #{proposed.asset_id} · version #
-            {proposed.version_id} · {assignmentTarget(proposed)} · {proposed.role}
-          </p>
-          <button type="button" disabled>
-            Confirm publication
-          </button>
-          <button type="button" onClick={() => setSelected(null)}>
-            Cancel
-          </button>
-        </section>
-      )}
     </section>
   );
 }

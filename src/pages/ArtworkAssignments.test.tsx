@@ -1,10 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import {
-  ArtworkAssignmentEditor,
-  AssignmentHistory,
-  PublicationAvailability,
-} from "./ArtworkAssignments";
+import { ArtworkAssignmentEditor, AssignmentHistory } from "./ArtworkAssignments";
 import { createArtworkAssignment, getArtworkAssignment } from "../api/artwork";
 import { searchArtworkTargets } from "../api/artworkAssignments";
 
@@ -118,7 +114,7 @@ test("failed refresh keeps creation locked until a successful reload", async () 
   expect(createArtworkAssignment).toHaveBeenCalledTimes(1);
 });
 
-test("history loads authoritative events and publication stays unavailable", async () => {
+test("history loads authoritative events", async () => {
   (getArtworkAssignment as jest.Mock).mockResolvedValue({
     ...draft,
     events: [
@@ -136,13 +132,9 @@ test("history loads authoritative events and publication stays unavailable", asy
   render(
     <>
       <AssignmentHistory items={[draft]} />
-      <PublicationAvailability items={[draft]} />
     </>,
   );
   expect(screen.getByText(/Beer 12 · scene · version #8 · draft/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Review publication for assignment #9" }));
-  expect(screen.getByText(/Current published pin · Unknown/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Confirm publication" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Inspect assignment #9" }));
   expect(await screen.findByText(/today · created · owner/)).toBeInTheDocument();
   expect(getArtworkAssignment).toHaveBeenCalledWith(9);
