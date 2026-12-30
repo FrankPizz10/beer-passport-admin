@@ -403,3 +403,32 @@ export function ingestArtwork(
     submissions,
   }).finally(() => window.clearTimeout(timeout));
 }
+
+export function createArtworkAssignment(input: {
+  assetId: number;
+  versionId: number;
+  target: import("./artworkAssignments").ArtworkTarget;
+  placement?: import("./artworkAssignments").Placement;
+  exceptionReason?: string;
+}): Promise<ArtworkAssignment> {
+  // Keep the server as the authority for role compatibility and eligibility.
+  validId(input.assetId);
+  validId(input.versionId);
+  const { target, placement, exceptionReason } = input;
+  if (JSON.stringify(placement ?? {}).length > 8192 || (exceptionReason?.length ?? 0) > 1024) {
+    throw new Error("Assignment metadata exceeds the allowed size.");
+  }
+  return requestArtwork("/assignments", "POST", undefined, {
+    assetId: input.assetId,
+    versionId: input.versionId,
+    target,
+    ...(placement ? { placement } : {}),
+    ...(exceptionReason ? { exceptionReason } : {}),
+  });
+}
+
+export function getArtworkAssignment(
+  id: number,
+): Promise<import("./artworkAssignments").AssignmentDetail> {
+  return requestArtwork(`/assignments/${validId(id)}`);
+}

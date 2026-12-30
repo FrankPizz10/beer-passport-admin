@@ -73,6 +73,19 @@ test("granted admins can inspect but cannot mutate", async () => {
   open("admin", "version");
   expect(await screen.findByText("digest")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /approve|retire|restore/i })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Create draft" })).toBeNull();
+});
+
+test("owners can create drafts from version details", async () => {
+  (getArtworkVersion as jest.Mock).mockResolvedValue({
+    ...version,
+    asset: { ...asset, role: "scene" },
+  });
+  open("owner", "version");
+  expect(
+    await screen.findByRole("heading", { name: "Create draft assignment" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Create draft" })).toBeDisabled();
 });
 
 test("approval confirms consequences, refreshes and displays updated history", async () => {
