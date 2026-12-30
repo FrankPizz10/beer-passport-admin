@@ -1,0 +1,89 @@
+{
+  "client": [
+    {
+      "package": "domutils",
+      "id": "GHSA-42h4-gpjh-8xhf",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA SVG and build-time HTML processing through SVGR or pretty-error. Update with the build toolchain."
+    },
+    {
+      "package": "domutils",
+      "id": "GHSA-67qx-9g9r-35qr",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA SVG and build-time HTML processing through SVGR or pretty-error. Update with the build toolchain."
+    },
+    {
+      "package": "html-minifier-terser",
+      "id": "GHSA-8hjf-fpv2-qp3w",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA HTML build minification processes repository-controlled templates. Update the build toolchain."
+    },
+    {
+      "package": "html-minifier-terser",
+      "id": "GHSA-fqqw-8w82-9whr",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA HTML build minification processes repository-controlled templates. Update the build toolchain."
+    },
+    {
+      "package": "nth-check",
+      "id": "GHSA-rp65-9cf3-cjxr",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA SVG processing through SVGR and SVGO. Update the build toolchain."
+    },
+    {
+      "package": "postcss",
+      "id": "GHSA-6g55-p6wh-862q",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA CSS and source map processing through resolve-url-loader. Update the build toolchain and loader."
+    },
+    {
+      "package": "postcss",
+      "id": "GHSA-r28c-9q8g-f849",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA CSS and source map processing through resolve-url-loader. Update the build toolchain and loader."
+    },
+    {
+      "package": "react-router",
+      "id": "GHSA-x8j4-g9rr-8j87",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "Browser routing and matchPath process URL paths. Version 6 has no patched release for this advisory. Evaluate v7 separately."
+    },
+    {
+      "package": "serialize-javascript",
+      "id": "GHSA-5c6j-r48x-rmvq",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA minification and Workbox build plugins. Update the build toolchain and plugins."
+    },
+    {
+      "package": "svgo",
+      "id": "GHSA-2p49-hgcm-8545",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA SVG optimization through SVGR and PostCSS. Update the build toolchain."
+    },
+    {
+      "package": "svgo",
+      "id": "GHSA-w27v-7q3p-w38r",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA SVG optimization through SVGR and PostCSS. Update the build toolchain."
+    },
+    {
+      "package": "webpack-dev-middleware",
+      "id": "GHSA-g84c-rxfj-3j2c",
+      "severity": "high",
+      "expires": "2027-03-31",
+      "reason": "CRA development server request handling. Do not expose the development server publicly. Update the build toolchain."
+    }
+  ],
+  "api": []
+}

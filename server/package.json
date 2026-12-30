@@ -10,7 +10,8 @@
     "dev": "ts-node --transpile-only src/index.ts",
     "test": "jest",
     "seed": "ts-node --transpile-only scripts/seed-local.ts",
-    "prisma:generate": "prisma generate"
+    "prisma:generate": "prisma generate",
+    "audit:security": "node ../scripts/security-audit.cjs api"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

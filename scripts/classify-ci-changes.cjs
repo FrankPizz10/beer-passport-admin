@@ -1,7 +1,7 @@
 // Unknown paths run backend checks; shared CI configuration runs both.
 const { execFileSync } = require('child_process');
 const isFrontend = p => /^(src\/|public\/|package\.json$|package-lock\.json$|tsconfig\.json$|\.env\.example$|\.nvmrc$|netlify\.toml$)/.test(p);
-const isShared = p => /^(\.github\/workflows\/|scripts\/classify-ci-changes\.cjs$)/.test(p);
+const isShared = p => /^(\.github\/workflows\/|scripts\/classify-ci-changes\.cjs$|scripts\/security-audit)/.test(p);
 function classify(base, head) {
   const names = execFileSync('git', ['diff', '--name-only', '-z', base, head], { encoding: 'utf8' }).split('\0').filter(Boolean);
   return { frontend: names.some(p => isFrontend(p) || isShared(p)), backend: names.some(p => !isFrontend(p) || isShared(p)) };

@@ -10,13 +10,12 @@
     "@types/node": "^26.0.0",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
-    "firebase": "^10.1.0",
-    "googleapis": "^133.0.0",
+    "firebase": "^13.5.1",
     "react": "^18.2.0",
     "react-chartjs-2": "^5.2.0",
     "react-countup": "^6.5.3",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.14.2",
+    "react-router-dom": "^6.30.6",
     "react-scripts": "5.0.1",
     "typescript": "^4.9.5",
     "web-vitals": "^2.1.4"
@@ -39,7 +38,8 @@
     "server:start": "npm --prefix server start",
     "server:test": "npm --prefix server test",
     "server:build": "npm --prefix server run build",
-    "deploy": "npm run build && aws s3 sync ./build s3://beerpassportadmin --delete && aws cloudfront create-invalidation --distribution-id E2PPA2RPT75J9Q --paths \"/*\""
+    "deploy": "npm run build && aws s3 sync ./build s3://beerpassportadmin --delete && aws cloudfront create-invalidation --distribution-id E2PPA2RPT75J9Q --paths \"/*\"",
+    "audit:security": "node scripts/security-audit.cjs client"
   },
   "eslintConfig": {
     "extends": [
@@ -61,5 +61,8 @@
   },
   "engines": {
     "node": "26.x"
+  },
+  "overrides": {
+    "websocket-driver": "^0.8.3"
   }
 }
