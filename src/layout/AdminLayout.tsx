@@ -30,6 +30,7 @@ const CRUMB_LABELS: Record<string, string> = {
   users: "Users",
   analytics: "Analytics",
   artwork: "Artwork",
+  ingest: "Ingest",
   assets: "Assets",
   versions: "Versions",
   admin: "Admin Accounts",
@@ -271,7 +272,7 @@ const AdminLayout: React.FC = () => {
             );
           })()}
           <ErrorBoundary resetKey={location.pathname}>
-            <Outlet />
+            <Outlet context={{ role }} />
           </ErrorBoundary>
         </main>
       </div>

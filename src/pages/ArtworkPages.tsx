@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useOutletContext } from "react-router-dom";
 import {
   ArtworkAsset,
   ArtworkAssignment,
@@ -45,6 +45,7 @@ function AssetTable({ assets }: { assets: ArtworkAsset[] }) {
 }
 
 export function ArtworkLibraryPage() {
+  const role = useOutletContext<{ role: string } | undefined>()?.role;
   // The server returns the last ID of each page as the next cursor.
   const [cursors, setCursors] = useState<number[]>([]);
   const cursor = cursors[cursors.length - 1];
@@ -52,6 +53,9 @@ export function ArtworkLibraryPage() {
   return (
     <section>
       <h1>Artwork Library</h1>
+      {role === "owner" && (
+        <Link to="/admin/artwork/ingest">Register policy or ingest artwork</Link>
+      )}
       <p>Browse managed artwork and its review history.</p>
       {loading ? (
         <Loading />
