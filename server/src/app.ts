@@ -30,9 +30,13 @@ import { AnalyticsDataClient, createGa4AnalyticsClient, readGa4ClientConfig } fr
 import { getDefaultPresigner, PresignGetUrl } from './imageStorage';
 import { sendError, notFound } from './errors';
 import { installRequestLogging } from './observability';
+import { getAgentSnapshotPrisma } from './agentSnapshotDb';
+import { AgentReaderAuth, createAgentSnapshotRouter } from './routes/agentSnapshot';
 
 export type AppDeps = {
   prisma?: any;
+  agentSnapshotClient?: any;
+  agentReaderAuth?: AgentReaderAuth;
   writePrisma?: any;
   discoveryWritePrisma?: any;
   verifyIdToken?: (token: string) => Promise<any>;
@@ -105,6 +109,16 @@ export const createApp = (deps: AppDeps = {}) => {
     deps.discoveryWritePrisma !== undefined
       ? deps.discoveryWritePrisma
       : getDiscoveryWritePrisma();
+
+  // Separate identity allowlist and database connection. This router never
+  // inherits Admin grants and never mounts a write handler.
+  app.use('/agent-api/v1', createAgentSnapshotRouter(
+    deps.agentSnapshotClient !== undefined ? deps.agentSnapshotClient : getAgentSnapshotPrisma(),
+    deps.agentReaderAuth || {
+      uids: (process.env.AGENT_READER_UIDS || '').split(',').map(s => s.trim()).filter(Boolean),
+      verify: token => getAuthVerifier().verifyIdToken(token),
+    },
+  ));
 
   const api = express.Router();
   api.use(authMiddleware);

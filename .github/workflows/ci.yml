@@ -121,6 +121,10 @@ jobs:
         working-directory: .
         run: sh server/scripts/test-discovery-review-postgres.sh
 
+      - name: Agent snapshot PostgreSQL read-only isolation
+        working-directory: .
+        run: sh server/scripts/test-agent-snapshot-postgres.sh
+
       - name: Admin access PostgreSQL isolation and rollback
         working-directory: .
         run: sh server/scripts/test-admin-access-postgres.sh
