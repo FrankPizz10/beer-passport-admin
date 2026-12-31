@@ -18,7 +18,12 @@ reader="postgresql://beerpassport_agent_reader:disposable-test@127.0.0.1:$port/p
 DATABASE_URL="$owner" server/node_modules/.bin/prisma db push --schema server/prisma/schema.prisma --skip-generate >/dev/null
 psql() { docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
 psql -q < server/test/fixtures/agent-snapshot/seed.sql
-psql -q < server/db/agent-reader-role.sql
+# The bootstrap includes the view with a relative psql include.
+docker cp server/db/agent-reader-role.sql "$container:/tmp/agent-reader-role.sql"
+docker cp server/db/agent-catalog-artwork-view.sql "$container:/tmp/agent-catalog-artwork-view.sql"
+psql -q -f /tmp/agent-reader-role.sql
+# Replacing the view must preserve the existing reader's SELECT grant.
+psql -q -f /tmp/agent-catalog-artwork-view.sql
 psql -q -c "ALTER ROLE beerpassport_agent_reader PASSWORD 'disposable-test'"
 RUN_AGENT_SNAPSHOT_DB_TESTS=1 AGENT_TEST_OWNER_URL="$owner" AGENT_TEST_READER_URL="$reader" \
   npm --prefix server test -- --runInBand test/agentSnapshot.integration.test.ts

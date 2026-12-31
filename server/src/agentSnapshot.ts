@@ -6,7 +6,7 @@ import { parseReviewIntent } from './discoveryReviewIntent';
 import { projectIdentityEvidence, ReviewedAliasSection } from './agentIdentityEvidence';
 
 export const AGENT_SNAPSHOT_VERSION = 'agent-catalog-snapshot/1';
-export const ARTWORK_POLICY_VERSION = 'catalog-artwork-resolution/1';
+export const ARTWORK_POLICY_VERSION = 'catalog-artwork-resolution/2';
 const MAX_ROWS = 100000;
 
 export type AgentSnapshotScope = { batchIds: number[]; artwork: boolean };
@@ -139,7 +139,8 @@ export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope,
       const rows: any[] = await tx.$queryRaw`
         SELECT id, role, beer_id, brewery_id, style_id, category_id, global_slot,
           asset_id, version_id, status, version_number, version_status, asset_status,
-          variant_id, variant, alpha_channel, has_usable_derivative
+          variant_id, variant, alpha_channel, has_usable_derivative,
+          foreground_preference, foreground_anchor, foreground_scale
         FROM public.agent_catalog_artwork ORDER BY id, variant_id LIMIT ${MAX_ROWS + 1}`;
       if (rows.length > MAX_ROWS) throw new AgentSnapshotError('scope_too_large');
       const pins = new Map<number, any>();
@@ -150,6 +151,11 @@ export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope,
             id: r.id, role: r.role, beer_id: r.beer_id, brewery_id: r.brewery_id,
             style_id: r.style_id, category_id: r.category_id, global_slot: r.global_slot,
             asset_id: r.asset_id, version_id: r.version_id, status: r.status,
+            placement: {
+              ...(r.foreground_preference != null ? { foreground_preference: r.foreground_preference } : {}),
+              ...(r.foreground_anchor != null ? { foreground_anchor: r.foreground_anchor } : {}),
+              ...(r.foreground_scale != null ? { foreground_scale: r.foreground_scale } : {}),
+            },
             version: { number: r.version_number, status: r.version_status,
               asset_status: r.asset_status, variants: [] },
           };

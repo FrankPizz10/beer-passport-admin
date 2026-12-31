@@ -49,6 +49,15 @@ INSERT INTO artwork_assignments (id, role, beer_id, style_id, category_id, globa
          (3, 'glassware', NULL, NULL, NULL, 'global.glassware.default', 3, 3, 'published'),
          (4, 'scene', NULL, 1, NULL, NULL, 2, 2, 'withdrawn'),
          (5, 'scene', NULL, NULL, 2, NULL, 1, 1, 'published');
+UPDATE artwork_assignments SET placement =
+  '{"foreground_preference":{"anchor":"bottom_right","height_fraction":0.6,"inset_x_fraction":0.08,"inset_y_fraction":0.06},"internal_marker":"private-fixture-uid"}'
+  WHERE id = 2;
+UPDATE artwork_assignments SET placement =
+  '{"foreground_anchor":"bottom_left","foreground_scale":1.2,"foreground_preference":{"anchor":"bottom_left"},"internal_marker":"private-fixture-uid"}'
+  WHERE id = 3;
+UPDATE artwork_assignments SET placement =
+  '{"foreground_preference":{"anchor":"bottom_left","height_fraction":0.9,"inset_x_fraction":0.08,"inset_y_fraction":0.06}}'
+  WHERE id = 5;
 UPDATE discovery_candidates SET review_status = 'imported', matched_beer_id = 2 WHERE id = 2;
 INSERT INTO discovery_import_manifests (id, batch_id, manifest, sha256, record_count, catalog_fingerprint, status)
   VALUES ('other-manifest', 2, '{}', 'other-hash', 1, '{}', 'imported');

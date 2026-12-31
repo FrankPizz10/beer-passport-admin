@@ -41,7 +41,7 @@ rather than returning a partial snapshot. The response is not cacheable.
 | manifests, mappings | Selected-batch manifests plus all imported manifests and their import ID assignments. An invalid report has `valid: false` and no assignments |
 | identity_evidence | Bounded explicit producer claims and origin signals, reviewed source-scoped aliases, imported source mappings, and per-section coverage |
 | artwork | Null unless requested, otherwise catalog and supported global-slot assignments, including status, target IDs, asset/version IDs, version number and status, asset status and variants |
-| artwork_policy_version | Null unless requested, otherwise `catalog-artwork-resolution/1` |
+| artwork_policy_version | Null unless requested, otherwise `catalog-artwork-resolution/2` |
 | sha256 | SHA-256 of canonical JSON of all other response fields, with recursively sorted object keys and preserved array order |
 
 Artwork includes `global.scene.default` and `global.glassware.default` via
@@ -53,6 +53,16 @@ resolution. Existing published pins remain eligible when their asset or
 version is retired, matching the Server resolver. Try the requested theme,
 then transparent for glassware, then the sibling theme, before advancing to
 the next inheritance level. A missing usable variant skips the pin.
+
+Each pin includes a role-filtered `placement`. Scene pins may carry
+`foreground_preference` with an anchor of bottom_left, bottom_center or
+bottom_right, height in [0.3, 0.8], and x/y insets in [0, 0.2]. Glassware
+pins may carry `foreground_anchor` (also allowing center) and
+`foreground_scale` in [0.7, 1.3]. Invalid fields are omitted independently,
+matching Server #98. Missing preferences leave the legacy layout in effect.
+Only beer detail uses scene preferences. Glassware anchor and scale override
+the respective scene fields independently while scene insets remain effective.
+Placement is included in the snapshot digest.
 
 Catalog and prior imports are global. Other staged data is limited to the
 requested batches, except pair edges and decision history touching those
@@ -91,7 +101,12 @@ Errors return `{error: code}`. Codes include `unauthenticated` (401),
 Run `sh server/scripts/test-agent-snapshot-postgres.sh` from the repository
 root with Docker available. It creates and removes its own PostgreSQL container,
 applies the schema and reader-role bootstrap there, and uses synthetic data.
-The SQL bootstrap creates the metadata-only `agent_catalog_artwork` view and
+The SQL bootstrap installs the metadata-only `agent_catalog_artwork` view and
 a new role without a password. It fails if the role or view already exists.
 The reader has no direct access to artwork storage columns. Provisioning any real role, credentials or environment requires
 separate authorization. The bootstrap does not change existing Admin roles.
+
+For an existing authorized reader setup, the operator can review
+`server/db/agent-catalog-artwork-view.sql` as a separate schema update.
+Replacing the view retains its existing SELECT grant. No update is run by
+the application or by this PR.

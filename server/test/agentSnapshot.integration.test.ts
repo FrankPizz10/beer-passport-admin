@@ -61,7 +61,7 @@ run('agent snapshot in disposable PostgreSQL', () => {
 
   it('explains global inheritance, withdrawn pins and missing or unusable variants', async () => {
     const result = await readAgentSnapshot(reader, { batchIds: [], artwork: true });
-    expect(result.artwork_policy_version).toBe('catalog-artwork-resolution/1');
+    expect(result.artwork_policy_version).toBe('catalog-artwork-resolution/2');
     expect(result.artwork.find((p: any) => p.id === 1).version.variants[0].has_usable_derivative).toBe(false);
     expect(result.artwork.find((p: any) => p.id === 4).status).toBe('withdrawn');
     expect(resolve(result.artwork, 'scene', 'day')).toEqual({ id: 2, variant: 'day' });
@@ -86,6 +86,56 @@ run('agent snapshot in disposable PostgreSQL', () => {
     expect((await readAgentSnapshot(reader, scope)).sha256).toBe(before.sha256);
   });
 
+  it('projects only valid role-specific placement and keeps missing preferences absent', async () => {
+    const result = await readAgentSnapshot(reader, { batchIds: [], artwork: true });
+    const pin = (id: number) => result.artwork.find((p: any) => p.id === id);
+    expect(pin(2).placement).toEqual({ foreground_preference: {
+      anchor: 'bottom_right', height_fraction: 0.6, inset_x_fraction: 0.08, inset_y_fraction: 0.06,
+    } });
+    expect(pin(3).placement).toEqual({ foreground_anchor: 'bottom_left', foreground_scale: 1.2 });
+    expect(pin(4).placement).toEqual({});
+    expect(pin(5).placement).toEqual({});
+    expect(JSON.stringify(result)).not.toContain('internal_marker');
+  });
+
+  it('rejects malformed placement fields independently and hashes effective changes', async () => {
+    const scope = { batchIds: [], artwork: true };
+    const original = await owner.artwork_assignments.findMany({
+      where: { id: { in: [2, 3] } }, select: { id: true, placement: true },
+    });
+    const before = await readAgentSnapshot(reader, scope);
+    const preference = { anchor: 'bottom_right', height_fraction: 0.6, inset_x_fraction: 0.08, inset_y_fraction: 0.06 };
+    try {
+      for (const invalid of [null, [], {}, { ...preference, anchor: 'center' },
+        { ...preference, height_fraction: 0.81 }, { ...preference, inset_x_fraction: -0.01 },
+        { ...preference, inset_y_fraction: '0.06' }, { ...preference, extra: 'private-fixture-uid' }]) {
+        await owner.artwork_assignments.update({ where: { id: 2 }, data: { placement: { foreground_preference: invalid } } });
+        const snapshot = await readAgentSnapshot(reader, scope);
+        expect(snapshot.artwork.find((p: any) => p.id === 2).placement).toEqual({});
+      }
+      await owner.artwork_assignments.update({ where: { id: 3 }, data: {
+        placement: { foreground_anchor: 'bottom_right', foreground_scale: 2 },
+      } });
+      const partial = await readAgentSnapshot(reader, scope);
+      expect(partial.artwork.find((p: any) => p.id === 3).placement).toEqual({ foreground_anchor: 'bottom_right' });
+      expect(partial.sha256).not.toBe(before.sha256);
+      await owner.artwork_assignments.update({ where: { id: 3 }, data: { placement: original.find(r => r.id === 3)!.placement as any } });
+      const beforeScene = await readAgentSnapshot(reader, scope);
+      await owner.artwork_assignments.update({ where: { id: 2 }, data: {
+        placement: { foreground_preference: { ...preference, height_fraction: 0.5 } },
+      } });
+      const changed = await readAgentSnapshot(reader, scope);
+      expect(changed.sha256).not.toBe(before.sha256);
+      expect(changed.sha256).not.toBe(beforeScene.sha256);
+      expect(changed.artwork.find((p: any) => p.id === 2).placement.foreground_preference.height_fraction).toBe(0.5);
+    } finally {
+      for (const row of original) await owner.artwork_assignments.update({
+        where: { id: row.id }, data: { placement: row.placement as any },
+      });
+    }
+    expect((await readAgentSnapshot(reader, scope)).sha256).toBe(before.sha256);
+  });
+
   it('rejects an owner connection and unknown batches', async () => {
     await expect(readAgentSnapshot(owner, { batchIds: [1], artwork: false })).rejects.toThrow('reader_unavailable');
     await expect(readAgentSnapshot(reader, { batchIds: [99], artwork: false })).rejects.toThrow('scope_not_found');
@@ -93,6 +143,7 @@ run('agent snapshot in disposable PostgreSQL', () => {
 
   it('cannot read private tables or write even with a read-write transaction', async () => {
     await expect(reader.$queryRaw`SELECT * FROM users`).rejects.toThrow();
+    await expect(reader.$queryRaw`SELECT placement FROM artwork_assignments`).rejects.toThrow();
     await expect(reader.$transaction(async tx => {
       await tx.$executeRawUnsafe('SET TRANSACTION READ WRITE');
       await tx.$executeRawUnsafe("UPDATE beers SET name = 'changed' WHERE id = 1");
