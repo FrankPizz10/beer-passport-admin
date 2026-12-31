@@ -5,13 +5,14 @@ server_dir="$(cd "$(dirname "$0")/.." && pwd)"
 canonical_schema="${CANONICAL_SCHEMA:-/private/tmp/bp-server-recovery/prisma/schema.prisma}"
 source_file="${STAGED_CANDIDATES:-/Users/fpizz/Downloads/candidates-us.json}"
 scratch="$(mktemp -d /private/tmp/bp-review-test.XXXXXX)"
-container="bp-review-test-$$"
-cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$scratch"; }
+container=""
+cleanup() { [ -z "$container" ] || docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$scratch"; }
 trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 test -f "$canonical_schema"
 test -f "$source_file"
-docker run -d --name "$container" --network bridge -e POSTGRES_PASSWORD=disposable-test \
-  -e POSTGRES_DB=discovery_test -p 127.0.0.1::5432 postgres:16 >/dev/null
+container=$(docker run -d --rm --network bridge -e POSTGRES_PASSWORD=disposable-test \
+  -e POSTGRES_DB=discovery_test -p 127.0.0.1::5432 postgres:16)
 for _ in $(seq 1 60); do
   if docker exec "$container" pg_isready -U postgres -d discovery_test >/dev/null 2>&1; then break; fi
   sleep 1

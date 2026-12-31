@@ -1,10 +1,11 @@
 #!/bin/sh
 # All connections below target a newly created, disposable container.
 set -eu
-container="bp-agent-snapshot-test-$$"
-cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; }
-trap cleanup EXIT HUP INT TERM
-docker run -d --rm --name "$container" -e POSTGRES_PASSWORD=disposable-test -p 127.0.0.1::5432 postgres:16-alpine >/dev/null
+container=""
+cleanup() { [ -z "$container" ] || docker rm -f "$container" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+container=$(docker run -d --rm -e POSTGRES_PASSWORD=disposable-test -p 127.0.0.1::5432 postgres:16-alpine)
 attempt=0
 until docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do
   attempt=$((attempt + 1)); [ "$attempt" -lt 30 ] || { echo 'Postgres did not start' >&2; exit 1; }

@@ -6,20 +6,21 @@ set -eu
 
 REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 SERVER_DIR="$REPO_DIR/server"
-container="bp-discovery-review-$$"
+container=""
 scratch="$(mktemp -d)"
 database="discovery_review"
 password="disposable-test"
 
 cleanup() {
-  docker rm -f "$container" >/dev/null 2>&1 || true
+  [ -z "$container" ] || docker rm -f "$container" >/dev/null 2>&1 || true
   rm -rf "$scratch"
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
-docker run -d --rm --name "$container" \
+container=$(docker run -d --rm \
   -e POSTGRES_PASSWORD="$password" \
-  -p 127.0.0.1::5432 postgres:16-alpine >/dev/null
+  -p 127.0.0.1::5432 postgres:16-alpine)
 
 attempt=0
 until docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do
