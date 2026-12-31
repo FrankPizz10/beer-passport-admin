@@ -24,6 +24,15 @@ run('agent snapshot in disposable PostgreSQL', () => {
     expect(result.imported_candidates.map((c: any) => c.id)).toEqual([2]);
     expect(result.mappings[0].assignments).toEqual([{ candidate_id: 1, beer_id: 1, brewery_id: 1 }]);
     expect(result.mappings[1].assignments).toEqual([{ candidate_id: 2, beer_id: 2, brewery_id: 2 }]);
+    expect(result.identity_evidence.producer_evidence[0]).toMatchObject({
+      candidate_id: 1, verified: false,
+      claims: [{ field: 'producer_city', value: 'Test City' }, { field: 'producer_country', value: 'US' }],
+      origin_evidence: [{ signal: 'manufacturing', value: 'US' }],
+    });
+    expect(result.identity_evidence.reviewed_aliases).toEqual([]);
+    expect(result.identity_evidence.coverage.reviewed_aliases.status).toBe('unavailable');
+    expect(result.identity_evidence.coverage.staging.status).toBe('partial');
+    expect(result.identity_evidence.source_mappings.map((m: { beer_id: number }) => m.beer_id)).toEqual([1, 2, 2]);
     expect(result.artwork).toHaveLength(5);
     expect(JSON.stringify(result)).not.toMatch(/private-fixture-uid|secret-fixture/);
     expect((await readAgentSnapshot(reader, { batchIds: [1], artwork: true })).sha256).toBe(result.sha256);

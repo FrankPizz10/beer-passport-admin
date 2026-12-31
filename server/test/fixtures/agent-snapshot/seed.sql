@@ -11,8 +11,9 @@ INSERT INTO discovery_batches (id, slug, source, manifest, bundle_sha256, candid
          (2, 'test-two', 'fixture', '{}', 'bundle-two', 'candidates-two', 1);
 INSERT INTO discovery_candidates (id, batch_id, candidate_key, payload, name, brewery_name,
   source, source_record_id, normalized_name)
-  VALUES (1, 1, 'one', '{"private":"secret-fixture"}', 'Synthetic Beer', 'Synthetic Brewery', 'fixture', 'one', 'synthetic beer'),
+  VALUES (1, 1, 'one', '{"private":"secret-fixture","producer_city":"Test City","producer_country":"US"}', 'Synthetic Beer', 'Synthetic Brewery', 'fixture', 'one', 'synthetic beer'),
          (2, 2, 'two', '{}', 'Rival Beer', 'Synthetic Brewery', 'fixture', 'two', 'rival beer');
+UPDATE discovery_candidates SET origin_evidence = '[{"signal":"manufacturing","value":"US","private":"secret-fixture"}]' WHERE id = 1;
 INSERT INTO discovery_candidate_pairs (id, batch_id, candidate_id, candidate_id_b, external_ref)
   VALUES (1, 2, 2, 1, NULL), (2, 1, 1, NULL, 'fixture:external');
 INSERT INTO discovery_decisions (id, candidate_id, pair_id, decision, decided_by_uid)

@@ -3,6 +3,7 @@
 import { Prisma } from '@prisma/client';
 import { canonicalStringify, payloadSha256, sha256Hex } from './discoveryManifestCore';
 import { parseReviewIntent } from './discoveryReviewIntent';
+import { projectIdentityEvidence, ReviewedAliasSection } from './agentIdentityEvidence';
 
 export const AGENT_SNAPSHOT_VERSION = 'agent-catalog-snapshot/1';
 export const ARTWORK_POLICY_VERSION = 'catalog-artwork-resolution/1';
@@ -46,7 +47,8 @@ const importMappings = (note: unknown, manifest: any, candidateIds: Set<number>)
   } catch { return { valid: false, assignments: [] }; }
 };
 
-export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope) => {
+export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope,
+  reviewedAliasSource: ReviewedAliasSection | null = null) => {
   return client.$transaction(async (tx: any) => {
     // The dedicated login must be read-only at the PostgreSQL level. Never
     // fall back to the Admin viewer or any writer connection.
@@ -79,10 +81,12 @@ export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope) 
     const candidateRows = await bounded(tx.discovery_candidates, {
       id: true, batch_id: true, candidate_key: true, payload: true, name: true, brewery_name: true,
       style: true, abv: true, ibu: true, barcode: true, description: true, source: true,
-      source_record_id: true, origin_bucket: true, review_status: true, hold_reason: true,
+      source_record_id: true, origin_bucket: true, origin_evidence: true, review_status: true, hold_reason: true,
       dedupe_outcome: true, matched_beer_id: true, duplicate_of_candidate_id: true,
     }, batchWhere);
-    const candidates = candidateRows.map(({ payload, ...row }: any) => ({ ...row, payload_sha256: payloadSha256(payload) }));
+    const candidates = candidateRows.map(({ payload, origin_evidence, ...row }: any) => ({
+      ...row, payload_sha256: payloadSha256(payload),
+    }));
     // Prior imports are global even when the review scope contains only one batch.
     const importedRows = await bounded(tx.discovery_candidates, {
       id: true, batch_id: true, candidate_key: true, source: true, source_record_id: true,
@@ -118,6 +122,16 @@ export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope) 
     const mappings = events.map((e: any) => ({
       event_id: e.id, manifest_id: e.manifest_id, ...importMappings(e.note, manifestById.get(e.manifest_id), candidateIds),
     }));
+    let identity_evidence: ReturnType<typeof projectIdentityEvidence>;
+    try {
+      identity_evidence = projectIdentityEvidence(
+        candidateRows.map((c: any, i: number) => ({ ...c, payload_sha256: candidates[i].payload_sha256 })),
+        imported_candidates, mappings, new Set(breweries.map((b: any) => b.id)), reviewedAliasSource,
+      );
+    } catch (e) {
+      if (e instanceof Error && e.message === 'scope_too_large') throw new AgentSnapshotError('scope_too_large');
+      throw e;
+    }
     let artwork = null;
     if (scope.artwork) {
       // The database view checks canonical derivative keys without exposing
@@ -149,7 +163,8 @@ export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope) 
       artwork = [...pins.values()];
     }
     const data = { version: AGENT_SNAPSHOT_VERSION, scope, beers, breweries, styles, categories,
-      batches, candidates, imported_candidates, decisions, intents, pairs, manifests, mappings, artwork, artwork_policy_version: scope.artwork ? ARTWORK_POLICY_VERSION : null };
+      batches, candidates, imported_candidates, decisions, intents, pairs, manifests, mappings, identity_evidence,
+      artwork, artwork_policy_version: scope.artwork ? ARTWORK_POLICY_VERSION : null };
     // Normalize Prisma Date values to the same ISO strings sent over HTTP.
     const wireData = JSON.parse(JSON.stringify(data));
     return { ...wireData, sha256: sha256Hex(canonicalStringify(wireData)) };

@@ -39,6 +39,7 @@ rather than returning a partial snapshot. The response is not cacheable.
 | pairs | Both candidate IDs and external references, including edges touching the selected batches |
 | imported_candidates | Global imported candidate IDs, batch IDs, source references, payload hashes and matched beer IDs |
 | manifests, mappings | Selected-batch manifests plus all imported manifests and their import ID assignments. An invalid report has `valid: false` and no assignments |
+| identity_evidence | Bounded explicit producer claims and origin signals, reviewed source-scoped aliases, imported source mappings, and per-section coverage |
 | artwork | Null unless requested, otherwise catalog and supported global-slot assignments, including status, target IDs, asset/version IDs, version number and status, asset status and variants |
 | artwork_policy_version | Null unless requested, otherwise `catalog-artwork-resolution/1` |
 | sha256 | SHA-256 of canonical JSON of all other response fields, with recursively sorted object keys and preserved array order |
@@ -56,6 +57,21 @@ the next inheritance level. A missing usable variant skips the pin.
 Catalog and prior imports are global. Other staged data is limited to the
 requested batches, except pair edges and decision history touching those
 batches. Cross-batch edges contain IDs and references only.
+
+The additive `identity_evidence` section is included in the response digest.
+Producer claims are unverified candidate-payload fields and allowlisted origin
+signals. They carry candidate/source identifiers and the payload hash. Unknown
+fields, URLs, oversized values and raw payloads are excluded. Source mappings
+preserve conflicting targets and identify imported-candidate or manifest
+provenance. Their coverage applies to imported history only.
+
+The reader has no reviewed-alias registry. It returns an empty alias list with
+`unavailable` coverage. A trusted, snapshot-consistent reviewed registry may be
+supplied by an internal integration in a future change; no request parameter
+or candidate payload can designate an alias as reviewed. Staging coverage
+remains partial because only selected batches and global imports are included.
+Missing or partial evidence must not be interpreted as clearance. The digest
+checks content integrity and requires separate operator attestation of origin.
 
 Dates are ISO strings or null. IDs are local to the source database and must
 not be assumed portable. The payload hash uses the existing discovery canonical

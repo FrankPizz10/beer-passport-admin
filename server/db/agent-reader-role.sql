@@ -15,7 +15,7 @@ GRANT SELECT (id, cat_name, archived_at) ON categories TO beerpassport_agent_rea
 GRANT SELECT (id, slug, source, bundle_sha256, candidates_sha256, record_count, status)
   ON discovery_batches TO beerpassport_agent_reader;
 GRANT SELECT (id, batch_id, candidate_key, payload, name, brewery_name, style, abv, ibu, barcode,
-  description, source, source_record_id, origin_bucket, review_status, hold_reason, dedupe_outcome,
+  description, source, source_record_id, origin_bucket, origin_evidence, review_status, hold_reason, dedupe_outcome,
   matched_beer_id, duplicate_of_candidate_id) ON discovery_candidates TO beerpassport_agent_reader;
 GRANT SELECT (id, candidate_id, pair_id, decision, from_status, to_status, reason, created_at)
   ON discovery_decisions TO beerpassport_agent_reader;
