@@ -1,0 +1,6 @@
+[
+  {"case":"alias_archived_variant","name":"Cafe House","producer_id":1,"source":"test","evidence_ref":"fixture:alias-1","reviewed":true,"beer_ids":[11,12]},
+  {"case":"reviewed_alias_unique","name":"Cafe House","producer_id":1,"source":"test","evidence_ref":"fixture:alias-2","reviewed":true,"beer_ids":[11]},
+  {"case":"reviewed_alias_existing","name":"Cafe House","producer_id":1,"source":"test","evidence_ref":"fixture:alias-3","reviewed":true,"beer_ids":[14]},
+  {"case":"unreviewed_alias_unique","name":"Unreviewed","producer_id":1,"source":"test","evidence_ref":"fixture:unreviewed","reviewed":false,"beer_ids":[14]}
+]
