@@ -39,8 +39,19 @@ rather than returning a partial snapshot. The response is not cacheable.
 | pairs | Both candidate IDs and external references, including edges touching the selected batches |
 | imported_candidates | Global imported candidate IDs, batch IDs, source references, payload hashes and matched beer IDs |
 | manifests, mappings | Selected-batch manifests plus all imported manifests and their import ID assignments. An invalid report has `valid: false` and no assignments |
-| artwork | Null unless requested, otherwise catalog-target assignment IDs, role, target IDs, asset/version IDs and status |
+| artwork | Null unless requested, otherwise catalog and supported global-slot assignments, including status, target IDs, asset/version IDs, version number and status, asset status and variants |
+| artwork_policy_version | Null unless requested, otherwise `catalog-artwork-resolution/1` |
 | sha256 | SHA-256 of canonical JSON of all other response fields, with recursively sorted object keys and preserved array order |
+
+Artwork includes `global.scene.default` and `global.glassware.default` via
+`global_slot`. Each pin's `version.variants` lists the variant ID, name,
+alpha flag and `has_usable_derivative`. The latter checks the Server's PNG,
+dimension, hash and canonical-key requirements in a database view without
+exposing storage references. Only published assignments participate in
+resolution. Existing published pins remain eligible when their asset or
+version is retired, matching the Server resolver. Try the requested theme,
+then transparent for glassware, then the sibling theme, before advancing to
+the next inheritance level. A missing usable variant skips the pin.
 
 Catalog and prior imports are global. Other staged data is limited to the
 requested batches, except pair edges and decision history touching those
@@ -64,6 +75,7 @@ Errors return `{error: code}`. Codes include `unauthenticated` (401),
 Run `sh server/scripts/test-agent-snapshot-postgres.sh` from the repository
 root with Docker available. It creates and removes its own PostgreSQL container,
 applies the schema and reader-role bootstrap there, and uses synthetic data.
-The SQL bootstrap creates a new role without a password and fails if it
-already exists. Provisioning any real role, credentials or environment requires
+The SQL bootstrap creates the metadata-only `agent_catalog_artwork` view and
+a new role without a password. It fails if the role or view already exists.
+The reader has no direct access to artwork storage columns. Provisioning any real role, credentials or environment requires
 separate authorization. The bootstrap does not change existing Admin roles.

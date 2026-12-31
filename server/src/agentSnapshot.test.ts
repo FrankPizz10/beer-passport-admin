@@ -18,7 +18,12 @@ const fixture = (identity: any = { name: 'beerpassport_agent_reader', read_only:
       id_assignments: [{ candidate_id: 2, beer_id: 1, brewery_id: null, internal_marker: 'never-return' }],
     }) }],
   };
-  const tx: any = { $queryRaw: jest.fn(async () => [identity]) };
+  const tx: any = { $queryRaw: jest.fn(async (sql: TemplateStringsArray) =>
+    sql.join('').includes('agent_catalog_artwork') ? [{
+      id: 4, role: 'scene', global_slot: 'global.scene.default', asset_id: 2, version_id: 2,
+      version_number: 1, version_status: 'published', asset_status: 'active', status: 'published',
+      variant_id: 3, variant: 'day', alpha_channel: false, has_usable_derivative: true,
+    }] : [identity]) };
   for (const model of models) tx[model] = { findMany: jest.fn(async () => rows[model] || []) };
   const client = { $transaction: jest.fn(async (fn: any) => fn(tx)) };
   return { client, tx };
@@ -42,7 +47,8 @@ describe('agent snapshot', () => {
       where: { OR: [{ batch: { id: { in: [1] } } }, { candidate: { batch_id: { in: [1] } } },
         { rival: { batch_id: { in: [1] } } }] },
     });
-    expect(tx.artwork_assignments.findMany).toHaveBeenCalled();
+    expect(result.artwork[0]).toMatchObject({ global_slot: 'global.scene.default',
+      version: { variants: [{ variant: 'day', has_usable_derivative: true }] } });
     expect(client.$transaction).toHaveBeenCalledWith(expect.any(Function),
       expect.objectContaining({ isolationLevel: 'RepeatableRead' }));
   });

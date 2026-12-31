@@ -24,9 +24,57 @@ run('agent snapshot in disposable PostgreSQL', () => {
     expect(result.imported_candidates.map((c: any) => c.id)).toEqual([2]);
     expect(result.mappings[0].assignments).toEqual([{ candidate_id: 1, beer_id: 1, brewery_id: 1 }]);
     expect(result.mappings[1].assignments).toEqual([{ candidate_id: 2, beer_id: 2, brewery_id: 2 }]);
-    expect(result.artwork).toHaveLength(1);
+    expect(result.artwork).toHaveLength(5);
     expect(JSON.stringify(result)).not.toMatch(/private-fixture-uid|secret-fixture/);
     expect((await readAgentSnapshot(reader, { batchIds: [1], artwork: true })).sha256).toBe(result.sha256);
+  });
+
+  // Mirror the Server's published-pin precedence and theme order to verify
+  // that the exported metadata is sufficient for AG1's local explanation.
+  const resolve = (pins: any[], role: string, theme: 'day' | 'night') => {
+    const slot = role === 'scene' ? 'global.scene.default' : 'global.glassware.default';
+    const order = [
+      ...pins.filter(p => p.role === role && p.beer_id === 1),
+      ...pins.filter(p => p.role === role && p.style_id === 1),
+      ...pins.filter(p => p.role === role && p.category_id === 2),
+      ...pins.filter(p => p.role === role && p.global_slot === slot),
+    ];
+    for (const pin of order) {
+      if (pin.status !== 'published') continue;
+      const names = [theme, ...(role === 'glassware' ? ['transparent'] : []), theme === 'day' ? 'night' : 'day'];
+      for (const name of names) {
+        const variant = pin.version.variants.find((v: any) => v.variant === name && v.has_usable_derivative);
+        if (variant) return { id: pin.id, variant: name };
+      }
+    }
+    return null;
+  };
+
+  it('explains global inheritance, withdrawn pins and missing or unusable variants', async () => {
+    const result = await readAgentSnapshot(reader, { batchIds: [], artwork: true });
+    expect(result.artwork_policy_version).toBe('catalog-artwork-resolution/1');
+    expect(result.artwork.find((p: any) => p.id === 1).version.variants[0].has_usable_derivative).toBe(false);
+    expect(result.artwork.find((p: any) => p.id === 4).status).toBe('withdrawn');
+    expect(resolve(result.artwork, 'scene', 'day')).toEqual({ id: 2, variant: 'day' });
+    expect(resolve(result.artwork, 'scene', 'night')).toEqual({ id: 2, variant: 'day' });
+    expect(resolve(result.artwork, 'glassware', 'night')).toEqual({ id: 3, variant: 'transparent' });
+    expect(JSON.stringify(result)).not.toMatch(/storage_ref|artwork\/assets|https?:\/\//);
+    await expect(reader.$queryRaw`SELECT storage_ref FROM artwork_derivatives`).rejects.toThrow();
+  });
+
+  it('changes the digest when relevant artwork metadata changes', async () => {
+    const scope = { batchIds: [], artwork: true };
+    const before = await readAgentSnapshot(reader, scope);
+    try {
+      await owner.artwork_derivatives.update({ where: { id: 2 }, data: { storage_ref: 'invalid-fixture-reference' } });
+      const changed = await readAgentSnapshot(reader, scope);
+      expect(changed.sha256).not.toBe(before.sha256);
+      expect(resolve(changed.artwork, 'scene', 'night')).toBeNull();
+    } finally {
+      const ref = 'artwork/assets/2/versions/2/derivatives/day/beer_scene/10/' + 'b'.repeat(64);
+      await owner.artwork_derivatives.update({ where: { id: 2 }, data: { storage_ref: ref } });
+    }
+    expect((await readAgentSnapshot(reader, scope)).sha256).toBe(before.sha256);
   });
 
   it('rejects an owner connection and unknown batches', async () => {

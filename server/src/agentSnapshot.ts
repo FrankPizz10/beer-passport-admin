@@ -5,6 +5,7 @@ import { canonicalStringify, payloadSha256, sha256Hex } from './discoveryManifes
 import { parseReviewIntent } from './discoveryReviewIntent';
 
 export const AGENT_SNAPSHOT_VERSION = 'agent-catalog-snapshot/1';
+export const ARTWORK_POLICY_VERSION = 'catalog-artwork-resolution/1';
 const MAX_ROWS = 100000;
 
 export type AgentSnapshotScope = { batchIds: number[]; artwork: boolean };
@@ -117,13 +118,38 @@ export const readAgentSnapshot = async (client: any, scope: AgentSnapshotScope) 
     const mappings = events.map((e: any) => ({
       event_id: e.id, manifest_id: e.manifest_id, ...importMappings(e.note, manifestById.get(e.manifest_id), candidateIds),
     }));
-    const artwork = scope.artwork ? (await bounded(tx.artwork_assignments, {
-      id: true, role: true, beer_id: true, brewery_id: true, style_id: true, category_id: true,
-      asset_id: true, version_id: true, status: true,
-    }, { OR: [{ beer_id: { not: null } }, { brewery_id: { not: null } },
-      { style_id: { not: null } }, { category_id: { not: null } }] })) : null;
+    let artwork = null;
+    if (scope.artwork) {
+      // The database view checks canonical derivative keys without exposing
+      // them to the reader. Include withdrawn pins so callers can explain skips.
+      const rows: any[] = await tx.$queryRaw`
+        SELECT id, role, beer_id, brewery_id, style_id, category_id, global_slot,
+          asset_id, version_id, status, version_number, version_status, asset_status,
+          variant_id, variant, alpha_channel, has_usable_derivative
+        FROM public.agent_catalog_artwork ORDER BY id, variant_id LIMIT ${MAX_ROWS + 1}`;
+      if (rows.length > MAX_ROWS) throw new AgentSnapshotError('scope_too_large');
+      const pins = new Map<number, any>();
+      for (const r of rows) {
+        let pin = pins.get(r.id);
+        if (!pin) {
+          pin = {
+            id: r.id, role: r.role, beer_id: r.beer_id, brewery_id: r.brewery_id,
+            style_id: r.style_id, category_id: r.category_id, global_slot: r.global_slot,
+            asset_id: r.asset_id, version_id: r.version_id, status: r.status,
+            version: { number: r.version_number, status: r.version_status,
+              asset_status: r.asset_status, variants: [] },
+          };
+          pins.set(r.id, pin);
+        }
+        if (r.variant_id !== null) pin.version.variants.push({
+          id: r.variant_id, variant: r.variant, alpha_channel: r.alpha_channel,
+          has_usable_derivative: r.has_usable_derivative,
+        });
+      }
+      artwork = [...pins.values()];
+    }
     const data = { version: AGENT_SNAPSHOT_VERSION, scope, beers, breweries, styles, categories,
-      batches, candidates, imported_candidates, decisions, intents, pairs, manifests, mappings, artwork };
+      batches, candidates, imported_candidates, decisions, intents, pairs, manifests, mappings, artwork, artwork_policy_version: scope.artwork ? ARTWORK_POLICY_VERSION : null };
     // Normalize Prisma Date values to the same ISO strings sent over HTTP.
     const wireData = JSON.parse(JSON.stringify(data));
     return { ...wireData, sha256: sha256Hex(canonicalStringify(wireData)) };
