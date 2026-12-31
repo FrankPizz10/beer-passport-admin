@@ -1,0 +1,546 @@
+[
+  {
+    "artwork": {
+      "identity": "AV-01",
+      "title": "Captain avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "deb454fa280e6f1fd51c586120bc04a16de4688bfac3dacc1b20e53e80c9895d",
+          "sourceId": "AV-01-captain-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "c8f549dd16b1b0a713ab9d5c620d0950991853754d7411cc63d687bed7b62bb7",
+          "sourceId": "AV-01-captain-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-02",
+      "title": "Sailor avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "5406ae98f2cc0445bd4a7dfcf29fac4a1bebaa50fb721d6d0e6bb320505028e2",
+          "sourceId": "AV-02-sailor-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "dbb8d254adf3b8cc95c246667eee4cb2c3820958600d2c5be236a79487417cdd",
+          "sourceId": "AV-02-sailor-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-03",
+      "title": "Fisherman avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "23a9004bf92091640623bd4a3de476d597f10f8e99d0585d43a39c0994b95bf7",
+          "sourceId": "AV-03-fisherman-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "7789018e22f449efe1f6c393c7137e5e1c15d69841defe18798d090afaa483da",
+          "sourceId": "AV-03-fisherman-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-04",
+      "title": "Explorer avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "f93ce30a5c656fefd393c5b7c55dca5f1f24e4de94f52b7064f1e4c915f85168",
+          "sourceId": "AV-04-explorer-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "632381bbc28294012b7686ead47d7bcf653c6d076a8bf3ef619dfe367d7c3461",
+          "sourceId": "AV-04-explorer-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-05",
+      "title": "Lighthouse avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "a0486e2abfbee89b6898568bd1be42a5d90e91f3ac1bd37b91d20474cc5f26fe",
+          "sourceId": "AV-05-lighthouse-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "a85f7e7064f6f6ed4863643fba9ce4de7f75ca8068382fb30d3321af03e09392",
+          "sourceId": "AV-05-lighthouse-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-06",
+      "title": "Compass Rose avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "de5da886f43978c6a399e0642b577916e0dd73e2cd3c29754780b17e037e5985",
+          "sourceId": "AV-06-compass-rose-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "6547f8a99aff883ee9ded5a6228952489b5b89a653ea736f70a80c4c10e746b3",
+          "sourceId": "AV-06-compass-rose-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-07",
+      "title": "Tall Ship avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "f50384b0191dc52d6c947de0286a9c3dbaa7c8191cbb91a1b3fef8b42b46b791",
+          "sourceId": "AV-07-tall-ship-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "3289064d05c04ff991b2bf4b4bcc16215d43c6dfac12e8211b37e58b1378c7c1",
+          "sourceId": "AV-07-tall-ship-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-08",
+      "title": "Hop avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "20b1bd8bf5d5a578af77204edbba4e5455f347373905fc322904735362266196",
+          "sourceId": "AV-08-hop-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "4180b7ed9e98228b268fc8c03b448ee3aa0f9a938e6a00bacc337ea4e5c917a1",
+          "sourceId": "AV-08-hop-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-09",
+      "title": "Beer Barrel avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "7c76601c3f3ca05b501dc3a14d7d06dc58bfcb63f8f34097cedcb9a2a57f8d81",
+          "sourceId": "AV-09-beer-barrel-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "47f2c7ca3ae4c7d441e155947b598986cd3287c34936d03766b338b0645d2373",
+          "sourceId": "AV-09-beer-barrel-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-10",
+      "title": "Beer Glass avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "2057d2ec91154a2974b67cffae985225bd9d3f94577ecb08d63f2e5b90237fd7",
+          "sourceId": "AV-10-beer-glass-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "feef25a97f399bf4438c7e0e372859e833e7e4063324f0004b27dd0a849d2080",
+          "sourceId": "AV-10-beer-glass-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-11",
+      "title": "Mountain avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "c008e4bd804e45addab8fd46b2a94d5ecdb494074fe31fde9e61f0529579b8cc",
+          "sourceId": "AV-11-mountain-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "697291fb5c3e70c3712a917778491f203117dea2a518b4a63e2150ad18565ceb",
+          "sourceId": "AV-11-mountain-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-12",
+      "title": "Anchor avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "4da3dde0b49f15e9094a6c00dc74d8b961e1d992343001a5fe997621470bbe79",
+          "sourceId": "AV-12-anchor-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "7c401448accb9e3350c76fe83cd93c8c1873b4c4d9518bbc46b2fbc19e035a07",
+          "sourceId": "AV-12-anchor-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "AV-13",
+      "title": "Airplane avatar",
+      "role": "avatar",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK",
+        "sourceUrl": "https://drive.google.com/drive/folders/1wzqdXY8XaP-1bagu2RghfzxwTuFKMDhK"
+      },
+      "variants": {
+        "day": {
+          "sha256": "c2751751f63b73e66e3daf21ecf08df8f53ff7bcc0ebd89d40d0bf4752eadaec",
+          "sourceId": "AV-13-airplane-1024.png",
+          "slot": "avatar.profile"
+        },
+        "night": {
+          "sha256": "70cf59551039df98bb41bd3c7675928110374d9b5b43549000215082c3016286",
+          "sourceId": "AV-13-airplane-night-1024.png",
+          "slot": "avatar.profile"
+        }
+      }
+    },
+    "slots": {
+      "avatar.profile": {
+        "role": "avatar",
+        "width": 96,
+        "height": 96,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "HERO-01",
+      "title": "Ship hero",
+      "role": "scene",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq",
+        "sourceUrl": "https://drive.google.com/drive/folders/1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq"
+      },
+      "variants": {
+        "day": {
+          "sha256": "58e72dcfd0ad6a9e787cfda0fb09592210cdd5f5c03634a216e1bef1bbf5e425",
+          "sourceId": "HERO-01-ship-hero-2048x1024.png",
+          "slot": "home.hero"
+        },
+        "night": {
+          "sha256": "c1873d965ae8135cef77f465275b7f48769b59a56d14128cdafc1465171012c6",
+          "sourceId": "HERO-01-ship-hero-night-2048x1024.png",
+          "slot": "home.hero"
+        }
+      }
+    },
+    "slots": {
+      "home.hero": {
+        "role": "scene",
+        "width": 360,
+        "height": 180,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "VISA-01",
+      "title": "Generic hop stamp",
+      "role": "collection_stamp",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq",
+        "sourceUrl": "https://drive.google.com/drive/folders/1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq"
+      },
+      "variants": {
+        "day": {
+          "sha256": "455c438627ec09d522880219ffc882bfd3382c5c25ade2ba951c7a27a1ae14c1",
+          "sourceId": "VISA-01-visa-generic-hop-768x1024.png",
+          "slot": "stamp.generic"
+        },
+        "night": {
+          "sha256": "30d0978c348df6c70355237583b9abceb035662136b2d4eadfc9c01e27f3ae44",
+          "sourceId": "VISA-01-visa-generic-hop-night-768x1024.png",
+          "slot": "stamp.generic"
+        }
+      }
+    },
+    "slots": {
+      "stamp.generic": {
+        "role": "collection_stamp",
+        "width": 96,
+        "height": 128,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "VISA-02",
+      "title": "Airplane stamp",
+      "role": "collection_stamp",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq",
+        "sourceUrl": "https://drive.google.com/drive/folders/1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq"
+      },
+      "variants": {
+        "day": {
+          "sha256": "8a01998eaed64b8bfc57d6c0e5eeca776d146517027e116e5c3f57370b16184f",
+          "sourceId": "VISA-02-visa-airplane-768x1024.png",
+          "slot": "stamp.library"
+        },
+        "night": {
+          "sha256": "a5fa7076dc6f68e757f5f917b326b5c0d9c3149908718b20e1d81df75505008f",
+          "sourceId": "VISA-02-visa-airplane-night-768x1024.png",
+          "slot": "stamp.library"
+        }
+      }
+    },
+    "slots": {
+      "stamp.library": {
+        "role": "collection_stamp",
+        "width": 96,
+        "height": 128,
+        "fit": "contain"
+      }
+    }
+  },
+  {
+    "artwork": {
+      "identity": "VISA-03",
+      "title": "Empty slot stamp",
+      "role": "collection_stamp",
+      "provenance": {
+        "kind": "owner_confirmed",
+        "sourceId": "drive:1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq",
+        "sourceUrl": "https://drive.google.com/drive/folders/1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq"
+      },
+      "variants": {
+        "day": {
+          "sha256": "22f1a84e9c76427fbb4b7ec00aefde6776654dbc4eb6fbdb56bf2758d753ad0d",
+          "sourceId": "VISA-03-visa-empty-slot-768x1024.png",
+          "slot": "stamp.library"
+        },
+        "night": {
+          "sha256": "9506118270eb5881c06756acfc6a677cec3bf5818f90049dc039f506a85c12b3",
+          "sourceId": "VISA-03-visa-empty-slot-night-768x1024.png",
+          "slot": "stamp.library"
+        }
+      }
+    },
+    "slots": {
+      "stamp.library": {
+        "role": "collection_stamp",
+        "width": 96,
+        "height": 128,
+        "fit": "contain"
+      }
+    }
+  }
+]

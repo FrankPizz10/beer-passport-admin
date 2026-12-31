@@ -1,0 +1,109 @@
+{
+  "note": "Intended assignment targets, distinct from derivative slot names in the policy registry. Server assignment targets support up to three segments (resolver slotRoles); derivative slot names in review.ts/ingestion.ts are two-segment. VISA-02/03 library-only, no assignment.",
+  "assignments": [
+    {
+      "identity": "HERO-01",
+      "assignment_target": "home.hero",
+      "role": "scene",
+      "derivative_slot": "home.hero"
+    },
+    {
+      "identity": "VISA-01",
+      "assignment_target": "global.stamp.generic",
+      "role": "collection_stamp",
+      "derivative_slot": "stamp.generic"
+    },
+    {
+      "identity": "VISA-02",
+      "assignment_target": null,
+      "role": "collection_stamp",
+      "derivative_slot": "stamp.library",
+      "status": "library-only"
+    },
+    {
+      "identity": "VISA-03",
+      "assignment_target": null,
+      "role": "collection_stamp",
+      "derivative_slot": "stamp.library",
+      "status": "library-only"
+    },
+    {
+      "identity": "AV-01",
+      "assignment_target": "avatar:AV-01",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-02",
+      "assignment_target": "avatar:AV-02",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-03",
+      "assignment_target": "avatar:AV-03",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-04",
+      "assignment_target": "avatar:AV-04",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-05",
+      "assignment_target": "avatar:AV-05",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-06",
+      "assignment_target": "avatar:AV-06",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-07",
+      "assignment_target": "avatar:AV-07",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-08",
+      "assignment_target": "avatar:AV-08",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-09",
+      "assignment_target": "avatar:AV-09",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-10",
+      "assignment_target": "avatar:AV-10",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-11",
+      "assignment_target": "avatar:AV-11",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-12",
+      "assignment_target": "avatar:AV-12",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    },
+    {
+      "identity": "AV-13",
+      "assignment_target": "avatar:AV-13",
+      "role": "avatar",
+      "derivative_slot": "avatar.profile"
+    }
+  ]
+}
