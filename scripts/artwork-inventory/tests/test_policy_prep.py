@@ -46,9 +46,6 @@ class PolicyPrepTests(unittest.TestCase):
         with self.assertRaises(pp.PolicyError):
             pp.prepare([copy.deepcopy(MAPPING[0])] * 2)
 
-if __name__ == "__main__":
-    unittest.main()
-
 class ReviewCorrectionTests(unittest.TestCase):
     def test_hero_scene_and_assignments(self):
         hero = [d for d in MAPPING if d["artwork"]["identity"]=="HERO-01"][0]
@@ -70,10 +67,10 @@ class ReviewCorrectionTests(unittest.TestCase):
                 data = f"master-{variant}".encode()
                 h = hashlib.sha256(data).hexdigest(); rule["sha256"]=h
                 Path(td, f"{variant}.png").write_bytes(data)
-                assets.append({"sha256":h,"asset_id":f"sha256:{h}","relative_path":f"{variant}.png",
+                assets.append({"sha256":h,"asset_id":f"sha256:{h}","relative_path":f"{variant}.png","file_name":f"{variant}.png",
                   "byte_size":len(data),"kind":"individual","status":"approved",
                   "candidate_role":"avatar","variant_theme":variant,"proposed_slot":"avatar.profile",
-                  "rights_status":"owned","provenance":{"source_id":doc["artwork"]["provenance"]["sourceId"],
+                  "rights_status":"owned","provenance":{"source_id":rule["sourceId"],
                   "source_url":doc["artwork"]["provenance"]["sourceUrl"]}})
             manifest={"schema_version":1,"errors":[],"assets":assets}
             self.assertEqual(pp.verify_sources([doc], manifest, td), 2)
@@ -81,3 +78,40 @@ class ReviewCorrectionTests(unittest.TestCase):
             with self.assertRaises(pp.PolicyError): pp.verify_sources([doc], bad, td)
             Path(td,"day.png").write_bytes(b"changed!")
             with self.assertRaises(pp.PolicyError): pp.verify_sources([doc], manifest, td)
+
+    def test_server_slot_shapes_and_role_binding(self):
+        doc = copy.deepcopy(next(d for d in MAPPING if d["artwork"]["identity"] == "VISA-01"))
+        slot = doc["slots"].pop("stamp.generic")
+        doc["slots"]["global.stamp.generic"] = slot
+        for rule in doc["artwork"]["variants"].values():
+            rule["slot"] = "global.stamp.generic"
+        with self.assertRaises(pp.PolicyError): pp.validate(doc)
+        doc["slots"] = {"stamp.generic": slot}
+        for rule in doc["artwork"]["variants"].values():
+            rule["slot"] = "stamp.generic"
+        self.assertIs(pp.validate(doc), doc)
+        slot["role"] = "scene"
+        with self.assertRaises(pp.PolicyError): pp.validate(doc)
+        slot["role"] = "collection_stamp"
+        doc["slots"]["global.stamp.generic.extra"] = slot
+        for rule in doc["artwork"]["variants"].values():
+            rule["slot"] = "global.stamp.generic.extra"
+        with self.assertRaises(pp.PolicyError): pp.validate(doc)
+
+    def test_rejects_incompatible_assignment_mappings(self):
+        path = Path(__file__).resolve().parents[1] / "first-wave-assignments.json"
+        assignments = json.loads(path.read_text())
+        pp.validate_assignments(MAPPING, assignments)
+        for identity, changes in (
+            ("HERO-01", {"role": "screen_art"}),
+            ("VISA-01", {"assignment_target": "global.scene.default"}),
+            ("VISA-02", {"assignment_target": "collection:123"}),
+            ("AV-01", {"assignment_target": "avatar:AV-14"}),
+            ("AV-01", {"derivative_slot": "avatar.unknown"}),
+        ):
+            bad = copy.deepcopy(assignments)
+            next(a for a in bad["assignments"] if a["identity"] == identity).update(changes)
+            with self.assertRaises(pp.PolicyError): pp.validate_assignments(MAPPING, bad)
+
+if __name__ == "__main__":
+    unittest.main()

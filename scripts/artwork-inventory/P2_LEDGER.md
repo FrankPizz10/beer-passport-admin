@@ -1,42 +1,85 @@
-# P2 approved asset inventory and policy kit (Dec 30, 2026)
+# P2 approved asset inventory and policy kit
 
-First wave prepared: 17 identities, 34 Day/Night masters.
-Registry SHA-256: 821c22f8c60717d998d4b0e74a61385b0c93ec03c2716ed43d4c042d9a7bbad6
-Per-document digests verified against Node JSON.stringify 17/17 (tests/test_policy_prep.py).
+The first wave contains 17 identities and 34 Day/Night masters. The candidate
+registry SHA-256 is
+`821c22f8c60717d998d4b0e74a61385b0c93ec03c2716ed43d4c042d9a7bbad6`.
+All 17 document digests match Node's JSON.stringify. Frank must review the
+mapping and provisional sizes before P3.
 
-| ID | Role | Variants | Slot (proposed, Frank review) | Validation |
-|---|---|---|---|---|
-| AV-01..AV-13 | avatar | day+night 1024 RGBA | avatar.profile 96x96 contain | hashes 26/26 match manifest |
-| HERO-01 | scene | day+night 2048x1024 | home.hero 360x180 contain | hashes match |
-| VISA-01 | collection_stamp | day+night 768x1024 | stamp.generic 96x128 contain | hashes match |
-| VISA-02 | collection_stamp | day+night | stamp.library (library-only) | hashes match |
-| VISA-03 | collection_stamp | day+night | stamp.library (library-only) | hashes match |
+| Identity | Role | Intended assignment | Derivative slot and provisional size |
+|---|---|---|---|
+| AV-01 through AV-13 | avatar | matching curated avatar ID | avatar.profile, 96 × 96 contain |
+| HERO-01 | scene | home.hero | home.hero, 360 × 180 contain |
+| VISA-01 | collection_stamp | global.stamp.generic | stamp.generic, 96 × 128 contain |
+| VISA-02 and VISA-03 | collection_stamp | Library only | stamp.library, 96 × 128 contain |
 
-Provenance: owner_confirmed (Frank + Muse, no third-party art/text/marks), not independent legal verification.
-Drive verified: avatars folder 28 files (26 masters+manifest+contact), UI 10, hero/visa 10.
-Assignment vs derivative slot: intended assignment VISA-01 -> global.stamp.generic (three-segment assignment target, resolver slotRoles); derivative slot stamp.generic (two-segment, review.ts/ingestion.ts regex). HERO-01 scene -> home.hero. VISA-02/03 library-only, derivative stamp.library, no assignment. See first-wave-assignments.json. Slot sizes provisional pending composition calibration, Frank review required before ingestion.
+Assignment targets and derivative slot names are separate contracts. No
+collection assignment is inferred for VISA-02 or VISA-03. The hero preserves
+the 2:1 master aspect. The composition surface may crop it to its own bounds.
+Stamp dimensions preserve the rectangular master aspect. Sizes remain subject
+to Frank's visual review.
 
-Avatar safe-circle (server radius formula, limit 409.6px): exceeds on 15/26 variants
-(AV-01 both, AV-02 night, AV-03 both, AV-04 night, AV-05 both, AV-07 both, AV-08 day,
-AV-11 both, AV-13 night; radii 411.3-483.6). Earlier report said 8; measurement method
-differs. Masters preserved; server ingestion fits derivatives. No master edits.
+Server staging at `f88ba8c6d05de434cbdbc0763f390be04a3da135` accepts the
+three-part global assignment target `global.stamp.generic`. Its policy
+validator accepts up to two derivative slot segments. The first wave uses
+two-part derivative slots. Three-part derivative slots require the pending
+Server changes to validation and key encoding before use.
 
-Classification: managed preparation 17 identities above. Bundled-only: UI-01..04 and
-screen packages (DC/UP/LG/BD/SO/AC/SS/LG-MUG), app icon, splash. Awaiting review:
-scenes, glassware, brewery art, per-collection stamps, passport covers (older vault,
-verify DEC-009). Source-only: contact/source sheets, previews. Blocked: none in first wave.
+## Source and measurement evidence
 
-## P3 handoff commands
-1. Download approved masters from Drive folders in first-wave-mapping.json provenance.
-2. Scan: python3 artwork_inventory.py --help (manifest v1, annotations reviewed).
-3. Prepare: python3 policy_prep.py first-wave-mapping.json --registry-out registry.json --ledger-out ledger.json
-4. Verify registry_sha256 matches ledger; Frank reviews mapping, slot sizes, digests.
-5. P3 registers policy by per-document digest, ingests masters. No auto-approval.
-Re-run after any source change; hash mismatch fails closed.
+The approved Drive folders are recorded in the mapping. All 34 downloaded
+master hashes match the mapping. A local scanner run with annotations derived
+from that mapping found 34 assets, no errors or duplicates. Source validation
+checked the scanner records, per-variant source IDs, folder URLs, rights,
+paths, byte sizes and SHA-256 hashes. The annotations reflect owner-confirmed
+provenance, with no independent rights verification. Masters were unchanged.
 
-## Review corrections (Dec 30, 2026)
-HERO-01 role corrected screen_art -> scene (home.hero global scene). Registry regenerated SHA-256 821c22f8c60717d998d4b0e74a61385b0c93ec03c2716ed43d4c042d9a7bbad6; 17 document digests Node-verified in tests.
-Source binding: policy_prep.py --manifest <scanner-manifest.json> --source-dir <masters> verifies manifest v1, approved individual kind, role/variant/proposed_slot, provenance sourceId/URL, rights, safe paths, full SHA-256 and byte size of original bytes; fails closed. Synthetic fixture tests cover provenance mismatch and changed bytes.
-Safe-circle: Server radius() measures outer corners of nontransparent pixels (dx=|x+0.5-w/2|+0.5), threshold 409.6. Remeasured 26 masters: 15 exceed (AV-01 both 471.4/426.1, AV-02 night 417.9, AV-03 both 433.6/427.1, AV-04 night 424.7, AV-05 both 458.1/446.8, AV-07 both 476.1/476.2, AV-08 day 410.6, AV-11 both 435.6/414.1, AV-13 night 482.9). Earlier 8-variant report used pixel-center/bbox method; preserved as historical. Fitting required for all 15; previews local from fitted output in P3.
-P3 command: python3 policy_prep.py first-wave-mapping.json --manifest manifest.json --source-dir ./masters --registry-out registry.json --ledger-out ledger.json
-Provisional slot sizes still require Frank review: avatar.profile 96x96, home.hero 360x180, stamp 96x128.
+Server's radius function measures the outer corners of every nontransparent
+pixel. The 1024 px masters have a 409.6 px limit. The measurements found
+**14 of 26** outside the circle. The full values and master hashes are in
+[`avatar-safe-circle-evidence.json`](avatar-safe-circle-evidence.json).
+The prior 15 count and rounded radii were incorrect. All 26 values were
+independently checked using Sharp's decoded RGBA pixels. Ingestion fits
+derivatives to the safe circle without changing the masters.
+
+Reproduce with the approved master files named as the mapping's source IDs.
+
+```sh
+node scripts/artwork-inventory/measure-avatar-safe-circle.cjs \
+  scripts/artwork-inventory/first-wave-mapping.json /path/to/masters > /tmp/avatar-evidence.json
+diff -u scripts/artwork-inventory/avatar-safe-circle-evidence.json /tmp/avatar-evidence.json
+```
+
+## Preparation and review
+
+```sh
+python3 scripts/artwork-inventory/artwork_inventory.py scan /path/to/masters \
+  --out /tmp/manifest.json --annotations /path/to/reviewed-annotations.json
+python3 scripts/artwork-inventory/policy_prep.py \
+  scripts/artwork-inventory/first-wave-mapping.json \
+  --assignments scripts/artwork-inventory/first-wave-assignments.json \
+  --manifest /tmp/manifest.json --source-dir /path/to/masters \
+  --registry-out /tmp/registry.json --ledger-out /tmp/ledger.json
+```
+
+Compare the registry digest with the value above. Each variant's scanner
+`provenance.source_id` must equal its policy `sourceId`. Its source URL
+must equal the artwork's provenance URL. Supply reviewed annotations with
+the corresponding role, variant, slot, rights and approval status.
+
+The Server contract check calls the real policy registration validator with a
+mock transaction and checks assignment roles against Server's resolver. Run it
+against the published revision without changing the Server checkout.
+
+```sh
+node scripts/artwork-inventory/check-server-policy-contract.cjs \
+  /tmp/registry.json /path/to/beer-passport-server f88ba8c6d05de434cbdbc0763f390be04a3da135
+```
+
+Registration, ingestion and publication require separate authorization.
+
+## Other artwork
+
+UI-01 through UI-04, screen packages, app icon and splash remain bundled.
+Scenes, glassware, brewery art, per-collection stamps and passport covers
+await review. Contact sheets and previews are source material only.

@@ -1,0 +1,262 @@
+[
+  {
+    "identity": "AV-01",
+    "variant": "day",
+    "sha256": "deb454fa280e6f1fd51c586120bc04a16de4688bfac3dacc1b20e53e80c9895d",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 222930,
+    "radius_px": 472.155,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-01",
+    "variant": "night",
+    "sha256": "c8f549dd16b1b0a713ab9d5c620d0950991853754d7411cc63d687bed7b62bb7",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 182165,
+    "radius_px": 426.808,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-02",
+    "variant": "day",
+    "sha256": "5406ae98f2cc0445bd4a7dfcf29fac4a1bebaa50fb721d6d0e6bb320505028e2",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 149258,
+    "radius_px": 386.339,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-02",
+    "variant": "night",
+    "sha256": "dbb8d254adf3b8cc95c246667eee4cb2c3820958600d2c5be236a79487417cdd",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 175249,
+    "radius_px": 418.628,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-03",
+    "variant": "day",
+    "sha256": "23a9004bf92091640623bd4a3de476d597f10f8e99d0585d43a39c0994b95bf7",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 188660,
+    "radius_px": 434.35,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-03",
+    "variant": "night",
+    "sha256": "7789018e22f449efe1f6c393c7137e5e1c15d69841defe18798d090afaa483da",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 183034,
+    "radius_px": 427.825,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-04",
+    "variant": "day",
+    "sha256": "f93ce30a5c656fefd393c5b7c55dca5f1f24e4de94f52b7064f1e4c915f85168",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 160913,
+    "radius_px": 401.14,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-04",
+    "variant": "night",
+    "sha256": "632381bbc28294012b7686ead47d7bcf653c6d076a8bf3ef619dfe367d7c3461",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 180973,
+    "radius_px": 425.409,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-05",
+    "variant": "day",
+    "sha256": "a0486e2abfbee89b6898568bd1be42a5d90e91f3ac1bd37b91d20474cc5f26fe",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 210464,
+    "radius_px": 458.764,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-05",
+    "variant": "night",
+    "sha256": "a85f7e7064f6f6ed4863643fba9ce4de7f75ca8068382fb30d3321af03e09392",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 200250,
+    "radius_px": 447.493,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-06",
+    "variant": "day",
+    "sha256": "de5da886f43978c6a399e0642b577916e0dd73e2cd3c29754780b17e037e5985",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 129636,
+    "radius_px": 360.05,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-06",
+    "variant": "night",
+    "sha256": "6547f8a99aff883ee9ded5a6228952489b5b89a653ea736f70a80c4c10e746b3",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 129636,
+    "radius_px": 360.05,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-07",
+    "variant": "day",
+    "sha256": "f50384b0191dc52d6c947de0286a9c3dbaa7c8191cbb91a1b3fef8b42b46b791",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 227305,
+    "radius_px": 476.765,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-07",
+    "variant": "night",
+    "sha256": "3289064d05c04ff991b2bf4b4bcc16215d43c6dfac12e8211b37e58b1378c7c1",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 227477,
+    "radius_px": 476.945,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-08",
+    "variant": "day",
+    "sha256": "20b1bd8bf5d5a578af77204edbba4e5455f347373905fc322904735362266196",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 169168,
+    "radius_px": 411.3,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-08",
+    "variant": "night",
+    "sha256": "4180b7ed9e98228b268fc8c03b448ee3aa0f9a938e6a00bacc337ea4e5c917a1",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 131185,
+    "radius_px": 362.195,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-09",
+    "variant": "day",
+    "sha256": "7c76601c3f3ca05b501dc3a14d7d06dc58bfcb63f8f34097cedcb9a2a57f8d81",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 145225,
+    "radius_px": 381.084,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-09",
+    "variant": "night",
+    "sha256": "47f2c7ca3ae4c7d441e155947b598986cd3287c34936d03766b338b0645d2373",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 146493,
+    "radius_px": 382.744,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-10",
+    "variant": "day",
+    "sha256": "2057d2ec91154a2974b67cffae985225bd9d3f94577ecb08d63f2e5b90237fd7",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 133425,
+    "radius_px": 365.274,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-10",
+    "variant": "night",
+    "sha256": "feef25a97f399bf4438c7e0e372859e833e7e4063324f0004b27dd0a849d2080",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 132073,
+    "radius_px": 363.418,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-11",
+    "variant": "day",
+    "sha256": "c008e4bd804e45addab8fd46b2a94d5ecdb494074fe31fde9e61f0529579b8cc",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 190385,
+    "radius_px": 436.331,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-11",
+    "variant": "night",
+    "sha256": "697291fb5c3e70c3712a917778491f203117dea2a518b4a63e2150ad18565ceb",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 172036,
+    "radius_px": 414.772,
+    "within_safe_circle": false
+  },
+  {
+    "identity": "AV-12",
+    "variant": "day",
+    "sha256": "4da3dde0b49f15e9094a6c00dc74d8b961e1d992343001a5fe997621470bbe79",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 128906,
+    "radius_px": 359.035,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-12",
+    "variant": "night",
+    "sha256": "7c401448accb9e3350c76fe83cd93c8c1873b4c4d9518bbc46b2fbc19e035a07",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 142672,
+    "radius_px": 377.719,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-13",
+    "variant": "day",
+    "sha256": "c2751751f63b73e66e3daf21ecf08df8f53ff7bcc0ebd89d40d0bf4752eadaec",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 160592,
+    "radius_px": 400.739,
+    "within_safe_circle": true
+  },
+  {
+    "identity": "AV-13",
+    "variant": "night",
+    "sha256": "70cf59551039df98bb41bd3c7675928110374d9b5b43549000215082c3016286",
+    "width": 1024,
+    "height": 1024,
+    "radius_squared": 233857,
+    "radius_px": 483.588,
+    "within_safe_circle": false
+  }
+]
