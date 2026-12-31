@@ -14,6 +14,11 @@ private derivative preview API. Blob URLs are revoked on expiry, logout and
 unmount. Refresh requests fresh access. Unavailable bundled keys show a safe
 empty state; no substitute artwork is fetched from external URLs.
 
+Derivative storage keys replace every dot in the slot class with an underscore,
+matching Server (for example, `global.scene.default` becomes
+`global_scene_default`). Global targets still require an exact match to the
+supported slot and its role.
+
 ## Contract and visual review
 
 `src/artwork/fixtures/composition-v1.json` is the synthetic fixture from

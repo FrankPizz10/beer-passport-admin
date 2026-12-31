@@ -49,6 +49,44 @@ test("only server-supported role and target combinations are accepted", () => {
   expect(validTarget("scene", { type: "global", id: "invented" })).toBe(false);
 });
 
+test.each([
+  ["global.scene.default", "scene"],
+  ["global.glassware.default", "glassware"],
+  ["global.stamp.generic", "collection_stamp"],
+  ["home.hero", "scene"],
+  ["passport.cover", "passport"],
+  ["app.icon", "icon"],
+  ["app.splash", "screen_art"],
+  ["screen.empty_state", "screen_art"],
+  ["screen.recovery", "screen_art"],
+])("accepts only the server role for global slot %s", (id, role) => {
+  expect(validTarget(role, { type: "global", id })).toBe(true);
+  expect(validTarget(role === "scene" ? "glassware" : "scene", { type: "global", id })).toBe(false);
+});
+
+test.each([
+  "global.scene.unknown",
+  "global.scene.default.extra",
+  "global..default",
+  "constructor",
+  "__proto__",
+])("rejects unknown global slot %s", (id) =>
+  expect(validTarget("scene", { type: "global", id })).toBe(false),
+);
+
+test.each([
+  [{ type: "beer", id: 1 }, ["scene", "glassware"]],
+  [{ type: "style", id: 2 }, ["scene", "glassware"]],
+  [{ type: "category", id: 3 }, ["scene", "glassware"]],
+  [{ type: "brewery", id: 4 }, ["scene"]],
+  [{ type: "collection", id: 5 }, ["scene", "collection_stamp"]],
+  [{ type: "avatar", id: "AV-01" }, ["avatar"]],
+] as const)("preserves supported roles for %s", (target, roles) => {
+  for (const role of ["scene", "glassware", "collection_stamp", "avatar", "icon"]) {
+    expect(validTarget(role, target)).toBe((roles as readonly string[]).includes(role));
+  }
+});
+
 const filledFields = {
   focalX: "0",
   focalY: "1",
