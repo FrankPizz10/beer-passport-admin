@@ -84,6 +84,67 @@ test("switches theme and width and displays effective fallback and placement", a
   expect(screen.getAllByText(/Placement:/).length).toBeGreaterThan(0);
 });
 
+test.each([
+  ["day", 320],
+  ["day", 390],
+  ["night", 320],
+  ["night", 390],
+] as const)("renders the global scene at %s / %i pt", async (theme, width) => {
+  const globalArt = fixture.examples.find((e) => e.name === "global_global.scene.default")!
+    .artwork as unknown as Resolution;
+  const derivative = {
+    id: 7,
+    slot_class: "global.scene.default",
+    width: 400,
+    height: 300,
+    format: "png",
+    sha256: "a".repeat(64),
+    byte_size: 50,
+  };
+  const pin = {
+    ...globalArt.scene!,
+    asset_id: 60,
+    version: 1,
+    variant: theme,
+    derivatives: [derivative],
+  };
+  (getArtworkResolution as jest.Mock).mockImplementation(async () => ({
+    ...globalArt,
+    theme,
+    scene: pin,
+  }));
+  (getArtworkAsset as jest.Mock).mockResolvedValue({ versions: [{ id: 160, version_number: 1 }] });
+  (getArtworkVersion as jest.Mock).mockResolvedValue({
+    id: 160,
+    asset_id: 60,
+    version_number: 1,
+    variants: [{ variant: theme, derivatives: [derivative] }],
+  });
+  render(
+    <ArtworkCompositionPreview
+      target={{ type: "global", id: "global.scene.default" }}
+      role="scene"
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Theme"), { target: { value: theme } });
+  fireEvent.change(screen.getByLabelText("Mobile width"), { target: { value: String(width) } });
+  const canvas = await screen.findByLabelText("scene_default composition");
+  expect(canvas).toHaveStyle({ width: `${width}px` });
+  expect(canvas).toHaveClass(`composition-${theme}`);
+  await waitFor(() =>
+    expect(getArtworkPreview).toHaveBeenCalledWith(
+      expect.objectContaining({ assetId: 60, versionId: 160, variant: theme, derivative }),
+      expect.any(AbortSignal),
+    ),
+  );
+  expect(getArtworkResolution).toHaveBeenCalledWith(
+    { type: "global", id: "global.scene.default" },
+    "scene",
+    theme,
+    expect.any(AbortSignal),
+  );
+});
+
 test("draft preview substitutes without publication and respects private access failure", async () => {
   (getArtworkPreview as jest.Mock).mockRejectedValue(new ApiError(403, "denied"));
   render(

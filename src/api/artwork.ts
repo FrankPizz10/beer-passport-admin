@@ -263,7 +263,8 @@ function storageOrigins(): Set<string> {
 // A path-style S3 URL may also contain one bucket segment before the key.
 function derivativePath(context: PreviewContext): string {
   const { assetId, versionId, variant, derivative: d } = context;
-  const slot = d.slot_class.replace(".", "_");
+  // Server storage keys replace every dot in the managed slot class.
+  const slot = d.slot_class.split(".").join("_");
   const segment = /^[a-z0-9][a-z0-9_-]{0,63}$/;
   if (!segment.test(variant) || !segment.test(slot) || !/^[a-f0-9]{64}$/.test(d.sha256)) {
     throw new Error("Invalid artwork derivative.");

@@ -155,6 +155,59 @@ const preview = {
 const path = `/bucket/artwork/assets/3/versions/8/derivatives/day/avatar_small/128/${hash}`;
 const signed = `https://storage.example.test${path}?X-Amz-Signature=secret`;
 
+test.each([
+  ["global.scene.default", "global_scene_default"],
+  ["global.glassware.default", "global_glassware_default"],
+  ["global.stamp.generic", "global_stamp_generic"],
+  ["home.hero", "home_hero"],
+  ["passport.cover", "passport_cover"],
+  ["app.icon", "app_icon"],
+  ["app.splash", "app_splash"],
+  ["screen.empty_state", "screen_empty_state"],
+  ["screen.recovery", "screen_recovery"],
+])("previews the server derivative key for %s", async (slot, tokenSlot) => {
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  const url = `https://storage.example.test/bucket/artwork/assets/3/versions/8/derivatives/day/${tokenSlot}/128/${hash}?signature=test`;
+  const blob = new Blob(["png"], { type: "image/png" });
+  fetchMock
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ url, expiresIn: 120 }) })
+    .mockResolvedValueOnce({
+      ok: true,
+      headers: { get: () => "image/png" },
+      blob: async () => blob,
+    });
+  const result = await getArtworkPreview({
+    ...preview,
+    derivative: { ...preview.derivative, slot_class: slot },
+  });
+  expect(result.blob).toBe(blob);
+  expect(fetchMock.mock.calls[1][0]).toBe(url);
+});
+
+test.each(["global.scene/../default", "global.scene.default?x", "Global.scene.default"])(
+  "rejects an invalid derivative slot %s before requesting access",
+  async (slot) => {
+    process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+    await expect(
+      getArtworkPreview({ ...preview, derivative: { ...preview.derivative, slot_class: slot } }),
+    ).rejects.toThrow("Invalid artwork derivative");
+    expect(fetchMock).not.toHaveBeenCalled();
+  },
+);
+
+test("rejects a signed URL for a different global slot", async () => {
+  process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
+  const url = `https://storage.example.test/artwork/assets/3/versions/8/derivatives/day/global_glassware_default/128/${hash}`;
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ url, expiresIn: 120 }) });
+  await expect(
+    getArtworkPreview({
+      ...preview,
+      derivative: { ...preview.derivative, slot_class: "global.scene.default" },
+    }),
+  ).rejects.toThrow("Invalid artwork preview response");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 test("requests a derivative with Firebase authorization and fetches only from trusted storage without credentials", async () => {
   process.env.REACT_APP_ARTWORK_STORAGE_ORIGINS = "https://storage.example.test";
   const blob = new Blob(["png"], { type: "image/png" });
