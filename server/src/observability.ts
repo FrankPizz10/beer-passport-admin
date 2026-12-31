@@ -1,6 +1,7 @@
 import { Express, NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { createPostgresAdapter } from './prismaAdapter';
 
 type Level = 'info' | 'warn' | 'error';
 
@@ -54,10 +55,10 @@ export const installRequestLogging = (app: Express) => {
 
 export const createObservedPrismaClient = (
   clientRole: string,
-  options: ConstructorParameters<typeof PrismaClient>[0] = {},
+  url: string | undefined,
 ): PrismaClient => {
   const client = new PrismaClient({
-    ...options,
+    adapter: createPostgresAdapter(url, clientRole === 'viewer' ? 3 : 1),
     log: [
       { emit: 'event', level: 'error' },
       { emit: 'event', level: 'warn' },

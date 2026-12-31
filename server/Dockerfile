@@ -19,9 +19,8 @@
 
 # ---------------------------------------------------------------------------
 # deps: full dependency install + Prisma client generation.
-# The openssl package is required so Prisma 4.x can detect the distro's
-# OpenSSL 3 at generate time and pick the matching query engine
-# (debian-openssl-3.0.x) for this base image.
+# The openssl package allows Prisma to detect the distro's
+# OpenSSL 3 for this base image.
 # ---------------------------------------------------------------------------
 FROM node:26-trixie-slim AS deps
 WORKDIR /app
@@ -30,7 +29,9 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-RUN npm ci && npx prisma generate
+COPY prisma.config.ts ./
+COPY scripts/verify-prisma-schema.cjs ./scripts/verify-prisma-schema.cjs
+RUN npm ci && npm run prisma:generate
 
 # ---------------------------------------------------------------------------
 # build: TypeScript compile (tsc -> dist/). Test files are excluded by

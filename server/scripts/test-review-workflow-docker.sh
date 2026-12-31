@@ -25,7 +25,7 @@ export DISCOVERY_TEST_OWNER_URL="$DATABASE_URL"
 cd "$server_dir"
 ./node_modules/.bin/prisma migrate deploy --schema "$canonical_schema"
 set +e
-drift="$(./node_modules/.bin/prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel "$canonical_schema" --exit-code)"
+drift="$(./node_modules/.bin/prisma migrate diff --from-config-datasource --to-schema "$canonical_schema" --exit-code)"
 drift_status=$?
 set -e
 # The search migration creates these PostgreSQL-specific GIN indexes outside

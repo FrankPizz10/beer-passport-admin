@@ -107,7 +107,7 @@ jobs:
         run: npm run audit:security
 
       - name: Generate the Prisma client
-        run: npx prisma generate
+        run: npm run prisma:generate
 
       - name: API type-check and build (tsc)
         run: npm run build
@@ -120,6 +120,10 @@ jobs:
       - name: Discovery review PostgreSQL integration
         working-directory: .
         run: sh server/scripts/test-discovery-review-postgres.sh
+
+      - name: Prisma PostgreSQL compatibility
+        working-directory: .
+        run: sh server/scripts/test-prisma-compat-postgres.sh
 
       - name: Agent snapshot PostgreSQL read-only isolation
         working-directory: .

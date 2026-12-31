@@ -123,8 +123,8 @@ fi
 if [ -f "$HOME/workspace/workstreams/pilot-impl/repo/node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node" ]; then
   export PRISMA_QUERY_ENGINE_LIBRARY="${PRISMA_QUERY_ENGINE_LIBRARY:-$HOME/workspace/workstreams/pilot-impl/repo/node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node}"
 fi
-if (cd "$SERVER_DIR" && npx prisma migrate diff --from-empty \
-      --to-schema-datamodel prisma/schema.prisma --script) > "$SCRATCH/base.sql" 2>"$SCRATCH/prisma.log"; then
+if (cd "$SERVER_DIR" && DATABASE_URL=postgresql://unused:unused@127.0.0.1:1/unused npx prisma migrate diff --from-empty \
+      --to-schema prisma/schema.prisma --script) > "$SCRATCH/base.sql" 2>"$SCRATCH/prisma.log"; then
   pass "base schema DDL generated with prisma migrate diff"
 else
   echo "FAIL: prisma migrate diff failed; log follows" >&2

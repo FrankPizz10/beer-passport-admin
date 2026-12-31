@@ -40,7 +40,7 @@ docker exec "$container" createdb -U postgres "$database"
 echo "== Build disposable schema from the reviewed Prisma model =="
 (cd "$SERVER_DIR" && npx prisma migrate diff \
   --from-empty \
-  --to-schema-datamodel prisma/schema.prisma \
+  --to-schema prisma/schema.prisma \
   --script > "$scratch/schema.sql")
 docker exec -i "$container" psql -X -U postgres -d "$database" -v ON_ERROR_STOP=1 < "$scratch/schema.sql"
 

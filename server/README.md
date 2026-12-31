@@ -54,6 +54,27 @@ See .env.example. Summary:
 For development: npm run dev. For tests: npm test. Database integration
 tests are opt in: RUN_DB_TESTS=1 npm test with DATABASE_URL set.
 
+## Prisma schema and connections
+
+The Admin client is generated independently from the Server schema at
+`2e2f88cac6a9696c8f8d7d0cc5c22b162ee3d3d3` on staging. Its SHA-256 is
+`3a733a1031842a75ac026bf9a533e208e87b3fc2f3084540148c45cf3fc831cd`.
+`npm run prisma:generate` verifies the checked-in bytes before generation.
+To check the source, export `prisma/schema.prisma` from that Server commit
+and run `bash scripts/check-schema-drift.sh /path/to/schema.prisma` from
+`server/`. Update the pin and digest together after review.
+
+This staging schema includes artwork and curated-avatar models absent from
+the A5.1 release audit's Server revision. The corresponding Server migrations
+must be applied and compatibility tested before deploying this client. Server
+remains the sole migration authority. This pin does not authorize promotion.
+
+The viewer uses at most three connections per process. Each of the five
+scoped writers and the agent reader uses at most one, for an Admin maximum of
+nine. Each optional client uses its own URL and remains disabled when unset.
+These limits exclude Server and migration connections. Recheck the combined
+budget against the actual PostgreSQL and host limits before release.
+
 ## How auth works
 
 Every /admin-api/v1 route except health sits behind decodeAdminToken. It

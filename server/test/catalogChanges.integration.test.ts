@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import { createApp } from '../src/app';
@@ -15,8 +16,8 @@ const enabled = process.env.RUN_CATALOG_CHANGES_DB_TESTS === '1';
   };
   beforeAll(() => {
     process.env.CATALOG_ARCHIVE_ENABLED = 'true';
-    ownerDb = new PrismaClient({ datasources: { db: { url: process.env.CATALOG_TEST_OWNER_URL } } });
-    writer = new PrismaClient({ datasources: { db: { url: process.env.CATALOG_TEST_WRITER_URL } } });
+    ownerDb = new PrismaClient({ adapter: createPostgresAdapter(process.env.CATALOG_TEST_OWNER_URL) });
+    writer = new PrismaClient({ adapter: createPostgresAdapter(process.env.CATALOG_TEST_WRITER_URL) });
     app = createApp({
       prisma: ownerDb, catalogWritePrisma: writer, adminAccessWritePrisma: null,
       discoveryWritePrisma: null, writePrisma: null, presignGetUrl: null,

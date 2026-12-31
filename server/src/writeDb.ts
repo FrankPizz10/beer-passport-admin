@@ -28,9 +28,7 @@ export const writeConfigured = (env: NodeJS.ProcessEnv = process.env): boolean =
 export const getWritePrisma = (): PrismaClient | null => {
   if (!writeConfigured()) return null;
   if (!writePrisma) {
-    writePrisma = createObservedPrismaClient('image-approver', {
-      datasources: { db: { url: process.env.DATABASE_URL_WRITE as string } },
-    });
+    writePrisma = createObservedPrismaClient('image-approver', process.env.DATABASE_URL_WRITE);
   }
   return writePrisma;
 };

@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Live rehearsal for discovery match suggestions against a
 // disposable database. Skipped unless RUN_DB_TESTS=1. Provisions
 // come from server/scripts/test-discovery-match.sh: base catalog
@@ -35,8 +36,8 @@ run('discovery match suggestions against the disposable database', () => {
   const auth = (req: request.Test) => req.set('Authorization', 'Bearer <redacted>');
 
   beforeAll(async () => {
-    owner = new PrismaClient({ datasources: { db: { url: process.env.DISCOVERY_TEST_OWNER_URL } } });
-    viewer = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
+    owner = new PrismaClient({ adapter: createPostgresAdapter(process.env.DISCOVERY_TEST_OWNER_URL) });
+    viewer = new PrismaClient({ adapter: createPostgresAdapter(process.env.DATABASE_URL) });
 
     const ab = await owner.breweries.create({ data: { name: 'Anheuser-Busch', descript: '' } });
     const sn = await owner.breweries.create({ data: { name: 'Sierra Nevada', descript: '' } });

@@ -7,12 +7,16 @@ import { getPrisma } from '../src/db';
 const run = process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
 
 run('integration against local database', () => {
-  const prisma = getPrisma();
-  const app = createApp({
-    resolveAdminAccess: async () => 'owner',
-    prisma,
-    verifyIdToken: async () => ({ uid: 'integration-admin', user_id: 'integration-admin', admin: true }),
-    findUserByUid: async () => ({ id: 1, uid: 'integration-admin' }),
+  let app: ReturnType<typeof createApp>;
+  let prisma: ReturnType<typeof getPrisma>;
+  beforeAll(() => {
+    prisma = getPrisma();
+    app = createApp({
+      resolveAdminAccess: async () => 'owner',
+      prisma,
+      verifyIdToken: async () => ({ uid: 'integration-admin', user_id: 'integration-admin', admin: true }),
+      findUserByUid: async () => ({ id: 1, uid: 'integration-admin' }),
+    });
   });
   const auth = (req: request.Test) => req.set('Authorization', 'Bearer integration-token');
 

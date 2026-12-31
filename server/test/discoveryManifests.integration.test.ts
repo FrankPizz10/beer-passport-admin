@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Live rehearsal for discovery import manifests and the import
 // executor against a disposable database (hub decision 006
 // revisions 1 and 2, issues/001 section 4). Skipped unless
@@ -162,10 +163,10 @@ run('discovery manifests + import executor against the disposable database', () 
 
   beforeAll(async () => {
     owner = new PrismaClient({
-      datasources: { db: { url: process.env.DISCOVERY_TEST_OWNER_URL as string } },
+      adapter: createPostgresAdapter(process.env.DISCOVERY_TEST_OWNER_URL as string),
     });
     loader = new PrismaClient({
-      datasources: { db: { url: process.env.DATABASE_URL_ADMIN_LOADER as string } },
+      adapter: createPostgresAdapter(process.env.DATABASE_URL_ADMIN_LOADER as string),
     });
     const admin = await owner.users.findUnique({ where: { uid: 'integration-admin' } });
     const frank = await owner.users.findUnique({ where: { uid: 'integration-frank' } });

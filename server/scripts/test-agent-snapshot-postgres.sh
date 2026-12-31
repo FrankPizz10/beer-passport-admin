@@ -15,7 +15,7 @@ port=$(docker port "$container" 5432/tcp | awk -F: 'NR == 1 {print $NF}')
 owner="postgresql://postgres:disposable-test@127.0.0.1:$port/postgres"
 reader="postgresql://beerpassport_agent_reader:disposable-test@127.0.0.1:$port/postgres"
 # Schema is applied only to the new container, without modifying generated clients.
-DATABASE_URL="$owner" server/node_modules/.bin/prisma db push --schema server/prisma/schema.prisma --skip-generate >/dev/null
+DATABASE_URL="$owner" server/node_modules/.bin/prisma db push --config server/prisma.config.ts >/dev/null
 psql() { docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
 psql -q < server/test/fixtures/agent-snapshot/seed.sql
 # The bootstrap includes the view with a relative psql include.
