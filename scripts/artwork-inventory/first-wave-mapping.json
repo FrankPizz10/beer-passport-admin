@@ -419,7 +419,7 @@
     "artwork": {
       "identity": "HERO-01",
       "title": "Ship hero",
-      "role": "screen_art",
+      "role": "scene",
       "provenance": {
         "kind": "owner_confirmed",
         "sourceId": "drive:1xXkzjny0lngpT9rQ8xgZDCi_w8ROQzbq",
@@ -440,7 +440,7 @@
     },
     "slots": {
       "home.hero": {
-        "role": "screen_art",
+        "role": "scene",
         "width": 360,
         "height": 180,
         "fit": "contain"

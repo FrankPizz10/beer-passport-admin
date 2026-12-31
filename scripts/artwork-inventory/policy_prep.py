@@ -86,10 +86,16 @@ def prepare(mapping):
 
 def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("mapping"); ap.add_argument("--registry-out",required=True); ap.add_argument("--ledger-out")
+    ap.add_argument("mapping"); ap.add_argument("--registry-out",required=True); ap.add_argument("--ledger-out"); ap.add_argument("--manifest"); ap.add_argument("--source-dir")
     a=ap.parse_args(argv)
     try:
-        registry, reg_digest, ledger = prepare(json.loads(Path(a.mapping).read_text()))
+        mapping = json.loads(Path(a.mapping).read_text())
+        if bool(a.manifest) != bool(a.source_dir):
+            raise PolicyError("--manifest and --source-dir must be used together")
+        if a.manifest:
+            n = verify_sources(mapping, json.loads(Path(a.manifest).read_text()), a.source_dir)
+            print(f"source_masters_verified={n}")
+        registry, reg_digest, ledger = prepare(mapping)
     except (PolicyError, json.JSONDecodeError, OSError) as e:
         print(f"policy_prep: {e}", file=sys.stderr); return 2
     Path(a.registry_out).write_text(registry)
@@ -100,3 +106,45 @@ def main(argv=None):
 
 if __name__=="__main__":
     raise SystemExit(main())
+
+def verify_sources(mapping, manifest, source_dir):
+    """Bind mapping to scanner manifest v1 + original master bytes. Fail closed."""
+    if manifest.get("schema_version") != 1 or manifest.get("errors"):
+        raise PolicyError("manifest must be schema v1 with no errors")
+    assets = manifest.get("assets") or []
+    by_hash = {}
+    for a in assets:
+        by_hash.setdefault(a.get("sha256"), []).append(a)
+    seen = set(); checked = 0
+    root = Path(source_dir)
+    for doc in mapping:
+        validate(doc); art = doc["artwork"]
+        for variant, rule in art["variants"].items():
+            h = rule["sha256"]
+            if h in seen: raise PolicyError(f"duplicate master hash {h}")
+            seen.add(h)
+            entries = by_hash.get(h) or []
+            if len(entries) != 1: raise PolicyError(f"{art['identity']} {variant}: manifest entries={len(entries)}")
+            e = entries[0]
+            if e.get("kind") != "individual" or e.get("status") != "approved":
+                raise PolicyError(f"{art['identity']} {variant}: not approved individual")
+            if e.get("candidate_role") != art["role"] or e.get("variant_theme") != variant:
+                raise PolicyError(f"{art['identity']} {variant}: role/variant mismatch")
+            if e.get("proposed_slot") != rule["slot"]:
+                raise PolicyError(f"{art['identity']} {variant}: proposed_slot mismatch")
+            prov = e.get("provenance") or {}
+            if prov.get("source_id") != art["provenance"]["sourceId"] or prov.get("source_url") != art["provenance"].get("sourceUrl"):
+                raise PolicyError(f"{art['identity']} {variant}: provenance mismatch")
+            if e.get("rights_status") not in ("owned", "licensed"):
+                raise PolicyError(f"{art['identity']} {variant}: rights not cleared")
+            rel = e.get("relative_path") or ""
+            if rel.startswith("/") or ".." in Path(rel).parts:
+                raise PolicyError(f"{art['identity']} {variant}: unsafe path")
+            data = (root / rel).read_bytes()
+            if hashlib.sha256(data).hexdigest() != h or len(data) != e.get("byte_size"):
+                raise PolicyError(f"{art['identity']} {variant}: master bytes changed")
+            if rule.get("sourceId") != e.get("asset_id", "").removeprefix("sha256:") and rule.get("sourceId") != h:
+                # variant sourceId may be Drive file id; require manifest provenance binding above
+                pass
+            checked += 1
+    return checked

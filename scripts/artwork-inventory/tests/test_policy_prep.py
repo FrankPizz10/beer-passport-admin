@@ -48,3 +48,36 @@ class PolicyPrepTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ReviewCorrectionTests(unittest.TestCase):
+    def test_hero_scene_and_assignments(self):
+        hero = [d for d in MAPPING if d["artwork"]["identity"]=="HERO-01"][0]
+        self.assertEqual(hero["artwork"]["role"], "scene")
+        self.assertEqual(hero["slots"]["home.hero"]["role"], "scene")
+        a = json.loads((Path(__file__).resolve().parents[1]/"first-wave-assignments.json").read_text())
+        by = {x["identity"]: x for x in a["assignments"]}
+        self.assertEqual(by["VISA-01"]["assignment_target"], "global.stamp.generic")
+        self.assertEqual(by["VISA-01"]["derivative_slot"], "stamp.generic")
+        self.assertIsNone(by["VISA-02"]["assignment_target"])
+        self.assertIsNone(by["VISA-03"]["assignment_target"])
+
+    def test_verify_sources_synthetic_and_fail_closed(self):
+        import tempfile, os
+        doc = copy.deepcopy(MAPPING[0])
+        with tempfile.TemporaryDirectory() as td:
+            assets=[]
+            for variant, rule in doc["artwork"]["variants"].items():
+                data = f"master-{variant}".encode()
+                h = hashlib.sha256(data).hexdigest(); rule["sha256"]=h
+                Path(td, f"{variant}.png").write_bytes(data)
+                assets.append({"sha256":h,"asset_id":f"sha256:{h}","relative_path":f"{variant}.png",
+                  "byte_size":len(data),"kind":"individual","status":"approved",
+                  "candidate_role":"avatar","variant_theme":variant,"proposed_slot":"avatar.profile",
+                  "rights_status":"owned","provenance":{"source_id":doc["artwork"]["provenance"]["sourceId"],
+                  "source_url":doc["artwork"]["provenance"]["sourceUrl"]}})
+            manifest={"schema_version":1,"errors":[],"assets":assets}
+            self.assertEqual(pp.verify_sources([doc], manifest, td), 2)
+            bad=copy.deepcopy(manifest); bad["assets"][0]["provenance"]["source_id"]="drive:wrong"
+            with self.assertRaises(pp.PolicyError): pp.verify_sources([doc], bad, td)
+            Path(td,"day.png").write_bytes(b"changed!")
+            with self.assertRaises(pp.PolicyError): pp.verify_sources([doc], manifest, td)
