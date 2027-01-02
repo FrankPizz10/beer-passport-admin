@@ -21,6 +21,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  release-recovery:
+    name: PostgreSQL 16 release restoration rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: admin-src
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: FrankPizz10/beer-passport-server
+          ref: 264f57a377f4c85c014cbe60e2b26efdcc7c0f06
+          path: server-src
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Restore synthetic database and probe both APIs
+        run: python3 -B admin-src/scripts/rehearse-restore.py server-src
+
   postgres-compatibility:
     name: PostgreSQL 16 API compatibility rehearsal
     runs-on: ubuntu-latest
@@ -319,5 +340,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: node --test scripts/coordinated-plan.test.cjs
+      - run: node --test scripts/coordinated-plan.test.cjs scripts/ssm-outcome.test.cjs
       - run: python3 -B -m unittest discover -s scripts/release-tests

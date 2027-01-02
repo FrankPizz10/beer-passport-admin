@@ -116,3 +116,6 @@ checksums under root ownership. Preserve the existing OIDC roles, host secrets,
 snapshot gate and environment reviewers. No IAM, secret, host or production
 changes are made by this work. Until activation and runtime reconciliation,
 production readiness is unverified.
+
+For incident assessment, failure boundaries and the disposable restoration
+procedure, see [A5.6 recovery rehearsal](A5_6_RECOVERY_REHEARSAL.md).
