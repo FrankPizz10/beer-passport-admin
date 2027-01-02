@@ -41,3 +41,8 @@ Netlify currently publishes master independently and can outrun the API. This pi
 ## Recovery
 
 The script records the prior image and retains the old container. On a failed switch it attempts restoration; confirm the old service is healthy. For a later rollback use the reviewed rollback script after Frank's approval; rollback works across registries, because the recorded target is a full image reference and Docker Hub references skip ECR authentication entirely. An ECR authentication failure happens before any switch and needs no rollback: fix the pull identity or credentials file and re-run. Stop auto deployment by setting `BP_AUTO_DEPLOY_ENABLED=false` and investigate. Keep database backups; an API rollback does not undo migrations. Scan results are a point-in-time view; rebuild on Node and base-image security updates.
+
+## Coordinated release recovery
+
+Use the [A5.6 recovery procedure](A5_6_RECOVERY_REHEARSAL.md) for uncertain
+outcomes, compatible image recovery and database restoration escalation.

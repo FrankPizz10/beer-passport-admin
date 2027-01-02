@@ -55,3 +55,15 @@ test('tested image rollback retains the migrated schema', () => {
   assert.equal(p.migrate, false);
   assert.deepEqual(p.after, evidence.candidate.migrations);
 });
+
+test('historical Admin images cannot be selected for rollback', () => {
+  for (const historical of [
+    '27c6a49659bab8d061df109f416382a9e84251b5',
+    'a6500749e32f9ea0798545d0c21328c6cbc673dd',
+  ]) {
+    const { evidence, request } = fixture(true);
+    evidence.baseline.admin = historical;
+    Object.assign(request, { mode: 'admin', direction: 'rollback' });
+    assert.throws(() => plan(evidence, request), /Unsafe historical Admin/);
+  }
+});

@@ -126,14 +126,21 @@ jobs:
           encoded="$(node -e 'const fs=require("fs"),z=require("zlib");process.stdout.write(z.gzipSync(fs.readFileSync("plan.json")).toString("base64"))')"
           (( ${#encoded} < 4096 ))
           params="$(jq -nc --arg plan "$encoded" '{Plan:[$plan]}')"
-          id="$(aws ssm send-command --instance-ids "$NODE_ID" --document-name BeerPassportCoordinatedRelease --document-version 1 --parameters "$params" --cloud-watch-output-config '{"CloudWatchLogGroupName":"/beerpassport/production/ssm-command-output","CloudWatchOutputEnabled":true}' \
-            --query 'Command.CommandId' --output text)"
+          if ! id="$(AWS_MAX_ATTEMPTS=1 aws ssm send-command --instance-ids "$NODE_ID" --document-name BeerPassportCoordinatedRelease --document-version 1 --parameters "$params" --cloud-watch-output-config '{"CloudWatchLogGroupName":"/beerpassport/production/ssm-command-output","CloudWatchOutputEnabled":true}' \
+            --query 'Command.CommandId' --output text)"; then
+            echo "Unknown send outcome. Inspect command history and host state before retrying." >&2
+            exit 1
+          fi
+          if [[ ! "$id" =~ ^[0-9a-f-]{36}$ ]]; then
+            echo "Missing command identity. Inspect command history before retrying." >&2
+            exit 1
+          fi
           echo "Coordinator command: $id"
           for attempt in $(seq 1 480); do
             status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$NODE_ID" --query Status --output text 2>/dev/null || true)"
-            case "$status" in
-              Success) exit 0 ;;
-              Failed|Cancelled|TimedOut|Cancelling) echo "Stop and inspect $id before retrying" >&2; exit 1 ;;
+            case "$(node scripts/ssm-outcome.cjs "$status")" in
+              success) exit 0 ;;
+              stop) echo "Stop and inspect $id before retrying" >&2; exit 1 ;;
             esac
             sleep 5
           done
