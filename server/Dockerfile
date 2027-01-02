@@ -30,7 +30,7 @@ RUN apt-get update \
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
-COPY scripts/verify-prisma-schema.cjs ./scripts/verify-prisma-schema.cjs
+COPY scripts/verify-prisma-schema.cjs scripts/prisma-schema-pin.cjs ./scripts/
 RUN npm ci && npm run prisma:generate
 
 # ---------------------------------------------------------------------------

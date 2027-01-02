@@ -1,5 +1,12 @@
 # Owner-managed admin access rollout
 
+> **Current migration authority** — Server Prisma migrations are the only
+> deployable schema changes. The historical Admin SQL sequences below are
+> retained for reference and disposable tests only. Never apply
+> `server/db/migrations/*.sql` to a shared or production database. Obtain
+> separate approval for the Server migration and any role provisioning.
+
+
 This release changes the authorization source for the admin API. Firebase
 authenticates the person; the API verifies the ID token and Firebase revocation
 state, requires a matching `users.uid`, and checks `admin_access_grants` on every

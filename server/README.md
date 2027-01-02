@@ -57,12 +57,12 @@ tests are opt in: RUN_DB_TESTS=1 npm test with DATABASE_URL set.
 ## Prisma schema and connections
 
 The Admin client is generated independently from the Server schema at
-`2e2f88cac6a9696c8f8d7d0cc5c22b162ee3d3d3` on staging. Its SHA-256 is
+`241556375c271459465147bd593c02ef38792460` on staging. Its SHA-256 is
 `3a733a1031842a75ac026bf9a533e208e87b3fc2f3084540148c45cf3fc831cd`.
 `npm run prisma:generate` verifies the checked-in bytes before generation.
-To check the source, export `prisma/schema.prisma` from that Server commit
-and run `bash scripts/check-schema-drift.sh /path/to/schema.prisma` from
-`server/`. Update the pin and digest together after review.
+Run `bash scripts/check-schema-drift.sh` from `server/` for the offline
+check, or add `--source` to verify the immutable public Server source.
+Update the pin and digest together after review.
 
 This staging schema includes artwork and curated-avatar models absent from
 the A5.1 release audit's Server revision. The corresponding Server migrations
@@ -175,16 +175,18 @@ progress while continuing to count previously earned badges.
 
 ## Schema drift check
 
-The server repository owns the Prisma schema and migrations. The admin copy
-contains the same models and enums, with a datasource URL required by admin's
-Prisma 4 client. Supply the canonical server schema from the desired revision:
+Server owns the canonical schema and migrations. Admin generates independently
+from the byte-identical pinned copy. Update `scripts/prisma-schema-pin.cjs`
+and the vendored schema together after reviewing the Server revision.
+Generation verifies the digest offline. CI also compares the immutable public
+Server source and tests deliberate drift.
 
-    bash scripts/check-schema-drift.sh /path/to/server/prisma/schema.prisma
+    node scripts/verify-prisma-source.cjs
+    node --test scripts/test-prisma-schema-pin.cjs
+    bash scripts/check-schema-drift.sh
 
-The check compares the schema from the generator declaration onward, allowing
-only the datasource URL difference. Server migration SQL owns checks and
-partial indexes that Prisma cannot express. Admin does not run migrations or
-grant access to artwork tables as part of client generation.
+Server migration SQL owns checks and partial indexes that Prisma cannot
+express. The Admin SQL mirrors are fixture-only and must never be deployed.
 
 ### Artwork storage integration boundary
 
