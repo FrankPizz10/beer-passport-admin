@@ -72,11 +72,11 @@ PSQL_DB=("${PGBIN}/psql" -h "${SCRATCH}" -p "${PGPORT}" -U postgres -d "${DBNAME
 echo "== catalog base schema (pre-migration-001 Prisma schema) =="
 ALL_001_COMMITS="$(git -C "${REPO_DIR}" log --all --reverse --format=%H -S 'image_review_events' -- server/prisma/schema.prisma)"
 FIRST_001_COMMIT="${ALL_001_COMMITS%%$'\n'*}"
-git -C "${REPO_DIR}" show "${FIRST_001_COMMIT}^:server/prisma/schema.prisma" > "${SCRATCH}/base.prisma"
+git -C "${REPO_DIR}" show "${FIRST_001_COMMIT}^:server/prisma/schema.prisma" | sed '/^[[:space:]]*url[[:space:]]*=[[:space:]]*env("DATABASE_URL")/d' > "${SCRATCH}/base.prisma"
 export PRISMA_QUERY_ENGINE_LIBRARY="${PRISMA_QUERY_ENGINE_LIBRARY:-$HOME/workspace/workstreams/pilot-impl/repo/node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node}"
 export PRISMA_MIGRATION_ENGINE_BINARY="${PRISMA_MIGRATION_ENGINE_BINARY:-$HOME/workspace/engines/migration-engine}"
-(cd "${SERVER_DIR}" && CHECKPOINT_DISABLE=1 npx prisma migrate diff --from-empty \
-  --to-schema-datamodel "${SCRATCH}/base.prisma" --script > "${SCRATCH}/base.sql")
+(cd "${SERVER_DIR}" && CHECKPOINT_DISABLE=1 DATABASE_URL=postgresql://unused:unused@127.0.0.1:1/unused npx prisma migrate diff --from-empty \
+  --to-schema "${SCRATCH}/base.prisma" --script > "${SCRATCH}/base.sql")
 test -s "${SCRATCH}/base.sql"
 (cd "${SERVER_DIR}" && CHECKPOINT_DISABLE=1 npx prisma generate >/dev/null)
 "${PSQL_DB[@]}" -q -f "${SCRATCH}/base.sql"

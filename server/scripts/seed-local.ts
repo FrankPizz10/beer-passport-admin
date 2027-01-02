@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Synthetic local seed for the admin viewer. Operator scripts under
 // scripts/ are outside the read-only guard's scope; the server source
 // under src/ is read only except the image approval write path
@@ -17,7 +18,7 @@ const main = async () => {
     console.error('REFUSING TO SEED: DATABASE_URL hostname must be localhost or 127.0.0.1, got: ' + (host || '(unparseable)'));
     process.exit(1);
   }
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({ adapter: createPostgresAdapter(process.env.DATABASE_URL) });
   try {
     // Clean up rows owned by this seed.
     const owned = await prisma.users.findMany({ where: { email: { endsWith: '@example.com' } }, select: { id: true } });

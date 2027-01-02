@@ -42,9 +42,7 @@ export const discoveryWriteConfigured = (env: NodeJS.ProcessEnv = process.env): 
 export const getDiscoveryWritePrisma = (): PrismaClient | null => {
   if (!discoveryWriteConfigured()) return null;
   if (!discoveryWritePrisma) {
-    discoveryWritePrisma = createObservedPrismaClient('discovery-reviewer', {
-      datasources: { db: { url: process.env.DATABASE_URL_DISCOVERY_WRITE as string } },
-    });
+    discoveryWritePrisma = createObservedPrismaClient('discovery-reviewer', process.env.DATABASE_URL_DISCOVERY_WRITE);
   }
   return discoveryWritePrisma;
 };

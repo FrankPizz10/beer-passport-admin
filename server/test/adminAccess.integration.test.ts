@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 import { PrismaClient } from '@prisma/client';
 import { changeAdminAccess, resolveAdminAccess } from '../src/adminAccess';
 
@@ -6,8 +7,8 @@ const enabled = process.env.RUN_ADMIN_ACCESS_DB_TESTS === '1';
   let owner: PrismaClient;
   let writer: PrismaClient;
   beforeAll(() => {
-    owner = new PrismaClient({ datasources: { db: { url: process.env.ADMIN_ACCESS_TEST_OWNER_URL } } });
-    writer = new PrismaClient({ datasources: { db: { url: process.env.ADMIN_ACCESS_TEST_WRITER_URL } } });
+    owner = new PrismaClient({ adapter: createPostgresAdapter(process.env.ADMIN_ACCESS_TEST_OWNER_URL) });
+    writer = new PrismaClient({ adapter: createPostgresAdapter(process.env.ADMIN_ACCESS_TEST_WRITER_URL) });
   });
   afterAll(async () => { await owner.$disconnect(); await writer.$disconnect(); });
 

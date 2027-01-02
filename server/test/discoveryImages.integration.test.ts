@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Live integration tests for the discovery image review flow
 // against a real database and a local stub image origin. Skipped
 // unless RUN_DB_TESTS=1. Expects the same environment as
@@ -62,7 +63,7 @@ run('discovery image review against local database and stub origin', () => {
 
   beforeAll(async () => {
     owner = new PrismaClient({
-      datasources: { db: { url: process.env.DISCOVERY_TEST_OWNER_URL as string } },
+      adapter: createPostgresAdapter(process.env.DISCOVERY_TEST_OWNER_URL as string),
     });
     const admin = await owner.users.findUnique({ where: { uid: 'integration-admin' } });
     if (!admin) throw new Error('seed user integration-admin missing (see test-discovery-roles.sh)');

@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Operator tool: load staged image candidates into beverage_images as
 // PENDING rows for the admin approval queue (see docs/DEPLOYMENT_RUNBOOK.md,
 // "Image approval workflow"). This is the import path for candidates
@@ -247,7 +248,7 @@ const main = async () => {
     process.exit(2);
   }
 
-  const prisma = new PrismaClient({ datasources: { db: { url: loaderUrl } } });
+  const prisma = new PrismaClient({ adapter: createPostgresAdapter(loaderUrl) });
   try {
     const summary = await runLoader(
       parsed,

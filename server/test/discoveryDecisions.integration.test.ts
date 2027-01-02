@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Live integration tests for the discovery decision write path
 // against a real database. Skipped unless RUN_DB_TESTS=1. Expects:
 //   DATABASE_URL                  the viewer role's URL (API reads)
@@ -37,7 +38,7 @@ run('discovery decisions against local database', () => {
 
   beforeAll(async () => {
     owner = new PrismaClient({
-      datasources: { db: { url: process.env.DISCOVERY_TEST_OWNER_URL as string } },
+      adapter: createPostgresAdapter(process.env.DISCOVERY_TEST_OWNER_URL as string),
     });
     const admin = await owner.users.findUnique({ where: { uid: 'integration-admin' } });
     if (!admin) throw new Error('seed user integration-admin missing (see test-discovery-roles.sh)');

@@ -8,6 +8,6 @@ let client: PrismaClient | undefined;
 export function getCollectionAdminWritePrisma(): PrismaClient | null {
   const url = process.env.DATABASE_URL_COLLECTION_ADMIN_WRITE;
   if (!url) return null;
-  if (!client) client = createObservedPrismaClient('collection-admin-writer', { datasources: { db: { url } } });
+  if (!client) client = createObservedPrismaClient('collection-admin-writer', url);
   return client;
 }

@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import { createApp } from '../src/app';
@@ -19,11 +20,11 @@ run('collection administration preserves earned badge and history rows in Postgr
 
   beforeAll(async () => {
     owner = new PrismaClient({
-      datasources: { db: { url: process.env.DISCOVERY_TEST_OWNER_URL as string } },
+      adapter: createPostgresAdapter(process.env.DISCOVERY_TEST_OWNER_URL as string),
     });
-    viewer = new PrismaClient();
+    viewer = new PrismaClient({ adapter: createPostgresAdapter(process.env.DATABASE_URL) });
     writer = new PrismaClient({
-      datasources: { db: { url: process.env.COLLECTION_ADMIN_TEST_WRITER_URL as string } },
+      adapter: createPostgresAdapter(process.env.COLLECTION_ADMIN_TEST_WRITER_URL as string),
     });
     const admin = await owner.users.findUnique({ where: { uid: 'integration-admin' } });
     if (!admin) throw new Error('seed user integration-admin missing');

@@ -5,6 +5,6 @@ let reader: PrismaClient | undefined;
 export const getAgentSnapshotPrisma = () => {
   const url = process.env.DATABASE_URL_AGENT_READ;
   if (!url) return null;
-  if (!reader) reader = createObservedPrismaClient('agent-reader', { datasources: { db: { url } } });
+  if (!reader) reader = createObservedPrismaClient('agent-reader', url);
   return reader;
 };

@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Operator tool: import ONE approved discovery manifest into the
 // catalog (hub decision 006 revisions 1 and 2, issues/001 section 4).
 //
@@ -726,7 +727,7 @@ const main = async () => {
     console.error('Usage: import-discovery-manifest.ts --manifest <mf-...> --sha256 <64 hex> [--dry-run]');
     process.exit(2);
   }
-  const prisma = new PrismaClient({ datasources: { db: { url: loaderUrl } } });
+  const prisma = new PrismaClient({ adapter: createPostgresAdapter(loaderUrl) });
   try {
     // The S3 uploader is built from the operator environment (the
     // same ADMIN_IMAGE_BUCKET / ADMIN_IMAGE_REGION / AWS_REGION

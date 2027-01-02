@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 import { PrismaClient } from '@prisma/client';
 import { readAgentSnapshot } from '../src/agentSnapshot';
 
@@ -7,8 +8,8 @@ run('agent snapshot in disposable PostgreSQL', () => {
   let owner: PrismaClient;
   beforeAll(() => {
     if (!process.env.AGENT_TEST_READER_URL || !process.env.AGENT_TEST_OWNER_URL) throw new Error('Disposable URLs required');
-    reader = new PrismaClient({ datasources: { db: { url: process.env.AGENT_TEST_READER_URL } } });
-    owner = new PrismaClient({ datasources: { db: { url: process.env.AGENT_TEST_OWNER_URL } } });
+    reader = new PrismaClient({ adapter: createPostgresAdapter(process.env.AGENT_TEST_READER_URL) });
+    owner = new PrismaClient({ adapter: createPostgresAdapter(process.env.AGENT_TEST_OWNER_URL) });
   });
   afterAll(async () => { await reader?.$disconnect(); await owner?.$disconnect(); });
 

@@ -1,3 +1,4 @@
+import { createPostgresAdapter } from '../src/prismaAdapter';
 // Operator tool: ingest one discovery bundle into the discovery
 // staging tables (hub decision 006, issues/001-catalog-discovery-hub.md).
 //
@@ -160,7 +161,7 @@ const main = async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(bundleDir, 'manifest.json'), 'utf8'));
   const jsonl = fs.readFileSync(path.join(bundleDir, 'candidates.jsonl'), 'utf8');
 
-  const prisma = new PrismaClient({ datasources: { db: { url: loaderUrl } } });
+  const prisma = new PrismaClient({ adapter: createPostgresAdapter(loaderUrl) });
   try {
     const report = await runIngest(manifest, jsonl, {
       findBatchByHash: (sha256) =>
