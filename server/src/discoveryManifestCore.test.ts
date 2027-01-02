@@ -12,7 +12,7 @@
 import * as crypto from 'crypto';
 import {
   buildManifestContent, canonicalManifestBytes, canonicalStringify,
-  evaluateEligibility, manifestIdFor, manifestSha256, payloadSha256, reviewPayloadSha256,
+  evaluateEligibility, manifestIdFor, manifestSha256, payloadSha256, reviewPayloadSha256, entityPayloadSha256,
   CatalogFingerprint, ManifestRecord,
 } from './discoveryManifestCore';
 
@@ -137,6 +137,22 @@ const baseInput = {
 };
 
 describe('eligibility evaluation', () => {
+  it('creates entity-only records without using historical photo decisions', () => {
+    const beer = { name: 'Test Ale', brewery_name: 'Acme Brewing', style: 'IPA',
+      abv: 6.5, ibu: null, barcode: null, description: null };
+    const result = evaluateEligibility({
+      ...baseInput, entityOnly: true,
+      candidate: { ...baseCandidate, image_url: 'https://images.example/old.png', image_decision: 'approved' },
+      reviewIntent: { id: 12, intent: { mode: 'new_beer', beer } },
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.record).toMatchObject({ kind: 'new_beer', intent_revision_id: 12, image: null });
+      expect(result.record.payload_sha256).toBe(entityPayloadSha256(baseCandidate.payload));
+    }
+    expect(entityPayloadSha256(baseCandidate.payload)).not.toBe(reviewPayloadSha256(baseCandidate.payload));
+    expect(evaluateEligibility({ ...baseInput, entityOnly: true }).ok).toBe(false);
+  });
   it('binds an explicit existing beer target and approved image to an image-only entry', () => {
     const result = evaluateEligibility({
       ...baseInput,

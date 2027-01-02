@@ -15,6 +15,8 @@ import * as path from 'path';
 //   - src/routes/discoveryDecisions.ts  the POST discovery decide
 //                                       handlers (candidate-selection
 //                                       gate only; decision 006)
+//   - src/routes/catalogBatchPreparation.ts  allowlisted bulk selection and
+//                                           intent audit on the reviewer client only
 //   - src/routes/discoveryImages.ts     the POST discovery image fetch
 //                                       and image-decision handlers
 //                                       (hash-bound image gate;
@@ -56,6 +58,7 @@ const MUTATION_ALLOWED_FILES = new Set([
   path.join(__dirname, 'routes', 'imageApprovals.ts'),
   path.join(__dirname, 'discoveryWriteDb.ts'),
   path.join(__dirname, 'routes', 'discoveryDecisions.ts'),
+  path.join(__dirname, 'routes', 'catalogBatchPreparation.ts'),
   path.join(__dirname, 'routes', 'discoveryImages.ts'),
   path.join(__dirname, 'discoveryImageFetch.ts'),
   path.join(__dirname, 'routes', 'discoveryManifests.ts'),
@@ -74,7 +77,7 @@ const collect = (dir: string): string[] => {
 
 describe('read only guard', () => {
   it('the mutation exception is exactly the reviewed write-path modules, and they exist', () => {
-    expect(MUTATION_ALLOWED_FILES.size).toBe(14);
+    expect(MUTATION_ALLOWED_FILES.size).toBe(15);
     for (const file of MUTATION_ALLOWED_FILES) {
       expect(fs.existsSync(file)).toBe(true);
     }
@@ -97,6 +100,7 @@ describe('read only guard', () => {
     const mutationRoutes = new Set([
       path.join(routesDir, 'imageApprovals.ts'),
       path.join(routesDir, 'discoveryDecisions.ts'),
+      path.join(routesDir, 'catalogBatchPreparation.ts'),
       path.join(routesDir, 'discoveryImages.ts'),
       path.join(routesDir, 'discoveryManifests.ts'),
       path.join(routesDir, 'catalogChanges.ts'),
