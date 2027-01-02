@@ -27,3 +27,23 @@ test('pinned schema passes and deliberate drift fails', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the previous relation annotation is rejected with the actual prior digest', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-schema-relation-'));
+  try {
+    const schema = join(dir, 'schema.prisma');
+    const original = readFileSync(join(__dirname, '../prisma/schema.prisma'), 'utf8');
+    const current = 'request     catalog_change_requests @relation(fields: [request_id], references: [id], onDelete: Restrict, onUpdate: NoAction)';
+    const previous = 'request     catalog_change_requests @relation(fields: [request_id], references: [id], onDelete: Restrict)';
+    const drift = original.replace(current, previous);
+    assert.notEqual(drift, original);
+    assert.equal(require('node:crypto').createHash('sha256').update(drift).digest('hex'),
+      '3a733a1031842a75ac026bf9a533e208e87b3fc2f3084540148c45cf3fc831cd');
+    writeFileSync(schema, drift);
+    const result = spawnSync(process.execPath, [join(__dirname, 'verify-prisma-schema.cjs'), schema], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /digest mismatch/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

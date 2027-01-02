@@ -28,6 +28,30 @@ def fixture():
 
 
 class HostTests(unittest.TestCase):
+    def test_resolved_and_unresolved_ledger(self):
+        def attempt(entry, started, finished=None, rolled=None):
+            return {**entry, "started": "2026-12-01T00:00:" + started,
+                    "finished": "2026-12-01T00:00:" + finished if finished else None,
+                    "rolledBack": "2026-12-01T00:00:" + rolled if rolled else None}
+        # A failed attempt can have a different checksum from the applied file.
+        historical = attempt({**FIRST, "checksum": "f" * 64}, "00", rolled="01")
+        success = attempt(FIRST, "02", finished="03")
+        rows = [historical, success]
+        original = copy.deepcopy(rows)
+        self.assertEqual(host.validate_ledger(rows, [FIRST]), [FIRST])
+        self.assertEqual(rows, original)
+        for invalid, expected in [
+            ([historical], [FIRST]),
+            ([attempt(FIRST, "00")], [FIRST]),
+            ([success, attempt(FIRST, "04", rolled="05")], [FIRST]),
+            ([success, attempt(NEXT, "04", finished="05")], [FIRST]),
+            ([success], [FIRST, NEXT]),
+            ([attempt({**FIRST, "checksum": "f" * 64}, "00", finished="01")], [FIRST]),
+            ([success, success], [FIRST]),
+        ]:
+            with self.subTest(rows=invalid), self.assertRaises(ValueError):
+                host.validate_ledger(invalid, expected)
+
     def test_lock_contention(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = tmp + "/lock"
@@ -73,7 +97,9 @@ class HostTests(unittest.TestCase):
                         return "500" if failure == "health" else "401"
                     return ""
                 if args[1:3] == ["exec", "beerpassport-postgres-1"]:
-                    return "0" if "count(*)" in args[-1] else json.dumps(state["ledger"])
+                    return json.dumps([{**entry, "started": "2026-12-01T00:00:00",
+                        "finished": "2026-12-01T00:00:01", "rolledBack": None}
+                        for entry in state["ledger"]])
                 if args[1:3] == ["container", "inspect"]:
                     api = "server" if args[-1] == "beerpassport-server" else "admin"
                     if args[-2] == "{{.State.Running}}":

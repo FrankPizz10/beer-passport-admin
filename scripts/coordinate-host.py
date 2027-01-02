@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Host side release executor. Invoked only by the constrained coordinator document."""
 import base64
+from datetime import datetime, timezone
 import fcntl
 import gzip
 import io
@@ -70,24 +71,59 @@ def validate(p):
     require(not p["migrate"] or len(p["after"]) > len(p["before"]), "No pending migrations")
 
 
+LEDGER_QUERY = """SELECT coalesce(json_agg(json_build_object('name', migration_name,
+          'checksum', checksum, 'started', started_at, 'finished', finished_at,
+          'rolledBack', rolled_back_at) ORDER BY started_at, id), '[]'::json)
+          FROM _prisma_migrations;"""
+
+def validate_ledger(rows, expected):
+    """Validate attempts without modifying Prisma history."""
+    canonical = {entry["name"]: entry["checksum"] for entry in expected}
+    require(len(canonical) == len(expected) and isinstance(rows, list), "Invalid ledger")
+    successes, rolled_back = {}, []
+
+    def timestamp(value):
+        require(isinstance(value, str), "Missing migration timestamp")
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("Invalid migration timestamp") from None
+        return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+
+    for row in rows:
+        name, checksum = row["name"], row["checksum"]
+        require(name in canonical and isinstance(checksum, str) and HASH.fullmatch(checksum),
+                "Unknown migration or invalid checksum")
+        started = timestamp(row["started"])
+        finished = timestamp(row["finished"]) if row["finished"] is not None else None
+        rolled = timestamp(row["rolledBack"]) if row["rolledBack"] is not None else None
+        require(finished is None or finished >= started, "Invalid migration completion time")
+        require(rolled is None or rolled >= started, "Invalid rollback time")
+        if rolled is not None:
+            rolled_back.append((name, rolled))
+        else:
+            require(finished is not None, "Unresolved migration attempt; stop for recovery")
+            require(checksum == canonical[name] and name not in successes,
+                    "Migration checksum mismatch or duplicate completion")
+            successes[name] = finished
+    require(set(successes) == set(canonical), "Missing migration completion")
+    for name, rolled in rolled_back:
+        require(successes[name] > rolled, "Rolled back attempt has no subsequent completion")
+    return [{"name": name, "checksum": canonical[name]} for name in sorted(canonical)]
+
+
 def execute(p, run=command, home=HOME):
     validate(p)
     def docker(*args, data=None):
         return run(["docker", *args], data)
     def inspect(kind, name, fmt):
         return docker(kind, "inspect", "--format", fmt, name)
-    def ledger():
-        query = """SELECT coalesce(json_agg(json_build_object('name', migration_name,
-          'checksum', checksum) ORDER BY migration_name), '[]'::json)
-          FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL;"""
-        unfinished = docker("exec", "beerpassport-postgres-1", "psql", "-X", "-qAt", "-w",
-            "-h", "/var/run/postgresql", "-U", "postgres", "-d", "beerpassport", "-v", "ON_ERROR_STOP=1",
-            "-c", "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL")
-        require(unfinished == "0", "Unresolved migration ledger; stop for recovery")
-        return json.loads(docker("exec", "beerpassport-postgres-1", "psql", "-X", "-qAt", "-w",
-            "-h", "/var/run/postgresql", "-U", "postgres", "-d", "beerpassport", "-v", "ON_ERROR_STOP=1", "-c", query))
+    def ledger(expected):
+        rows = json.loads(docker("exec", "beerpassport-postgres-1", "psql", "-X", "-qAt", "-w",
+            "-h", "/var/run/postgresql", "-U", "postgres", "-d", "beerpassport", "-v", "ON_ERROR_STOP=1", "-c", LEDGER_QUERY))
+        return validate_ledger(rows, expected)
     expected = p["after"] if p["direction"] == "rollback" else p["before"]
-    require(ledger() == expected, "Live migration ledger differs from tested baseline")
+    ledger(expected)
     containers = {"server": "beerpassport-server", "admin": "beerpassport-admin-api"}
     for api, container in containers.items():
         image = ref(api, p["current"][api]["digest"])
@@ -104,7 +140,6 @@ def execute(p, run=command, home=HOME):
             docker("pull", image)
             require(inspect("image", image, '{{index .Config.Labels "org.opencontainers.image.revision"}}') == source,
                     "Image revision mismatch")
-    # cat strips trailing whitespace through command(); hash the exact file in the image instead.
     schema_hash = docker("run", "--rm", "--entrypoint", "sha256sum", migration, "prisma/schema.prisma").split()[0]
     require(schema_hash == p["schema"], "Migration schema checksum mismatch")
     docker("run", "--rm", "--entrypoint", "sha256sum", migration, "-c", "prisma/migration-checksums.sha256")
@@ -119,9 +154,9 @@ def execute(p, run=command, home=HOME):
     if p["migrate"]:
         print("Applying canonical Server migrations", flush=True)
         run([home + "/migrate-api.sh", migration])
-        require(ledger() == p["after"], "Migration outcome differs from evidence; stop for recovery")
+        ledger(p["after"])
         run([home + "/apply-server-runtime-role.sh", p["migration"], p["migrationSource"]])
-    require(ledger() == p["after"], "Target ledger not established")
+    ledger(p["after"])
     # Verify server grants through the existing pinned SQL and runtime credential.
     sql_path = home + "/docs/ci-cd/verify-server-runtime-role.sql"
     with open(sql_path, encoding="utf8") as f:

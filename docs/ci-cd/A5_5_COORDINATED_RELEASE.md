@@ -71,6 +71,21 @@ encountered during a partial deployment.
    registry entries and snapshot. The host independently checks live images,
    source labels, migration files and ledger before mutations.
 
+## Migration ledger
+
+The host reads every Prisma attempt without changing the ledger. Each canonical
+migration must have exactly one successful completion with the canonical SQL
+checksum. Unknown names, missing completions, duplicate completions and
+unresolved attempts stop the release. A rolled back attempt is accepted only
+when the same migration subsequently completed successfully. Its checksum
+may reflect the earlier failed SQL and must be a valid SHA-256 value.
+
+The Admin schema is pinned to Server merge `f5699ddc2484cc06c565680b670bc769eb454c6e`.
+Both schema files have SHA-256
+`d42d6f788ba06cd58388074d8a2e0f05acd154ddb696215b0dfc3db5f635144a`.
+Evidence generation verifies the pinned revision and exact schema bytes.
+Each API still generates its own Prisma client.
+
 ## Rollback and failures
 
 Use `direction: rollback` with the same tested evidence and digests, selecting

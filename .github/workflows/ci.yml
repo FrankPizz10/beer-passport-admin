@@ -72,6 +72,33 @@ jobs:
           BP_REHEARSAL_BASE_SERVER: f5699ddc2484cc06c565680b670bc769eb454c6e
           BP_REHEARSAL_BASE_ADMIN: 1253dc3a3cabc6e8f22b8a7f21fe5412a916275b
         run: node server-src/scripts/rehearsal/run.cjs server-src admin-src
+      - name: Generate release evidence for the tested source pair
+        run: |
+          node admin-src/scripts/create-release-evidence.cjs server-src admin-src \
+            f5699ddc2484cc06c565680b670bc769eb454c6e 1253dc3a3cabc6e8f22b8a7f21fe5412a916275b > /tmp/release-evidence.json
+          jq -e '.candidate.schema == .adminSchema and (.candidate.migrations | length > 0)' /tmp/release-evidence.json
+
+  ledger-postgres:
+    name: PostgreSQL 16 migration ledger validation
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate resolved attempts against a disposable ledger
+        env:
+          BP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 -B scripts/test-ledger-postgres.py
 
   changes:
     name: Classify changes

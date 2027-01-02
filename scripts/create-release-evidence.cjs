@@ -21,7 +21,10 @@ function source(rev, adminSha) {
 const candidate = source(git(server, 'rev-parse', 'HEAD'), git(admin, 'rev-parse', 'HEAD'));
 const adminSchema = hash(fs.readFileSync(path.join(admin, 'server/prisma/schema.prisma')));
 const pin = require(path.resolve(admin, 'server/scripts/prisma-schema-pin.cjs'));
-if (candidate.schema !== adminSchema || pin.sha256 !== adminSchema) throw Error('Schema pin mismatch');
+if (!sha.test(pin.revision) || pin.path !== 'prisma/schema.prisma') throw Error('Invalid schema pin');
+git(server, 'merge-base', '--is-ancestor', pin.revision, candidate.server);
+if (candidate.schema !== adminSchema || pin.sha256 !== adminSchema ||
+    hash(read(pin.revision, pin.path)) !== pin.sha256) throw Error('Schema pin mismatch');
 const evidence = { version: 1, privacyVerified: true, adminSchema,
   baseline: source(baseServer, baseAdmin), candidate };
 process.stdout.write(JSON.stringify(evidence, null, 2) + '\n');
