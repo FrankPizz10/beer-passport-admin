@@ -40,6 +40,8 @@
 # BP_PRESERVE_PREVIOUS=1 is an internal flag used by rollback-api.sh: when
 # set, previous-digest is NOT overwritten (see that script for why).
 set -euo pipefail
+# Refuse direct invocation outside the coordinated host lock.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-release-lock.sh"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTAINER_NAME="beerpassport-admin-api"
@@ -182,7 +184,7 @@ wait_for_health() {
 }
 
 echo "Starting ${CONTAINER_NAME} from ${NEW_DIGEST} ..."
-if ! start_container "$NEW_REF" || ! docker network connect beerpassport-backend "$CONTAINER_NAME" || ! wait_for_health "$HEALTH_TRIES" || ! docker exec "$CONTAINER_NAME" node -e 'const fs=require("fs"); const p=process.env.DISCOVERY_IMAGE_STORE; if(p){ if(p!=="/var/lib/beerpassport-admin/discovery-images") throw new Error("DISCOVERY_IMAGE_STORE does not match the persistent mount"); fs.accessSync(p,fs.constants.R_OK|fs.constants.W_OK|fs.constants.X_OK); }' || ! docker exec "$CONTAINER_NAME" node -e 'const {PrismaClient}=require("@prisma/client"); const p=new PrismaClient(); p.$queryRaw`SELECT 1 FROM beers LIMIT 1`.then(() => p.$disconnect()).catch(async () => { console.error("Database readiness query failed"); await p.$disconnect(); process.exitCode=1; });'; then
+if ! start_container "$NEW_REF" || ! docker network connect beerpassport-backend "$CONTAINER_NAME" || ! wait_for_health "$HEALTH_TRIES" || ! docker exec "$CONTAINER_NAME" node -e 'const fs=require("fs"); const p=process.env.DISCOVERY_IMAGE_STORE; if(p){ if(p!=="/var/lib/beerpassport-admin/discovery-images") throw new Error("DISCOVERY_IMAGE_STORE does not match the persistent mount"); fs.accessSync(p,fs.constants.R_OK|fs.constants.W_OK|fs.constants.X_OK); }' || ! docker exec "$CONTAINER_NAME" node -e 'const {PrismaClient}=require("@prisma/client"); const {PrismaPg}=require("@prisma/adapter-pg"); const p=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL,max:1})}); p.$queryRaw`SELECT 1 FROM beers LIMIT 1`.then(() => p.$disconnect()).catch(async () => { console.error("Database readiness query failed"); await p.$disconnect(); process.exitCode=1; });'; then
   echo "ERROR: new container did not become healthy after $((HEALTH_TRIES * HEALTH_INTERVAL_SECONDS))s." >&2
   echo "----- last logs of the failed container -----" >&2
   docker logs --tail 100 "$CONTAINER_NAME" 2>&1 || true

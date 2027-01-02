@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Disposable mock tests: no Docker daemon, network, or production access.
 set -euo pipefail
+# Run the helper with a disposable coordinator lock, as on the host.
+locked() {
+  BP_RELEASE_LOCK_PATH="$tmp/production-release.lock" bash -c '
+    exec 8>"$BP_RELEASE_LOCK_PATH"
+    flock -n 8
+    exec bash "$@"
+  ' _ "$@"
+}
 script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/deploy-api.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -44,7 +52,7 @@ for failure in run network health store database; do
   mkdir -p "$state"
   touch "$state/main" "$state/env"
   if PATH="$tmp/bin:$PATH" BP_ADMIN_HOME="$state/home" BP_ADMIN_ENV_FILE="$state/env" MOCK_STATE="$state" MOCK_FAIL="$failure" \
-    bash "$script" "frankpizz10/beerpassport-admin-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" > "$state/output" 2>&1; then
+    locked "$script" "frankpizz10/beerpassport-admin-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" > "$state/output" 2>&1; then
     echo "FAIL: $failure did not fail" >&2; exit 1
   fi
   if [ ! -f "$state/restored" ]; then
@@ -72,7 +80,7 @@ ecr_ref="149290600858.dkr.ecr.us-east-1.amazonaws.com/beerpassport-admin-api@sha
 state="$tmp/ecr-ok"; mkdir -p "$state/tmpdir"; touch "$state/main" "$state/env"
 if ! PATH="$tmp/bin:$PATH" TMPDIR="$state/tmpdir" BP_ADMIN_HOME="$state/home" BP_ADMIN_ENV_FILE="$state/env" \
   BP_ECR_LOGIN="$tmp/bin/ecr-login-stub" MOCK_STATE="$state" MOCK_FAIL="" \
-  bash "$script" "$ecr_ref" > "$state/output" 2>&1; then
+  locked "$script" "$ecr_ref" > "$state/output" 2>&1; then
   cat "$state/output" >&2; echo "FAIL: ECR deploy did not succeed" >&2; exit 1
 fi
 grep -q '^ecr-login$' "$state/order" && grep -q '^pull$' "$state/order" || { echo "FAIL: ECR login/pull not recorded" >&2; exit 1; }
@@ -90,22 +98,20 @@ echo "PASS: ECR deploy logged in first, pulled, and recorded the Docker Hub roll
 state="$tmp/ecr-authfail"; mkdir -p "$state/tmpdir"; touch "$state/main" "$state/env"
 if PATH="$tmp/bin:$PATH" TMPDIR="$state/tmpdir" BP_ADMIN_HOME="$state/home" BP_ADMIN_ENV_FILE="$state/env" \
   BP_ECR_LOGIN="$tmp/bin/ecr-login-stub" MOCK_STATE="$state" MOCK_FAIL="ecrlogin" \
-  bash "$script" "$ecr_ref" > "$state/output" 2>&1; then
+  locked "$script" "$ecr_ref" > "$state/output" 2>&1; then
   echo "FAIL: ECR auth failure did not fail the deploy" >&2; exit 1
 fi
 grep -q 'ECR authentication failed' "$state/output" || { cat "$state/output" >&2; echo "FAIL: unexpected output on ECR auth failure" >&2; exit 1; }
 [ ! -f "$state/restored" ] && [ -f "$state/main" ] && [ ! -f "$state/rollback" ] || { echo "FAIL: ECR auth failure disturbed the running container" >&2; exit 1; }
 echo "PASS: ECR auth failure aborted before any change"
 
-# Rollback after the ECR deploy returns to the Docker Hub image and never
-# invokes the ECR login helper.
-state="$tmp/ecr-ok"
-: > "$state/order"
-rollback_script="$(dirname "$script")/rollback-api.sh"
-if ! PATH="$tmp/bin:$PATH" TMPDIR="$state/tmpdir" BP_ADMIN_HOME="$state/home" BP_ADMIN_ENV_FILE="$state/env" \
-  BP_ECR_LOGIN="$tmp/bin/ecr-login-stub" MOCK_STATE="$state" MOCK_FAIL="" \
-  bash "$rollback_script" > "$state/rollback-output" 2>&1; then
-  cat "$state/rollback-output" >&2; echo "FAIL: rollback to the Docker Hub image failed" >&2; exit 1
+# Legacy rollback and uncoordinated deploys must fail closed.
+if bash "$(dirname "$script")/rollback-api.sh" > "$tmp/rollback-output" 2>&1; then
+  echo "FAIL: direct rollback was accepted" >&2; exit 1
 fi
-if grep -q 'ecr-login' "$state/order"; then echo "FAIL: rollback to a Docker Hub reference invoked ECR login" >&2; exit 1; fi
-echo "PASS: rollback to the pre-migration Docker Hub image works without ECR auth"
+grep -q 'Direct rollback is disabled' "$tmp/rollback-output"
+if bash "$script" "$ecr_ref" > "$tmp/direct-output" 2>&1; then
+  echo "FAIL: direct deployment was accepted" >&2; exit 1
+fi
+grep -q 'coordinated production release lock' "$tmp/direct-output"
+echo "PASS: direct rollback and deployment are blocked"

@@ -485,7 +485,7 @@ model catalog_change_events {
   actor_uid   String   @db.VarChar(255)
   action      String   @db.VarChar(20)
   occurred_at DateTime @default(now()) @db.Timestamptz(6)
-  request     catalog_change_requests @relation(fields: [request_id], references: [id], onDelete: Restrict)
+  request     catalog_change_requests @relation(fields: [request_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   @@index([request_id, id], map: "catalog_change_events_request_id_idx")
 }
 

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Run a reviewed coordinated release under the host production lock",
+  "parameters": {
+    "Plan": {
+      "type": "String",
+      "allowedPattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "mainSteps": [{
+    "action": "aws:runShellScript",
+    "name": "coordinate",
+    "inputs": {
+      "timeoutSeconds": "2400",
+      "runCommand": ["exec /usr/bin/python3 /opt/beerpassport-admin/coordinate-host.py '{{ Plan }}'"]
+    }
+  }]
+}

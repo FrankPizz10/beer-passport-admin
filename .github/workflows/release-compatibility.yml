@@ -1,0 +1,67 @@
+name: Produce release compatibility evidence
+on:
+  workflow_dispatch:
+    inputs:
+      server_sha:
+        description: Current reviewed Server release/2.0 SHA
+        required: true
+        type: string
+      baseline_server:
+        description: Verified running Server source SHA
+        required: true
+        type: string
+      baseline_admin:
+        description: Verified running safe Admin source SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SERVER_SHA: ${{ inputs.server_sha }}
+      BASE_SERVER: ${{ inputs.baseline_server }}
+      BASE_ADMIN: ${{ inputs.baseline_admin }}
+    steps:
+      - name: Validate source inputs
+        run: |
+          set -euo pipefail
+          for s in "$SERVER_SHA" "$BASE_SERVER" "$BASE_ADMIN"; do
+            [[ "$s" =~ ^[0-9a-f]{40}$ ]]
+          done
+          head="$(git ls-remote https://github.com/FrankPizz10/beer-passport-server.git refs/heads/release/2.0 | awk '{print $1}')"
+          [[ "$head" == "$SERVER_SHA" ]]
+      - uses: actions/checkout@v5
+        with:
+          path: admin
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: FrankPizz10/beer-passport-server
+          ref: ${{ inputs.server_sha }}
+          path: server
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify baseline ancestry and rehearse all combinations
+        run: |
+          set -euo pipefail
+          git -C admin merge-base --is-ancestor 1253dc3a3cabc6e8f22b8a7f21fe5412a916275b "$BASE_ADMIN"
+          git -C admin merge-base --is-ancestor "$BASE_ADMIN" HEAD
+          git -C server merge-base --is-ancestor "$BASE_SERVER" HEAD
+          BP_REHEARSAL_BASE_SERVER="$BASE_SERVER" BP_REHEARSAL_BASE_ADMIN="$BASE_ADMIN" \
+            node server/scripts/rehearsal/run.cjs server admin
+      - name: Record tested source and migration identities
+        run: node admin/scripts/create-release-evidence.cjs server admin "$BASE_SERVER" "$BASE_ADMIN" > release-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence-${{ github.run_attempt }}
+          path: release-evidence.json
+          if-no-files-found: error
+          retention-days: 30

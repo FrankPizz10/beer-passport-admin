@@ -5,6 +5,8 @@ set -euo pipefail
 [ "$#" -eq 1 ] || { echo "Expected migration image reference" >&2; exit 64; }
 ref="$1"
 [[ "$ref" =~ ^149290600858\.dkr\.ecr\.us-east-1\.amazonaws\.com/beerpassport-server-migrations@sha256:[0-9a-f]{64}$ ]] || { echo "Invalid migration image" >&2; exit 64; }
+# Refuse direct invocation outside the coordinated host lock.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-release-lock.sh"
 env_file=/etc/beerpassport/secrets/migration.env
 [ -f "$env_file" ] && [ ! -L "$env_file" ] || { echo "Migration env missing" >&2; exit 1; }
 [ "$(stat -c '%u:%a' "$env_file")" = "0:600" ] || { echo "Migration env must be root owned, mode 600" >&2; exit 1; }

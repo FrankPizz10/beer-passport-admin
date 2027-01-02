@@ -1,3 +1,5 @@
+> A5.5 release procedure and activation requirements: [coordinated release runbook](A5_5_COORDINATED_RELEASE.md). The historical procedure below is retained for audit.
+
 # Coordinated BeerPassport app-server release (not yet enabled)
 
 The coordinated workflow now targets the user-facing BeerPassport app server in a dedicated Docker container. It does **not** redeploy the separate `beerpassport-admin-api` container. It remains opt-in and must stay disabled until the reviewed code, AWS setup, production prerequisites, and non-production rehearsal below are complete. Do not set `BP_COORDINATED_RELEASE_ENABLED=true` yet.

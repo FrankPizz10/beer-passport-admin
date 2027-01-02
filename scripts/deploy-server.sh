@@ -3,6 +3,8 @@
 # Called only by the constrained BeerPassportDeployServer SSM document.
 # Usage: deploy-server.sh <sha256:digest> <reviewed-source-commit>
 set -euo pipefail
+# Refuse direct invocation outside the coordinated host lock.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-release-lock.sh"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_HOME="${BP_SERVER_HOME:-/opt/beerpassport-admin}"

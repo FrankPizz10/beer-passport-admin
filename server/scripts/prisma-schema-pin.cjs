@@ -1,5 +1,5 @@
 module.exports = Object.freeze({
-  revision: '241556375c271459465147bd593c02ef38792460',
-  sha256: '3a733a1031842a75ac026bf9a533e208e87b3fc2f3084540148c45cf3fc831cd',
+  revision: 'f5699ddc2484cc06c565680b670bc769eb454c6e',
+  sha256: 'd42d6f788ba06cd58388074d8a2e0f05acd154ddb696215b0dfc3db5f635144a',
   path: 'prisma/schema.prisma',
 });

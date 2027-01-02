@@ -46,6 +46,60 @@ jobs:
       - name: Rehearse migrations and both API generations
         run: node server-src/scripts/rehearsal/run.cjs server-src admin-src
 
+  coordinated-postgres:
+    name: PostgreSQL 16 safe release combinations
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: admin-src
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: FrankPizz10/beer-passport-server
+          ref: 264f57a377f4c85c014cbe60e2b26efdcc7c0f06
+          path: server-src
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Rehearse four safe API combinations
+        env:
+          BP_REHEARSAL_BASE_SERVER: f5699ddc2484cc06c565680b670bc769eb454c6e
+          BP_REHEARSAL_BASE_ADMIN: 1253dc3a3cabc6e8f22b8a7f21fe5412a916275b
+        run: node server-src/scripts/rehearsal/run.cjs server-src admin-src
+      - name: Generate release evidence for the tested source pair
+        run: |
+          node admin-src/scripts/create-release-evidence.cjs server-src admin-src \
+            f5699ddc2484cc06c565680b670bc769eb454c6e 1253dc3a3cabc6e8f22b8a7f21fe5412a916275b > /tmp/release-evidence.json
+          jq -e '.candidate.schema == .adminSchema and (.candidate.migrations | length > 0)' /tmp/release-evidence.json
+
+  ledger-postgres:
+    name: PostgreSQL 16 migration ledger validation
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate resolved attempts against a disposable ledger
+        env:
+          BP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 -B scripts/test-ledger-postgres.py
+
   changes:
     name: Classify changes
     runs-on: ubuntu-latest
@@ -255,117 +309,15 @@ jobs:
           severity: CRITICAL
           exit-code: '1'
 
-  deploy:
-    name: Publish and deploy API
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master' && vars.BP_AUTO_DEPLOY_ENABLED == 'true' && needs.changes.outputs.backend == 'true'
-    needs: [changes, server, image-scan]
+  coordinated-release-policy:
+    name: Coordinated release policy
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: production-api-deploy
-      cancel-in-progress: false
-    env:
-      AWS_REGION: us-east-1
-      IMAGE_REPO: ${{ vars.BP_ECR_REGISTRY }}/beerpassport-admin-api
-      MANAGED_NODE: ${{ vars.BP_SSM_NODE_ID }}
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
-      - name: Refuse an obsolete release
-        run: |
-          git fetch origin master
-          node scripts/classify-ci-changes.cjs --backend-unchanged "$GITHUB_SHA" origin/master
-      - name: Configure AWS identity
-        uses: aws-actions/configure-aws-credentials@v6
+          persist-credentials: false
+      - uses: actions/setup-node@v5
         with:
-          role-to-assume: ${{ vars.BP_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-      - name: Sign in to Amazon ECR
-        run: aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "${IMAGE_REPO%%/*}"
-      - name: Prepare release image
-        id: prepared
-        run: |
-          set -euo pipefail
-          err_file="$(mktemp)"
-          out_file="$(mktemp)"
-          trap 'rm -f "$err_file" "$out_file"' EXIT
-          if aws ecr describe-images \
-            --repository-name beerpassport-admin-api \
-            --image-ids "imageTag=$GITHUB_SHA" \
-            --query 'imageDetails[0].imageDigest' \
-            --output text >"$out_file" 2>"$err_file"; then
-            digest="$(cat "$out_file")"
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-            echo "Immutable ECR tag already exists; reusing $digest"
-            docker pull "$IMAGE_REPO@$digest"
-            docker tag "$IMAGE_REPO@$digest" "$IMAGE_REPO:$GITHUB_SHA"
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          elif grep -q 'ImageNotFoundException' "$err_file"; then
-            echo "No ECR image exists for $GITHUB_SHA; building it."
-            docker build --pull --platform linux/amd64 -t "$IMAGE_REPO:$GITHUB_SHA" server/
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          else
-            cat "$err_file" >&2
-            exit 1
-          fi
-      - name: Report high-severity findings in release image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ vars.BP_ECR_REGISTRY }}/beerpassport-admin-api:${{ github.sha }}
-          vuln-type: os,library
-          severity: HIGH
-          exit-code: "0"
-          format: json
-          output: release-high-findings.json
-      - name: Summarize release image warnings
-        run: |
-          count="$(python3 -c 'import json; print(sum(len(r.get("Vulnerabilities", [])) for r in json.load(open("release-high-findings.json")).get("Results", [])))')"
-          if [ "$count" -gt 0 ]; then echo "::warning::$count high-severity image findings; see release scan output"; fi
-          cat release-high-findings.json
-      - name: Block critical findings in release image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ vars.BP_ECR_REGISTRY }}/beerpassport-admin-api:${{ github.sha }}
-          vuln-type: os,library
-          severity: CRITICAL
-          exit-code: "1"
-      - name: Publish and capture digest
-        id: publish
-        env:
-          EXISTING_IMAGE: ${{ steps.prepared.outputs.exists }}
-          EXISTING_DIGEST: ${{ steps.prepared.outputs.digest }}
-        run: |
-          set -euo pipefail
-          if [[ "$EXISTING_IMAGE" == "true" ]]; then
-            digest="$EXISTING_DIGEST"
-            echo "Reusing existing immutable ECR image digest $digest"
-          else
-            docker push "$IMAGE_REPO:$GITHUB_SHA" | tee /tmp/bp-push.log
-            digest="$(sed -n 's/.*digest: \(sha256:[0-9a-f]*\).*/\1/p' /tmp/bp-push.log | tail -n 1)"
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          fi
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - name: Deploy immutable digest via constrained SSM document
-        env:
-          DIGEST: ${{ steps.publish.outputs.digest }}
-        run: |
-          set -euo pipefail
-          [[ "$MANAGED_NODE" =~ ^mi-[0-9a-f]+$ ]]
-          git fetch origin master
-          node scripts/classify-ci-changes.cjs --backend-unchanged "$GITHUB_SHA" origin/master
-          params="$(jq -nc --arg digest "$DIGEST" '{Digest:[$digest]}')"
-          id="$(aws ssm send-command --instance-ids "$MANAGED_NODE" --document-name BeerPassportDeployAdmin --document-version 2 --parameters "$params" --cloud-watch-output-config '{"CloudWatchLogGroupName":"/beerpassport/production/ssm-command-output","CloudWatchOutputEnabled":true}' --query 'Command.CommandId' --output text)"
-          for attempt in $(seq 1 72); do
-            status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$MANAGED_NODE" --query Status --output text 2>/dev/null || true)"
-            case "$status" in
-              Success) echo "Deployment succeeded: $id"; exit 0 ;;
-              Failed|Cancelled|TimedOut|Cancelling) echo "Deployment failed: $id ($status)"; exit 1 ;;
-            esac
-            sleep 5
-          done
-          echo "Timed out waiting for SSM command $id; check its status before retrying." >&2
-          exit 1
+          node-version: 24
+      - run: node --test scripts/coordinated-plan.test.cjs
+      - run: python3 -B -m unittest discover -s scripts/release-tests
