@@ -36,7 +36,7 @@ jobs:
         with:
           repository: FrankPizz10/beer-passport-server
           # Update with the reviewed Server rehearsal commit when it changes.
-          ref: fc77df86b905e3d641da7c448edb114547698b39
+          ref: f70a8ffa75bd69d9ba211b607414934a8acad70c
           path: server-src
           fetch-depth: 0
           persist-credentials: false
