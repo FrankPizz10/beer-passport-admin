@@ -1,5 +1,12 @@
 # Catalog discovery hub: staging, ingest, hub, and decisions runbook
 
+> **Current migration authority** — Server Prisma migrations are the only
+> deployable schema changes. The historical Admin SQL sequences below are
+> retained for reference and disposable tests only. Never apply
+> `server/db/migrations/*.sql` to a shared or production database. Obtain
+> separate approval for the Server migration and any role provisioning.
+
+
 ## Reviewed fields and image-only intents
 
 Apply the canonical server-repository Prisma migration
@@ -54,11 +61,11 @@ fully separate from the catalog tables:
 Application order on any database (verified on a disposable PG16):
 
 1. Catalog base schema.
-2. `server/db/migrations/001-image-approval.sql`.
+2. the corresponding approved Server Prisma migration (see [migration mapping](../server/db/migrations/README.md)).
 3. `server/db/readonly-role.sql` (creates `beerpassport_admin_viewer`;
    it references `image_review_events`, so it must run after
    migration 001).
-4. `server/db/migrations/002-discovery-staging.sql`. The viewer's
+4. the corresponding approved Server Prisma migration (see [migration mapping](../server/db/migrations/README.md)). The viewer's
    SELECT grants on the three discovery tables are issued inside this
    migration (guarded: if the role does not exist yet, the grants are
    skipped with a notice and must be issued after the role is
@@ -226,7 +233,7 @@ Application order on any database (verified on a disposable PG16 by
 
 1. Catalog base schema, migration 001, readonly-role.sql, migration
    002 (the read-only phase order above).
-2. `server/db/migrations/003-discovery-decisions.sql`.
+2. the corresponding approved Server Prisma migration (see [migration mapping](../server/db/migrations/README.md)).
 3. `server/db/discovery-reviewer-role.sql` as superuser, with the
    role password supplied out of band:
    `psql -d <database> -v reviewer_password='<set-at-deploy-time>' -f server/db/discovery-reviewer-role.sql`
@@ -327,7 +334,7 @@ migration 004 and runs both integration suites):
 
 1. The read-only and decision phase order above, through migration
    003.
-2. `server/db/migrations/004-discovery-image-review.sql`.
+2. the corresponding approved Server Prisma migration (see [migration mapping](../server/db/migrations/README.md)).
 3. Re-run `server/db/discovery-reviewer-role.sql` as superuser
    (idempotent; it adds the new grants).
 4. Create the image store directory (below) and set

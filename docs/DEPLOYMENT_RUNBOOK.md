@@ -1,5 +1,12 @@
 # Admin DB Viewer: Deployment Runbook
 
+> **Current migration authority** — Server Prisma migrations are the only
+> deployable schema changes. The historical Admin SQL sequences below are
+> retained for reference and disposable tests only. Never apply
+> `server/db/migrations/*.sql` to a shared or production database. Obtain
+> separate approval for the Server migration and any role provisioning.
+
+
 > **Superseded in part (2026-12-06):** this runbook documents the
 > November 2026 viewer-only state and is retained as a historical
 > record. The admin system has since shipped: the API serves read and
@@ -301,11 +308,9 @@ rows. The workflow adds a review queue with a human quality gate:
 
 ### Deployment sequence (each step separately CTO-approved)
 
-1. Apply `server/db/migrations/001-image-approval.sql` (additive:
+1. Apply the separately approved canonical Server migration for image approval (additive:
    six columns on `beverage_images`, new `image_review_events` table).
-   The canonical schema change must also be mirrored in
-   beer-passport-server; until then `scripts/check-schema-drift.sh`
-   reports drift, which is expected.
+   Verify the pinned Server schema before release.
 2. As superuser, apply the one-grant viewer update above (existing
    deployments) or the full `readonly-role.sql` (fresh ones), then
    `server/db/approval-role.sql` with `-v approver_password=...` set
