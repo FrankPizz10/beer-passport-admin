@@ -67,6 +67,8 @@ COPY --from=deps /app/node_modules/.prisma ./node_modules/.prisma
 # runtime: the shipped image.
 # ---------------------------------------------------------------------------
 FROM node:26-trixie-slim AS runtime
+ARG VCS_REF
+LABEL org.opencontainers.image.revision="$VCS_REF"
 ENV NODE_ENV=production
 WORKDIR /app
 RUN apt-get update \

@@ -5,23 +5,15 @@ import json
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = "--cloud-watch-output-config '{\"CloudWatchLogGroupName\":\"/beerpassport/production/ssm-command-output\",\"CloudWatchOutputEnabled\":true}'"
-WORKFLOWS = [
-    ROOT / ".github/workflows/ci.yml",
-    ROOT / ".github/workflows/coordinated-release.yml",
-    ROOT / "docs/ci-cd/workflows/ci.yml",
-]
-
+WORKFLOWS = [ROOT / ".github/workflows/coordinated-release.yml"]
 for path in WORKFLOWS:
     contents = path.read_text(encoding="utf-8")
     send_lines = [line for line in contents.splitlines() if "aws ssm send-command" in line]
-    if not send_lines:
-        raise SystemExit(f"FAIL: no SSM send-command call found in {path.relative_to(ROOT)}")
-    for line in send_lines:
-        if EXPECTED not in line:
-            raise SystemExit(
-                f"FAIL: SSM send-command in {path.relative_to(ROOT)} does not enable the reviewed CloudWatch output group"
-            )
-    print(f"PASS: {path.relative_to(ROOT)} sends every SSM command output to the explicit CloudWatch group")
+    if not send_lines or any(EXPECTED not in line for line in send_lines):
+        raise SystemExit(f"FAIL: {path.relative_to(ROOT)} must use the reviewed CloudWatch group")
+    print(f"PASS: {path.relative_to(ROOT)} sends SSM output to the explicit CloudWatch group")
+if "aws ssm send-command" in (ROOT / ".github/workflows/ci.yml").read_text():
+    raise SystemExit("FAIL: CI must not deploy independently")
 
 host_policy = json.loads((ROOT / "docs/ci-cd/beerpassport-cloudwatch-host-policy.example.json").read_text())
 host_actions = {

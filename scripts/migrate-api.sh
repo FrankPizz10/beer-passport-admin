@@ -2,6 +2,8 @@
 # Operator installs this reviewed script root-owned beside ecr-login.py.
 # The fixed SSM document accepts only a digest and chooses the registry.
 set -euo pipefail
+# Refuse direct invocation outside the coordinated host lock.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-release-lock.sh"
 [ "$#" -eq 1 ] || { echo "Expected migration image reference" >&2; exit 64; }
 ref="$1"
 [[ "$ref" =~ ^149290600858\.dkr\.ecr\.us-east-1\.amazonaws\.com/beerpassport-server-migrations@sha256:[0-9a-f]{64}$ ]] || { echo "Invalid migration image" >&2; exit 64; }

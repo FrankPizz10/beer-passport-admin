@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Mocked test for pinned post-migration database grants; never contacts AWS/DB.
 set -euo pipefail
+# Run the helper with a disposable coordinator lock, as on the host.
+locked() {
+  BP_RELEASE_LOCK_PATH="$tmp/production-release.lock" bash -c '
+    exec 8>"$BP_RELEASE_LOCK_PATH"
+    flock -n 8
+    exec bash "$@"
+  ' _ "$@"
+}
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_script="$repo/scripts/apply-server-runtime-role.sh"
 
@@ -28,9 +36,8 @@ if "9f9f31bb6b612061be5e258ab3f025c9f55c0fabdf6098c5905148395b06e332" not in scr
 if "/opt/beerpassport-admin/apply-server-runtime-role.sh" not in script:
     raise SystemExit("SSM installer must install the helper to its fixed host path")
 PY
-release_workflow="$repo/.github/workflows/coordinated-release.yml"
-grep -Fq 'run_ssm BeerPassportApplyServerRuntimeRole 2 "$runtime_role_params"' "$release_workflow" || {
-  echo "Coordinated release must use runtime-role SSM document version 2" >&2
+grep -Fq 'home + "/apply-server-runtime-role.sh"' "$repo/scripts/coordinate-host.py" || {
+  echo "Coordinator must apply the pinned role after migration" >&2
   exit 1
 }
 echo "PASS: runtime-role SSM argument contract and document version"
@@ -38,6 +45,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/host/docs/ci-cd" "$tmp/home"
 cp "$source_script" "$tmp/host/apply-server-runtime-role.sh"
+cp "$repo/scripts/require-release-lock.sh" "$tmp/host/require-release-lock.sh"
 script="$tmp/host/apply-server-runtime-role.sh"
 cp "$repo/docs/ci-cd/server-runtime-role-bootstrap.sql" "$repo/docs/ci-cd/server-runtime-role.sql" \
   "$repo/docs/ci-cd/verify-server-runtime-role.sql" "$tmp/host/docs/ci-cd/"
@@ -111,7 +119,7 @@ run_case() {
     BP_MIGRATION_HOME="$tmp/home" MOCK_STATE="$tmp/state" \
     MOCK_SERVER_ENV="$tmp/server.env" \
     MOCK_COMMIT="$commit_label" MOCK_FAIL="$failure" \
-    bash "$script" sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+    locked "$script" sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
       bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$tmp/output" 2>&1 || rc=$?
   echo "$rc"
 }

@@ -63,6 +63,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./server
+          build-args: VCS_REF=${{ github.sha }}
           platforms: linux/amd64
           push: true
           tags: ${{ env.IMAGE_REPO }}:coordinated-${{ github.sha }}

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Apply the pinned least-privilege grants after migrations and verify as the app role.
 set -euo pipefail
+# Refuse direct invocation outside the coordinated host lock.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-release-lock.sh"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROLE_SQL_DIR="${BP_SERVER_ROLE_SQL_DIR:-${SCRIPT_DIR}/docs/ci-cd}"

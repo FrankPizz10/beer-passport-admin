@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Disposable mock tests: no Docker daemon, network, or production access.
 set -euo pipefail
+# Run the helper with a disposable coordinator lock, as on the host.
+locked() {
+  BP_RELEASE_LOCK_PATH="$tmp/production-release.lock" bash -c '
+    exec 8>"$BP_RELEASE_LOCK_PATH"
+    flock -n 8
+    exec bash "$@"
+  ' _ "$@"
+}
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$repo/scripts/deploy-server.sh"
 config="$repo/docs/ci-cd/Caddyfile.production"
@@ -113,7 +121,7 @@ run_case() {
     BP_CADDYFILE="$state/Caddyfile" BP_CADDY_SOURCE="$config" BP_ECR_LOGIN="$tmp/bin/ecr-login" \
     BP_SERVER_HEALTH_TRIES=2 BP_SERVER_HEALTH_INTERVAL_SECONDS=0 \
     MOCK_STATE="$state" MOCK_FAIL="$failure" \
-    MOCK_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb bash "$script" \
+    MOCK_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb locked "$script" \
     sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc \
     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$state/output" 2>&1 || rc=$?
   echo "$rc"
@@ -127,7 +135,7 @@ printf 'admin-api.beer-passport.com {\n  reverse_proxy 127.0.0.1:4100\n}\n' > "$
 PATH="$tmp/bin:$PATH" BP_SERVER_HOME="$state/home" BP_SERVER_ENV_FILE="$state/server.env" \
   BP_CADDYFILE="$state/Caddyfile" BP_CADDY_SOURCE="$config" BP_ECR_LOGIN="$tmp/bin/ecr-login" \
   BP_SERVER_HEALTH_TRIES=2 BP_SERVER_HEALTH_INTERVAL_SECONDS=0 MOCK_STATE="$state" MOCK_FAIL="" \
-  MOCK_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb bash "$script" \
+  MOCK_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb locked "$script" \
   sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc \
   bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$state/output" 2>&1 || { cat "$state/output" >&2; exit 1; }
 test -f "$state/active" && test ! -f "$state/rollback"
@@ -182,7 +190,7 @@ printf 'admin-api.beer-passport.com {\n  reverse_proxy 127.0.0.1:4100\n}\n' > "$
 if PATH="$tmp/bin:$PATH" BP_SERVER_HOME="$state/home" BP_SERVER_ENV_FILE="$state/invalid.env" \
   BP_CADDYFILE="$state/Caddyfile" BP_CADDY_SOURCE="$config" BP_ECR_LOGIN="$tmp/bin/ecr-login" \
   MOCK_STATE="$state" MOCK_FAIL="" MOCK_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
-  bash "$script" sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc \
+  locked "$script" sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc \
   bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$state/output" 2>&1; then
   echo "FAIL: invalid server database role was accepted" >&2; exit 1
 fi
@@ -205,7 +213,7 @@ printf 'admin-api.beer-passport.com {\n  reverse_proxy 127.0.0.1:4100\n}\ncustom
 if PATH="$tmp/bin:$PATH" BP_SERVER_HOME="$state/home" BP_SERVER_ENV_FILE="$state/server.env" \
   BP_CADDYFILE="$state/Caddyfile" BP_CADDY_SOURCE="$config" BP_ECR_LOGIN="$tmp/bin/ecr-login" \
   MOCK_STATE="$state" MOCK_FAIL="" MOCK_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
-  bash "$script" sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc \
+  locked "$script" sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc \
   bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$state/output" 2>&1; then
   echo "FAIL: Caddy drift was overwritten" >&2; exit 1
 fi
