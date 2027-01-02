@@ -173,6 +173,11 @@ def main():
     global network
     local_prisma = "--local-prisma" in sys.argv[2:]
     migration = None if local_prisma else build("migration", SERVER, SERVER / "Dockerfile.migrations", SERVER)
+    if "--database-only" not in sys.argv[2:]:
+        # Recovery uses already available artifacts. Exclude image build time
+        # from the recovery clock.
+        server = build("server", SERVER, SERVER / "Dockerfile", SERVER)
+        admin = build("admin", ROOT / "server", ROOT / "server/Dockerfile", ROOT)
     # Docker does not publish ports on an internal network. Only local Prisma
     # mode needs a dynamically allocated loopback port.
     network = text(docker("network", "create", *(("--internal",) if not local_prisma else ()),
@@ -243,8 +248,6 @@ def main():
                           "postBackupWriteExcluded": True}), flush=True)
         if "--database-only" in sys.argv[2:]:
             return
-        server = build("server", SERVER, SERVER / "Dockerfile", SERVER)
-        admin = build("admin", ROOT / "server", ROOT / "server/Dockerfile", ROOT)
         probe_mount = str(PROBES) + ":/probe:ro"
         start("api", server, "-e", "PORT=3000", "-e", "FIREBASE_PROJECT_ID=ci-rehearsal",
               "-e", "DATABASE_URL=postgresql://beerpassport_server_runtime:disposable@restored:5432/beerpassport",
