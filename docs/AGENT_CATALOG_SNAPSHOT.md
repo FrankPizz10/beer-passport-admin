@@ -93,3 +93,40 @@ Rollback artifact: ECR read-only lookup with `beerpassport-agent` confirmed
 `sha256:2e3a124930d137f49a4b403d86e4c81538962bdbfae91addc269afce1156644c`
 for `coordinated-a6500749e32f9ea0798545d0c21328c6cbc673dd`. Reconfirm the
 running digest and rollback target immediately before an approved release.
+
+## Proposed release commands
+
+These are review instructions only. Use the existing protected publisher on
+the exact reviewed master SHA after approval; it requires its environment
+review and publishes an attestation. Record the returned digest and verify
+its source SHA. Do not enable the legacy automatic deployment as part of this
+change. Obtain separate approval for the constrained deployment and for any
+host secret configuration. Use the designated managed node from the existing
+release configuration. The existing version 2 SSM document accepts only a
+digest. After verifying the administrative identity for the approved operation,
+the operator can submit:
+
+```sh
+aws sts get-caller-identity --profile beerpassport-admin
+aws ssm send-command --profile beerpassport-admin --region us-east-1   --instance-ids "$MANAGED_NODE" --document-name BeerPassportDeployAdmin   --document-version 2 --parameters "Digest=$CANDIDATE_DIGEST"
+aws ssm get-command-invocation --profile beerpassport-admin --region us-east-1   --command-id "$COMMAND_ID" --instance-id "$MANAGED_NODE" --query Status
+```
+
+Record the command ID from the submission. Wait for Success and check Admin
+health and the existing Admin routes. If the outcome is unknown, inspect the
+same command before any retry. For an approved rollback, disable the agent
+configuration through its separately approved process and submit the same
+version 2 document with the verified prior digest:
+
+```sh
+aws ssm send-command --profile beerpassport-admin --region us-east-1   --instance-ids "$MANAGED_NODE" --document-name BeerPassportDeployAdmin   --document-version 2 --parameters "Digest=$ROLLBACK_DIGEST"
+```
+
+Check the new command status and health. With separate database approval,
+disable the new login using `ALTER ROLE beerpassport_agent_reader NOLOGIN`.
+Existing sessions are not terminated by NOLOGIN: inspect and terminate only
+the dedicated reader sessions under the same approved recovery plan. Revoke
+the exact column and schema grants listed in `agent-reader-role.sql` after
+review; retain the role until cleanup is separately approved. Do not use
+DROP OWNED or change shared roles. No production SQL,
+credential, IAM or deployment action is performed by this backport.
