@@ -116,6 +116,10 @@ jobs:
         working-directory: .
         run: sh server/scripts/test-admin-access-postgres.sh
 
+      - name: Catalog agent snapshot on production migration baseline
+        working-directory: .
+        run: sh server/scripts/test-agent-catalog-postgres.sh
+
       # Verify catalog grants and rollback in disposable PostgreSQL.
       - name: Catalog changes PostgreSQL integration
         working-directory: .

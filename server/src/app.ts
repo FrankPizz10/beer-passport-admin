@@ -4,6 +4,8 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { getPrisma } from './db';
+import { getAgentSnapshotPrisma } from './agentSnapshotDb';
+import { AgentReaderAuth, createAgentSnapshotRouter } from './routes/agentSnapshot';
 import { getWritePrisma } from './writeDb';
 import { getDiscoveryWritePrisma } from './discoveryWriteDb';
 import { getAuthVerifier, AuthVerifier } from './firebase';
@@ -32,6 +34,8 @@ import { sendError, notFound } from './errors';
 import { installRequestLogging } from './observability';
 
 export type AppDeps = {
+  agentSnapshotClient?: any;
+  agentReaderAuth?: AgentReaderAuth;
   prisma?: any;
   writePrisma?: any;
   discoveryWritePrisma?: any;
@@ -105,6 +109,15 @@ export const createApp = (deps: AppDeps = {}) => {
     deps.discoveryWritePrisma !== undefined
       ? deps.discoveryWritePrisma
       : getDiscoveryWritePrisma();
+
+  // This route has its own Firebase allowlist and database connection.
+  app.use('/agent-api/v1', createAgentSnapshotRouter(
+    deps.agentSnapshotClient !== undefined ? deps.agentSnapshotClient : getAgentSnapshotPrisma(),
+    deps.agentReaderAuth || {
+      uids: (process.env.AGENT_READER_UIDS || '').split(',').map(s => s.trim()).filter(Boolean),
+      verify: token => getAuthVerifier().verifyIdToken(token),
+    },
+  ));
 
   const api = express.Router();
   api.use(authMiddleware);
