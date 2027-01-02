@@ -117,11 +117,12 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { fetchImageRestricted, FetchedImage, FetchResult } from '../src/discoveryImageFetch';
 import { discoveryObjectKey, getDefaultDiscoveryUploader, UploadImageFn } from '../src/discoveryImageUpload';
 import {
-  CATALOG_IMPORT_ADVISORY_LOCK_KEY, MANIFEST_SCHEMA, REVIEW_MANIFEST_SCHEMA, ManifestContent, ManifestRecord,
+  CATALOG_IMPORT_ADVISORY_LOCK_KEY, MANIFEST_SCHEMA, REVIEW_MANIFEST_SCHEMA, ENTITY_MANIFEST_SCHEMA, ManifestContent, ManifestRecord,
   computeCatalogFingerprint, fingerprintDiff, fingerprintsEqual,
-  manifestSha256, normalizeText, payloadSha256, reviewPayloadSha256, canonicalStringify,
+  manifestSha256, normalizeText, payloadSha256, reviewPayloadSha256, entityPayloadSha256, canonicalStringify,
 } from '../src/discoveryManifestCore';
 import { parseReviewIntent } from '../src/discoveryReviewIntent';
+import { isPossibleBeerRival } from '../src/catalogBatchRivals';
 
 export class ImportRefusedError extends Error {
   check: string;
@@ -292,13 +293,23 @@ export const runImport = async (
         if (!content || !Array.isArray(content.records) || content.id !== row.id) {
           throw refused('check1', `manifest ${row.id} content is malformed (id or records missing).`);
         }
-        if (content.schema !== MANIFEST_SCHEMA && content.schema !== REVIEW_MANIFEST_SCHEMA) {
+        const entityOnly = content.schema === ENTITY_MANIFEST_SCHEMA;
+        const reviewed = content.schema === REVIEW_MANIFEST_SCHEMA || entityOnly;
+        if (content.schema !== MANIFEST_SCHEMA && !reviewed) {
           throw refused('check1', `manifest ${row.id} has an unsupported schema version.`);
         }
         const records: ManifestRecord[] = content.records;
         const candidateIds = records.map((r) => r.candidate_id);
         if (!candidateIds.every(isInt) || candidateIds.length === 0) {
           throw refused('check1', `manifest ${row.id} records carry no valid candidate ids.`);
+        }
+        if (entityOnly && (typeof content.batch_plan_sha256 !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(content.batch_plan_sha256) ||
+            new Set(candidateIds).size !== candidateIds.length ||
+            records.some(r => r.kind !== 'new_beer' || !isInt(r.intent_revision_id) ||
+              r.target_beer_id !== undefined || r.image !== null || r.brewery?.mode !== 'existing' ||
+              r.style?.mode !== 'existing' || !isInt(r.style.category_id)))) {
+          throw refused('check1', 'Entity-only manifest has invalid plan binding or non-entity records.');
         }
 
         // Lock the candidate rows for the duration of the import: a
@@ -338,11 +349,12 @@ export const runImport = async (
           if (currentStatus !== 'selected') {
             throw refused('check2', `candidate ${record.candidate_id} (${record.candidate_key}) is ${currentStatus}, not selected; its decision state changed after the manifest was built.`);
           }
-          const currentPayloadHash = content.schema === REVIEW_MANIFEST_SCHEMA ? reviewPayloadSha256(candidate.payload) : payloadSha256(candidate.payload);
+          const currentPayloadHash = entityOnly ? entityPayloadSha256(candidate.payload) :
+            reviewed ? reviewPayloadSha256(candidate.payload) : payloadSha256(candidate.payload);
           if (currentPayloadHash !== record.payload_sha256) {
             throw refused('check2', `candidate ${record.candidate_id} (${record.candidate_key}) staged payload changed after the manifest was built (payload hash mismatch).`);
           }
-          if (content.schema === REVIEW_MANIFEST_SCHEMA) {
+          if (reviewed) {
             const revision = await tx.discovery_review_intents.findFirst({ where: { candidate_id: record.candidate_id }, orderBy: { id: 'desc' } });
             if ((revision?.id ?? null) !== (record.intent_revision_id ?? null)) {
               throw refused('check2', `candidate ${record.candidate_id} review intent changed after the manifest was built.`);
@@ -375,6 +387,9 @@ export const runImport = async (
           if (!latest || latest.id !== record.selection_decision_id || latest.decision !== 'select' || latest.to_status !== 'selected') {
             throw refused('check2', `candidate ${record.candidate_id} (${record.candidate_key}) selection decision changed after the manifest was built (manifest recorded decision ${record.selection_decision_id}, latest is ${latest ? latest.id : 'none'}).`);
           }
+          if (entityOnly && latest.note !== 'catalog-batch-plan:' + content.batch_plan_sha256) {
+            throw refused('check2', `candidate ${record.candidate_id} batch plan binding changed.`);
+          }
           if (record.image) {
             if (candidate.image_decision !== 'approved' || candidate.image_decision_fetch_id !== record.image.fetch_id) {
               throw refused('check2', `candidate ${record.candidate_id} (${record.candidate_key}) image decision state changed after the manifest was built.`);
@@ -387,12 +402,14 @@ export const runImport = async (
               throw refused('check2', `candidate ${record.candidate_id} (${record.candidate_key}) image decision ${record.image.decision_id} no longer matches the manifest record.`);
             }
             imageDecisionByCandidate.set(record.candidate_id, decision);
-          } else if (candidate.image_decision === 'approved') {
+          } else if (!entityOnly && candidate.image_decision === 'approved') {
             throw refused('check2', `candidate ${record.candidate_id} (${record.candidate_key}) gained an approved image decision after the manifest was built (the manifest records no image).`);
           }
         }
 
         // CHECK 3: no new unresolved pair, no live-catalog collision.
+        const entityCatalog = entityOnly
+          ? await tx.beers.findMany({ select: { id: true, name: true, brewery_id: true } }) : [];
         for (const record of records) {
           const candidate = candidateById.get(record.candidate_id);
           const pendingPairs = await tx.discovery_candidate_pairs.count({
@@ -410,7 +427,13 @@ export const runImport = async (
           if (currentMatched !== null && currentMatched !== undefined) {
             throw refused('check3', `candidate ${record.candidate_id} (${record.candidate_key}) is now matched to live beer ${currentMatched}.`);
           }
-          const reviewedBeer = content.schema === REVIEW_MANIFEST_SCHEMA ? record.beer : null;
+          const reviewedBeer = reviewed ? record.beer : null;
+          if (entityOnly && record.brewery.mode === 'existing') {
+            const breweryId = record.brewery.brewery_id;
+            const rival = entityCatalog.find((b: any) => b.brewery_id === breweryId &&
+              isPossibleBeerRival(record.beer.name, b.name));
+            if (rival) throw refused('check3', `candidate ${record.candidate_id} has a possible live catalog rival ${rival.id}.`);
+          }
           const barcode = reviewedBeer ? reviewedBeer.barcode : candidate.barcode;
           if (barcode) {
             const byBarcode = await tx.beers.findFirst({ where: { upc: barcode } });

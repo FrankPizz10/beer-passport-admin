@@ -80,7 +80,7 @@ import {
 import {
   buildManifestContent, computeCatalogFingerprint, evaluateEligibility,
   manifestIdFor, manifestSha256, canonicalManifestBytes, normalizeText, reviewPayloadSha256,
-  BreweryLookup, StyleLookup, REVIEW_MANIFEST_SCHEMA,
+  BreweryLookup, StyleLookup, REVIEW_MANIFEST_SCHEMA, ENTITY_MANIFEST_SCHEMA, entityPayloadSha256,
 } from '../discoveryManifestCore';
 import { parseReviewIntent } from '../discoveryReviewIntent';
 
@@ -176,13 +176,23 @@ export const createDiscoveryManifestsRouter = (
       );
     }
     const batchId = parseIdParam(req.params.id);
+    const entityOnly = req.body?.entity_only === true;
+    const planHash = req.body?.batch_plan_sha256;
+    const requestedIds = req.body?.candidate_ids;
+    if (entityOnly && (typeof planHash !== 'string' || !/^[a-f0-9]{64}$/.test(planHash) ||
+        !Array.isArray(requestedIds) || !requestedIds.length || requestedIds.length > 100 ||
+        requestedIds.some((id: unknown) => !Number.isSafeInteger(id) || (id as number) <= 0) ||
+        new Set(requestedIds).size !== requestedIds.length)) {
+      throw invalidParameter('Entity-only builds require a plan hash and up to 100 unique candidate IDs.');
+    }
     const batch = await readPrisma.discovery_batches.findUnique({ where: { id: batchId } });
     if (!batch) throw notFound('Discovery batch not found.');
 
     const selected = await readPrisma.discovery_candidates.findMany({
-      where: { batch_id: batchId, review_status: 'selected' },
+      where: { batch_id: batchId, review_status: 'selected', ...(entityOnly ? { id: { in: requestedIds } } : {}) },
       orderBy: [{ candidate_key: 'asc' }, { id: 'asc' }],
     });
+    if (entityOnly && selected.length !== requestedIds.length) throw conflict('Requested candidates are not all selected in this batch.');
     if (selected.length === 0) {
       throw unprocessable(
         `Discovery batch ${batch.slug} has no selected candidates; there is nothing to build a manifest from.`,
@@ -275,6 +285,11 @@ export const createDiscoveryManifestsRouter = (
       const latest = latestDecisionByCandidate.get(candidate.id);
       const selectionDecisionId =
         latest && latest.decision === 'select' && latest.to_status === 'selected' ? latest.id : null;
+      if (entityOnly && (!reviewIntent || reviewIntent.intent.mode !== 'new_beer' ||
+          latest?.note !== 'catalog-batch-plan:' + planHash)) {
+        blockers.push({ candidate_id: staged.id, candidate_key: staged.candidate_key, reasons: ['batch_plan_binding_missing'] });
+        continue;
+      }
 
       let brewery: BreweryLookup = { mode: 'new' };
       const normalizedBrewery = candidate.normalized_brewery ?? normalizeText(candidate.brewery_name);
@@ -301,6 +316,10 @@ export const createDiscoveryManifestsRouter = (
           style = { mode: 'unresolved', style: candidate.style };
         }
       }
+      if (entityOnly && (brewery.mode !== 'existing' || style.mode !== 'existing' || style.category_id == null)) {
+        blockers.push({ candidate_id: staged.id, candidate_key: staged.candidate_key, reasons: ['existing_taxonomy_required'] });
+        continue;
+      }
 
       const imageDecision = candidate.image_decision_fetch_id
         ? imageDecisionByFetch.get(candidate.image_decision_fetch_id) ?? null
@@ -309,6 +328,7 @@ export const createDiscoveryManifestsRouter = (
       const result = evaluateEligibility({
         candidate,
         reviewIntent,
+        entityOnly,
         selectionDecisionId,
         unresolvedPairs: pairsByCandidate.get(candidate.id) || 0,
         imageDecision: imageDecision
@@ -322,7 +342,8 @@ export const createDiscoveryManifestsRouter = (
         brewery,
         style,
       });
-      if (result.ok) records.push({ ...result.record, payload_sha256: reviewPayloadSha256(staged.payload) });
+      if (result.ok) records.push({ ...result.record,
+        payload_sha256: entityOnly ? entityPayloadSha256(staged.payload) : reviewPayloadSha256(staged.payload) });
       else blockers.push({ candidate_id: result.candidate_id, candidate_key: result.candidate_key, reasons: result.reasons });
     }
 
@@ -356,7 +377,8 @@ export const createDiscoveryManifestsRouter = (
     }
     const id = manifestIdFor(batch.slug, now, seq);
     const content = buildManifestContent({
-      schema: REVIEW_MANIFEST_SCHEMA,
+      schema: entityOnly ? ENTITY_MANIFEST_SCHEMA : REVIEW_MANIFEST_SCHEMA,
+      ...(entityOnly ? { batchPlanSha256: planHash } : {}),
       id,
       batch: { id: batch.id, slug: batch.slug, bundle_sha256: batch.bundle_sha256 },
       fingerprint,

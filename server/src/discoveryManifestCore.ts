@@ -35,6 +35,7 @@ import { ReviewIntent } from './discoveryReviewIntent';
 
 export const MANIFEST_SCHEMA = 'discovery-import-manifest/1';
 export const REVIEW_MANIFEST_SCHEMA = 'discovery-import-manifest/2';
+export const ENTITY_MANIFEST_SCHEMA = 'discovery-import-manifest/3';
 export const MANIFEST_GENERATOR = 'discovery-manifest-builder';
 export const MANIFEST_GENERATOR_VERSION = '1.0.0';
 
@@ -78,6 +79,8 @@ export const payloadSha256 = (payload: unknown): string =>
 // semantics. This is not a replacement for the v2 revision checks.
 export const reviewPayloadSha256 = (payload: unknown): string =>
   sha256Hex('discovery-manifest-v2:' + payloadSha256(payload));
+export const entityPayloadSha256 = (payload: unknown): string =>
+  sha256Hex('discovery-manifest-v3:' + payloadSha256(payload));
 
 export const manifestDateStamp = (date: Date): string => {
   const y = date.getUTCFullYear();
@@ -221,6 +224,7 @@ export interface ManifestContent {
   record_count: number;
   catalog_fingerprint: CatalogFingerprint;
   records: ManifestRecord[];
+  batch_plan_sha256?: string;
 }
 
 // Builds the canonical content object. Records MUST already be in
@@ -234,6 +238,7 @@ export const buildManifestContent = (input: {
   createdBy: number | null;
   records: ManifestRecord[];
   schema?: string;
+  batchPlanSha256?: string;
 }): ManifestContent => ({
   schema: input.schema ?? MANIFEST_SCHEMA,
   id: input.id,
@@ -244,6 +249,7 @@ export const buildManifestContent = (input: {
   record_count: input.records.length,
   catalog_fingerprint: input.fingerprint,
   records: input.records,
+  ...(input.schema === ENTITY_MANIFEST_SCHEMA ? { batch_plan_sha256: input.batchPlanSha256 } : {}),
 });
 
 // --- Eligibility ----------------------------------------------------------
@@ -292,6 +298,7 @@ export interface EligibilityInput {
   brewery: BreweryLookup;
   style: StyleLookup;
   reviewIntent?: { id: number; intent: ReviewIntent } | null;
+  entityOnly?: boolean;
 }
 
 export type EligibilityResult =
@@ -317,7 +324,8 @@ export const evaluateEligibility = (input: EligibilityInput): EligibilityResult 
   if (!imageOnly && input.style.mode === 'unresolved') reasons.push('style_unresolved');
 
   let image: ManifestImageDisposition | null = null;
-  const hasImage = typeof c.image_url === 'string' && c.image_url.trim() !== '';
+  if (input.entityOnly && intent?.mode !== 'new_beer') reasons.push('entity_intent_required');
+  const hasImage = !input.entityOnly && typeof c.image_url === 'string' && c.image_url.trim() !== '';
   if (hasImage) {
     if (c.image_decision === 'rejected') {
       reasons.push('image_rejected');
@@ -347,7 +355,7 @@ export const evaluateEligibility = (input: EligibilityInput): EligibilityResult 
       } : {}),
       candidate_id: c.id,
       candidate_key: c.candidate_key,
-      payload_sha256: payloadSha256(c.payload),
+      payload_sha256: input.entityOnly ? entityPayloadSha256(c.payload) : payloadSha256(c.payload),
       selection_decision_id: input.selectionDecisionId as number,
       beer: {
         name: c.name,

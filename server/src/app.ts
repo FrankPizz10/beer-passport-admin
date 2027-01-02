@@ -23,6 +23,7 @@ import { createImageApprovalsRouter } from './routes/imageApprovals';
 import { createDiscoveryRouter } from './routes/discovery';
 import { createDiscoveryMatchRouter } from './routes/discoveryMatch';
 import { createDiscoveryDecisionsRouter } from './routes/discoveryDecisions';
+import { createCatalogBatchPreparationRouter } from './routes/catalogBatchPreparation';
 import { createDiscoveryImagesRouter, DiscoveryImageServices } from './routes/discoveryImages';
 import { createDiscoveryManifestsRouter } from './routes/discoveryManifests';
 import { createAnalyticsRouter } from './routes/analytics';
@@ -146,6 +147,7 @@ export const createApp = (deps: AppDeps = {}) => {
   api.use(createDiscoveryRouter(prisma));
   api.use(createDiscoveryMatchRouter(prisma));
   api.use(createDiscoveryDecisionsRouter(prisma, discoveryWritePrisma));
+  api.use(createCatalogBatchPreparationRouter(prisma, discoveryWritePrisma));
   if (deps.discoveryImageServices) {
     api.use(createDiscoveryImagesRouter(prisma, discoveryWritePrisma, deps.discoveryImageServices));
   } else {
